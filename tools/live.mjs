@@ -7,17 +7,22 @@
 //   - every 5 minutes, if anything changed, a snapshot is saved in the change history (git), so any change can be undone
 // `npm start` still runs the site the old way, without any of this.
 import { spawn, execFile } from 'node:child_process';
-import { existsSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
+import { parseEnv } from 'node:util';
 import { build } from 'vite';
 
 const root = resolve(import.meta.dirname, '..');
 const log = (tag, msg) => console.log(`${new Date().toLocaleTimeString()} [${tag}] ${msg}`);
 
 // 1. the server, restarted on change. Only these paths: the customer database, uploads and public/ are not watched.
+// .env is read here and handed over, not with --env-file: in watch mode on Windows that makes Node watch the whole project
+// folder, so every database write restarted the server (found 2026-12-01). As with --env-file, real environment wins.
 const watch = ['src', 'config', 'public/js/pricing-engine.js', 'public/js/room-plan.js', 'public/js/service-area.js'];
-const server = spawn(process.execPath, ['--env-file-if-exists=.env', ...watch.map((p) => `--watch-path=${p}`), 'src/server.js'], {
-  cwd: root, stdio: 'inherit',
+const envFile = resolve(root, '.env');
+const env = { ...(existsSync(envFile) ? parseEnv(readFileSync(envFile, 'utf8')) : {}), ...process.env };
+const server = spawn(process.execPath, [...watch.map((p) => `--watch-path=${p}`), 'src/server.js'], {
+  cwd: root, stdio: 'inherit', env,
 });
 server.on('exit', (code) => { log('live', `server stopped (${code}); live mode ends`); process.exit(code ?? 1); });
 

@@ -18,6 +18,29 @@ Open `http://127.0.0.1:3122` with the supplied `.env` configuration (the server 
 
 The hero plays the three supplied cleaning videos in sequence (deep cleaning, mopping, then cleaning supplies). They are muted and served from `public/videos/`.
 
+## Working on the live site together (since 2026-12-01)
+
+The published site runs in **live mode**: `npm.cmd run live` (`tools/live.mjs`), in its own minimized window titled
+"Cleanse website (live mode)". Every saved change goes on the site by itself:
+
+| You save… | It is live… |
+|---|---|
+| anything in `public/` (pages, booking scripts, styles) | on the next page load |
+| `web/src/` or `web/showcase/` (homepage design, app showcase) | after a rebuild of about 2 seconds |
+| `src/`, `config/pricing.json`, `config/promo-codes.json`, or `public/js/pricing-engine.js`, `room-plan.js`, `service-area.js` | after the server restarts (about a second) |
+
+A failed rebuild keeps the last good version on the site. A server change that crashes it keeps the site down until the
+file is fixed and saved again, so save server changes with care.
+
+**A partner edits with VS Code Live Share:** click *Live Share* in the bottom bar, sign in, send the copied link, accept
+them when they join. They edit these same files, at the same time as you. `.vsls.json` keeps `.env`, `data/` (the
+customer database and photos), `backups/` and `labs/scroll-world-ba` out of their reach. Never share a terminal with
+write access; it would give them control of this PC. The session ends when VS Code here closes.
+
+**Change history:** this folder is a git repository (local only, nothing online). Live mode saves a snapshot every 5
+minutes when something changed, so any change can be undone. `.gitignore` keeps customer data, `.env`, backups and the
+side projects (marketing video, labs, studio…) out of it.
+
 ## What went live on 2026-11-26 (from the lab `labs/app-showcase`)
 
 The experimental site (the lab's `/stepped` and `/stepped/book`) became the real site. Every production file it
