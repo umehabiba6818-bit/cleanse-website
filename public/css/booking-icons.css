@@ -1,0 +1,149 @@
+/* Service illustrations (js/booking-icons.js): colours, tile backgrounds and motion.
+   Used by book.html and the home page. Colours follow the site theme tokens (--accent, --deep, --sun).
+   Motion: transform/opacity only, one shared rhythm (1.6s / 2.4s / 3.6s), paused off-screen,
+   switched off for visitors who prefer reduced motion. */
+
+.li{width:22px;height:22px;flex:none;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
+
+/* ---------- illustration palette ---------- */
+.ci{display:block;overflow:visible}
+.ci *{transform-box:fill-box;transform-origin:50% 50%}
+.ci polygon{stroke:none}
+.ci-halo{fill:#fff;opacity:0;transition:opacity .4s ease}
+.ci-shadow{fill:color-mix(in srgb,var(--accent-ink) 16%,transparent)}
+.teal-t{fill:color-mix(in srgb,var(--accent) 50%,#fff)}.teal-l{fill:var(--accent)}.teal-r{fill:color-mix(in srgb,var(--accent) 68%,#03404a)}
+.deep-t{fill:color-mix(in srgb,var(--deep2) 72%,#fff)}.deep-l{fill:var(--deep2);stroke:var(--deep2)}.deep-r{fill:var(--deep)}
+.sun-t{fill:color-mix(in srgb,var(--sun) 50%,#fff)}.sun-l{fill:color-mix(in srgb,var(--sun) 88%,#ffb400);stroke:color-mix(in srgb,var(--sun) 70%,#8a5a00)}.sun-r{fill:color-mix(in srgb,var(--sun) 68%,#b8740a)}
+.white-t{fill:#ffffff}.white-l{fill:color-mix(in srgb,var(--accent) 6%,#fff)}.white-r{fill:color-mix(in srgb,var(--accent) 16%,#e8f3f4)}
+.sky{fill:color-mix(in srgb,var(--accent) 28%,#eefdff)}
+.ci-w{fill:#fff}
+.ci-star{fill:var(--sun)}.ci-star2{fill:var(--accent)}
+.ci-bubble{fill:rgba(255,255,255,.6);stroke:color-mix(in srgb,var(--accent) 75%,#fff);stroke-width:1.4}
+.ci-mist{fill:color-mix(in srgb,var(--accent) 45%,#fff)}
+.ci-tape{fill:color-mix(in srgb,var(--sun) 55%,#7a4f00);opacity:.45}
+.ci-cloud{fill:#fff;opacity:.9}
+.ci-dust{fill:color-mix(in srgb,var(--deep2) 30%,#b9c6c9)}
+.ci-leaf{fill:color-mix(in srgb,var(--sun) 88%,#ffb400)}.ci-leaf2{fill:color-mix(in srgb,var(--sun) 60%,#d06a00)}
+.ci-rug{fill:color-mix(in srgb,var(--accent) 22%,#d7e4e6)}.ci-rug2{fill:color-mix(in srgb,var(--accent) 10%,#f1f6f7)}
+.ci-foam{fill:#fff;stroke:color-mix(in srgb,var(--accent) 35%,#fff);stroke-width:1}
+.ci-grout{fill:color-mix(in srgb,var(--accent) 22%,#c6d3d6)}
+.ci-bristle{fill:none;stroke:var(--sun);stroke-width:2;stroke-linecap:round}
+.ci-shine{fill:none;stroke:#fff;stroke-width:3;stroke-linecap:round;opacity:.9}
+.ci-water{fill:color-mix(in srgb,var(--accent) 60%,#fff)}
+.ci-wave{fill:none;stroke:color-mix(in srgb,var(--accent) 60%,#fff);stroke-width:2;stroke-linecap:round}
+.ci-hose{fill:none;stroke:var(--deep);stroke-width:3;stroke-linecap:round}
+.ci-spray{fill:none;stroke:color-mix(in srgb,var(--accent) 65%,#fff);stroke-width:2.2;stroke-linecap:round;stroke-dasharray:3 3}
+.ci-grate{fill:none;stroke:var(--deep2);stroke-width:2;stroke-linecap:round}
+.ci-smoke{fill:none;stroke:color-mix(in srgb,var(--deep2) 20%,#b7c4c7);stroke-width:2.2;stroke-linecap:round}
+
+/* ---------- tile behind each illustration: soft teal glass, never grey or yellow ---------- */
+.ci-tile{position:relative;isolation:isolate;overflow:hidden;
+  --t1:color-mix(in srgb,var(--accent) 22%,#fff);--t2:color-mix(in srgb,var(--accent) 6%,#fff);
+  background:radial-gradient(120% 90% at 18% 8%,rgba(255,255,255,.95),rgba(255,255,255,0) 55%),linear-gradient(160deg,var(--t1),var(--t2));
+  box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--accent) 20%,transparent),inset 0 -18px 30px -24px color-mix(in srgb,var(--accent-ink) 55%,transparent)}
+.ci-tile[data-tone="1"]{--t1:color-mix(in srgb,color-mix(in srgb,var(--accent) 70%,var(--deep2)) 20%,#fff);--t2:color-mix(in srgb,var(--accent) 5%,#fff)}
+.ci-tile[data-tone="2"]{--t1:color-mix(in srgb,color-mix(in srgb,var(--accent) 75%,#7be8c8) 24%,#fff);--t2:color-mix(in srgb,var(--accent) 6%,#fff)}
+.ci-tile[data-tone="3"]{--t1:color-mix(in srgb,color-mix(in srgb,var(--accent) 70%,#8fd0ff) 22%,#fff);--t2:color-mix(in srgb,var(--accent) 5%,#fff)}
+.ci-tile[data-tint]{background:var(--tint)}
+.ci-tile::after{content:"";position:absolute;inset:auto -20% -40% -20%;height:60%;z-index:-1;background:radial-gradient(closest-side,color-mix(in srgb,var(--accent) 22%,transparent),transparent);opacity:.7}
+:root[data-theme="dark"] .ci-tile{--t1:color-mix(in srgb,var(--accent) 20%,var(--card));--t2:color-mix(in srgb,var(--accent) 5%,var(--card));background:radial-gradient(120% 90% at 18% 8%,rgba(255,255,255,.08),rgba(255,255,255,0) 55%),linear-gradient(160deg,var(--t1),var(--t2))}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]) .ci-tile{--t1:color-mix(in srgb,var(--accent) 20%,var(--card));--t2:color-mix(in srgb,var(--accent) 5%,var(--card));background:radial-gradient(120% 90% at 18% 8%,rgba(255,255,255,.08),rgba(255,255,255,0) 55%),linear-gradient(160deg,var(--t1),var(--t2))}}
+
+/* hover: the illustration lifts and a soft light blooms behind it */
+.ci-tile .ci{transition:transform .45s cubic-bezier(.34,1.4,.5,1)}
+:is(a,button,label,.ci-hover):hover .ci-tile .ci,:is(a,button):focus-visible .ci-tile .ci{transform:translateY(-5px) scale(1.05)}
+:is(a,button,label,.ci-hover):hover .ci-halo,:is(a,button):focus-visible .ci-halo{opacity:.75}
+
+/* ---------- motion (each service has its own) ---------- */
+.a-float{animation:ci-float 3.6s ease-in-out infinite}
+.a-twinkle{animation:ci-twinkle 2.8s ease-in-out var(--d,0s) infinite}
+.a-bub{opacity:0;animation:ci-bub 3.6s ease-out var(--d,0s) infinite}
+.a-puff{opacity:0;animation:ci-puff 3s ease-out var(--d,0s) infinite}
+.a-win{animation:ci-win 4.8s ease-in-out var(--d,0s) infinite}
+.a-tilt{transform-origin:50% 100%;animation:ci-tilt 3.2s ease-in-out infinite}
+.a-trigger{transform-origin:50% 0;animation:ci-trigger 1.6s ease-in-out infinite}
+.a-mist{opacity:0;animation:ci-mist 1.6s ease-out var(--d,0s) infinite}
+.a-sweep{transform-origin:100% 0;animation:ci-sweep 1.8s ease-in-out infinite alternate}
+.a-dust{opacity:0;animation:ci-dust 1.8s ease-out var(--d,0s) infinite}
+.a-hop{transform-origin:50% 100%;animation:ci-hop 3.6s ease-in-out var(--d,0s) infinite}
+.a-mote{opacity:0;animation:ci-mote 4s ease-in-out var(--d,0s) infinite}
+.a-glint{animation:ci-glint 3.6s ease-in-out var(--d,0s) infinite}
+.a-cloud{animation:ci-cloud 6s ease-in-out infinite alternate}
+.a-fluff{transform-origin:50% 100%;animation:ci-fluff 3.6s ease-in-out var(--d,0s) infinite}
+.a-settle{animation:ci-settle 3.6s cubic-bezier(.3,1.3,.5,1) infinite}
+.a-roll{animation:ci-roll 2.4s ease-in-out infinite alternate}
+.a-foam{animation:ci-foam 2.4s ease-in-out var(--d,0s) infinite alternate}
+.a-scrub{animation:ci-scrub .9s ease-in-out infinite alternate}
+.a-wipe{animation:ci-wipe 2.6s ease-in-out infinite alternate}
+.a-sway{transform-origin:0 100%;animation:ci-sway 2.6s ease-in-out var(--d,0s) infinite alternate}
+.a-fall{opacity:0;animation:ci-fall 1.4s ease-in var(--d,0s) infinite}
+.a-ripple{animation:ci-ripple 1.4s ease-out infinite}
+.a-splash{animation:ci-splash 1.4s ease-out var(--d,0s) infinite}
+.a-press{transform-origin:50% 100%;animation:ci-press 3.6s ease-in-out infinite}
+.a-air{opacity:0;animation:ci-air 3.6s ease-out var(--d,0s) infinite}
+.a-lid{transform-origin:0 100%;animation:ci-lid 4s cubic-bezier(.3,1.3,.5,1) infinite}
+.a-hum{animation:ci-hum .35s linear infinite}
+.a-jet{animation:ci-jet .6s linear infinite}
+.a-smoke{opacity:0;animation:ci-smoke 3.2s ease-out var(--d,0s) infinite}
+.a-lift{transform-origin:0 100%;animation:ci-lift 3.6s ease-in-out infinite}
+.a-ember{animation:ci-ember 1.6s ease-in-out infinite alternate}
+
+@keyframes ci-float{0%,100%{transform:translateY(0)}50%{transform:translateY(-2.5px)}}
+@keyframes ci-twinkle{0%,100%{transform:scale(.55) rotate(0);opacity:.45}50%{transform:scale(1.15) rotate(45deg);opacity:1}}
+@keyframes ci-bub{0%{opacity:0;transform:translateY(8px) scale(.5)}15%{opacity:1;transform:translateY(0) scale(1)}80%{opacity:.85}100%{opacity:0;transform:translateY(-26px) scale(1.2)}}
+@keyframes ci-puff{0%{opacity:0;transform:translate(0,0) scale(.5)}25%{opacity:.9}100%{opacity:0;transform:translate(5px,-14px) scale(1.5)}}
+@keyframes ci-win{0%,60%,100%{opacity:1}75%{opacity:.4}}
+@keyframes ci-tilt{0%,100%{transform:rotate(-2deg)}50%{transform:rotate(2deg)}}
+@keyframes ci-trigger{0%,30%,100%{transform:rotate(0)}12%{transform:rotate(-16deg)}}
+@keyframes ci-mist{0%{opacity:0;transform:translate(-6px,2px) scale(.4)}20%{opacity:1}100%{opacity:0;transform:translate(9px,-4px) scale(1.5)}}
+@keyframes ci-sweep{from{transform:rotate(-8deg)}to{transform:rotate(8deg)}}
+@keyframes ci-dust{0%{opacity:0;transform:scale(.4)}30%{opacity:.85}100%{opacity:0;transform:translate(-7px,-7px) scale(1.4)}}
+@keyframes ci-hop{0%,62%,100%{transform:translateY(0) scale(1)}72%{transform:translateY(-5px) scale(1.02,.98)}82%{transform:translateY(0) scale(1.03,.96)}}
+@keyframes ci-mote{0%{opacity:0;transform:translateY(4px)}25%{opacity:.9}100%{opacity:0;transform:translate(5px,-16px)}}
+@keyframes ci-glint{0%,100%{opacity:.15;transform:translate(-4px,4px)}50%{opacity:1;transform:translate(3px,-3px)}}
+@keyframes ci-cloud{from{transform:translateX(-2px)}to{transform:translateX(4px)}}
+@keyframes ci-fluff{0%,58%,100%{transform:none}68%{transform:scale(1.06,.82)}80%{transform:scale(.98,1.06)}}
+@keyframes ci-settle{0%,50%,100%{transform:none}62%{transform:translateY(-7px) rotate(-4deg)}74%{transform:none}}
+@keyframes ci-roll{from{transform:translate(-6px,-3.5px)}to{transform:translate(6px,3.5px)}}
+@keyframes ci-foam{from{transform:scale(.85);opacity:.75}to{transform:scale(1.1);opacity:1}}
+@keyframes ci-scrub{from{transform:translate(-4.5px,-2.6px)}to{transform:translate(4.5px,2.6px)}}
+@keyframes ci-wipe{from{transform:translate(-8px,5px)}to{transform:translate(6px,-4px)}}
+@keyframes ci-sway{from{transform:rotate(-7deg)}to{transform:rotate(7deg)}}
+@keyframes ci-fall{0%{opacity:0;transform:translateY(-4px) scale(.6)}15%{opacity:1;transform:translateY(0) scale(1)}85%{opacity:1;transform:translateY(12px)}100%{opacity:0;transform:translateY(14px) scaleY(.5)}}
+@keyframes ci-ripple{0%{transform:scale(.7);opacity:1}100%{transform:scale(1.15);opacity:.55}}
+@keyframes ci-splash{0%,40%{opacity:0;transform:translateY(2px)}60%{opacity:1;transform:translateY(-2px)}100%{opacity:0;transform:translateY(-4px)}}
+@keyframes ci-press{0%,100%{transform:none}45%{transform:scaleY(.94)}60%{transform:scaleY(1.02)}}
+@keyframes ci-air{0%{opacity:0;transform:translateY(5px)}30%{opacity:1}100%{opacity:0;transform:translateY(-13px)}}
+@keyframes ci-lid{0%,62%,100%{transform:none}72%,84%{transform:translate(-2px,-5px) rotate(-18deg)}}
+@keyframes ci-hum{0%,100%{transform:translate(0,0)}25%{transform:translate(.5px,-.4px)}75%{transform:translate(-.5px,.3px)}}
+@keyframes ci-jet{to{stroke-dashoffset:-12}}
+@keyframes ci-smoke{0%{opacity:0;transform:translateY(4px) scale(.8)}30%{opacity:.9}100%{opacity:0;transform:translate(3px,-15px) scale(1.25)}}
+@keyframes ci-lift{0%,72%,100%{transform:none}82%{transform:translateY(-3px) rotate(-4deg)}}
+@keyframes ci-ember{from{opacity:.55}to{opacity:1}}
+
+/* ---------- small icon tiles (rooms, add-ons): gradient tile, white icon, playful on hover ---------- */
+.ic-tile{display:grid;place-items:center;color:#fff;background:linear-gradient(145deg,var(--accent),var(--accent-ink));box-shadow:0 8px 18px -10px color-mix(in srgb,var(--accent-ink) 80%,transparent),inset 0 1px 0 rgba(255,255,255,.35)}
+:root[data-theme="dark"] .ic-tile{background:linear-gradient(145deg,color-mix(in srgb,var(--accent) 75%,var(--card)),color-mix(in srgb,var(--accent) 35%,var(--card)))}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]) .ic-tile{background:linear-gradient(145deg,color-mix(in srgb,var(--accent) 75%,var(--card)),color-mix(in srgb,var(--accent) 35%,var(--card)))}}
+.ic-tile .li{transition:transform .35s cubic-bezier(.34,1.4,.5,1)}
+.ic-soft{color:var(--accent-ink);background:color-mix(in srgb,var(--accent) 14%,var(--card));box-shadow:none}
+.ic-hover:hover .li-bed,.ic-kick .li-bed{animation:ic-squash .6s ease}
+.ic-hover:hover .li-bath,.ic-kick .li-bath,.ic-hover:hover .li-halfbath,.ic-kick .li-halfbath{animation:ic-wiggle .6s ease}
+.ic-hover:hover .li-kitchen,.ic-kick .li-kitchen,.ic-hover:hover .li-microwave,.ic-hover:hover .li-oven,.ic-hover:hover .li-laundry{animation:ic-shake .5s ease}
+.ic-hover:hover .li-sofa,.ic-kick .li-sofa,.ic-hover:hover .li-cabinets,.ic-hover:hover .li-fridge{animation:ic-bounce .6s ease}
+.ic-hover:hover .li-extra,.ic-kick .li-extra,.ic-hover:hover .li-balcony{animation:ic-pop .5s ease}
+.ic-hover:hover .li-pet{animation:ic-wiggle .6s ease}
+.ic-hover:hover .li-smoke{animation:ic-rise .8s ease}
+@keyframes ic-squash{0%,100%{transform:none}35%{transform:scale(1.15,.82)}65%{transform:scale(.95,1.08)}}
+@keyframes ic-wiggle{0%,100%{transform:none}25%{transform:rotate(-12deg)}50%{transform:rotate(10deg)}75%{transform:rotate(-5deg)}}
+@keyframes ic-shake{0%,100%{transform:none}20%{transform:translateX(-2px)}40%{transform:translateX(2px)}60%{transform:translateX(-1.5px)}80%{transform:translateX(1px)}}
+@keyframes ic-bounce{0%,100%{transform:none}40%{transform:translateY(-5px)}70%{transform:translateY(1px)}}
+@keyframes ic-pop{0%,100%{transform:none}50%{transform:scale(1.22)}}
+@keyframes ic-rise{0%{transform:none}50%{transform:translateY(-3px);opacity:.6}100%{transform:none;opacity:1}}
+
+/* ---------- pause and reduced motion ---------- */
+.ci.is-off *{animation-play-state:paused!important}
+@media (prefers-reduced-motion:reduce){
+  .ci *,.ic-tile .li{animation:none!important;transition:none!important}
+  .a-bub,.a-puff,.a-mist,.a-dust,.a-mote,.a-fall,.a-air,.a-smoke{opacity:1}
+}

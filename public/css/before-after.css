@@ -1,0 +1,82 @@
+/* Before & After gallery (home page #before-after, built by js/before-after-gallery.js).
+   One frame per category; photos rotate inside it with the arrows. Each frame reuses the site's original
+   .ba compare styles (divider line, round knob, Before/After tags, caption pill). */
+.bag{display:grid;grid-template-columns:minmax(0,1fr);gap:22px}
+.bag-cases{position:relative;margin:0 auto;padding:8px;border-radius:999px;width:fit-content;max-width:100%;
+  background:color-mix(in srgb,var(--bg) 82%,transparent)}
+
+/* frames: three across on desktop, last row centred; two on tablets; one on phones */
+.bag-grid{--per:3;--gap:22px;display:flex;flex-wrap:wrap;justify-content:center;gap:var(--gap)}
+.bag-cat{flex:0 0 calc((100% - (var(--per) - 1) * var(--gap)) / var(--per));min-width:0;padding:16px 16px 18px;border:1px solid var(--line);border-radius:28px;
+  background:color-mix(in srgb,var(--card) 88%,transparent);box-shadow:0 18px 40px -30px rgba(0,90,105,.45);scroll-margin-top:110px;transition:box-shadow .3s,border-color .3s}
+.bag-cat.is-flash{animation:bag-flash 1.2s ease}
+@keyframes bag-flash{0%,100%{box-shadow:0 18px 40px -30px rgba(0,90,105,.45)}30%{box-shadow:0 0 0 4px color-mix(in srgb,var(--accent) 55%,transparent),0 18px 40px -30px rgba(0,90,105,.45)}}
+.bag-head{display:flex;align-items:baseline;justify-content:space-between;gap:12px;margin:2px 4px 12px}
+.bag-head h3{font:800 1.2rem/1.2 var(--f-display);letter-spacing:-.015em;margin:0}
+.bag-pos{font-size:.84rem;font-weight:600;color:var(--muted);white-space:nowrap}
+
+/* the compare frame (original look, sized for a gallery frame) */
+.bag .ba{width:100%;aspect-ratio:4/5;border-radius:22px;--ba-max-width:none;box-shadow:0 14px 30px -22px rgba(0,60,70,.55)}
+.bag .bag-layer{position:absolute;inset:0;transition:opacity .22s ease,transform .22s ease}
+.bag .bag-layer.is-out{opacity:0;transform:translateX(calc(var(--dir,1) * -18px))}
+.bag .bag-layer.is-in{animation:bag-in .32s ease both}
+@keyframes bag-in{from{opacity:0;transform:translateX(calc(var(--dir,1) * 18px))}to{opacity:1;transform:none}}
+.bag .bag-after,.bag .ba .before{position:absolute;inset:0}
+.bag .ba .knob{width:46px;height:46px;margin:-23px 0 0 -23px;z-index:1}
+.bag .ba .knob svg{width:24px;height:24px}
+.bag .ba .tag{top:12px;padding:5px 12px;font-size:.7rem;z-index:1}
+.bag .ba .tag.l{left:12px}.bag .ba .tag.r{right:12px}
+
+/* controls inside the frame */
+.bag-btn{position:absolute;z-index:3;display:grid;place-items:center;padding:0;border:0;border-radius:50%;cursor:pointer;
+  background:rgba(4,40,46,.62);color:#fff;-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px);box-shadow:0 6px 18px rgba(0,0,0,.25);
+  transition:background .2s,transform .2s,opacity .2s}
+.bag-btn svg{width:20px;height:20px}
+.bag-btn:hover{background:var(--accent);color:var(--on-accent);transform:scale(1.08)}
+.bag-btn:focus-visible{outline:3px solid var(--sun);outline-offset:2px}
+.bag-zoom{top:50px;left:50%;width:38px;height:38px;margin-left:-19px;opacity:.85}
+.bag-zoom svg{width:17px;height:17px}
+.ba:hover .bag-zoom{opacity:1}
+.bag-arrow{top:50%;width:42px;height:42px;margin-top:-21px}
+.bag-prev{left:10px}.bag-next{right:10px}
+.bag-prev:hover{transform:translateX(-2px) scale(1.08)}.bag-next:hover{transform:translateX(2px) scale(1.08)}
+.bag-foot{position:absolute;left:0;right:0;bottom:12px;z-index:2;display:grid;justify-items:center;gap:6px;pointer-events:none}
+.bag .bag-caption{position:static;transform:none;font-size:.78rem;padding:6px 12px}
+.bag-dots{display:flex;gap:6px}
+.bag-dots i{width:7px;height:7px;border-radius:50%;background:rgba(255,255,255,.55);box-shadow:0 1px 3px rgba(0,0,0,.35);transition:background .25s,transform .25s}
+.bag-dots i.is-on{background:#fff;transform:scale(1.3)}
+
+/* empty frame waiting for photos */
+.bag-slot{display:grid;place-content:center;justify-items:center;gap:6px;aspect-ratio:4/5;padding:16px;border:2px dashed color-mix(in srgb,var(--accent) 40%,var(--line));border-radius:22px;
+  background:repeating-linear-gradient(135deg,color-mix(in srgb,var(--accent) 5%,transparent) 0 14px,transparent 14px 28px),color-mix(in srgb,var(--bg2) 60%,transparent);
+  color:var(--muted);text-align:center}
+.bag-slot-ico{display:grid;place-items:center;width:52px;height:52px;margin-bottom:4px;border-radius:16px;background:color-mix(in srgb,var(--accent) 14%,var(--card));color:var(--accent-ink)}
+.bag-slot-ico svg{width:26px;height:26px}
+.bag-slot b{font:700 .95rem var(--f-display);color:var(--fg)}
+.bag-slot span:last-child{font-size:.8rem}
+
+/* lightbox */
+.bag-lb{padding:0;border:0;background:transparent;max-width:none;max-height:none;overflow:visible;color:#fff}
+.bag-lb::backdrop{background:rgba(2,18,24,.86);-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px)}
+.bag-lb[open]{display:grid;justify-items:center;gap:12px;animation:bag-lb-in .3s ease}
+@keyframes bag-lb-in{from{opacity:0;transform:scale(.96)}to{opacity:1;transform:none}}
+.bag-lb-head{display:flex;align-items:center;justify-content:space-between;gap:16px;width:100%}
+.bag-lb-head h3{margin:0;font:800 1.2rem var(--f-display);color:#fff}
+.bag-lb-close{display:grid;place-items:center;width:44px;height:44px;padding:0;border:1px solid rgba(255,255,255,.25);border-radius:50%;background:rgba(255,255,255,.1);color:#fff;cursor:pointer;transition:background .2s,transform .2s}
+.bag-lb-close:hover{background:var(--accent);color:var(--on-accent);transform:rotate(90deg)}
+.bag-lb-close svg{width:22px;height:22px}
+.bag-lb-close:focus-visible{outline:3px solid var(--sun);outline-offset:2px}
+.bag-lb .ba{--ar:4/5;aspect-ratio:var(--ar);height:min(82vh,calc(94vw / (var(--ar))));width:auto;max-width:94vw;border-radius:22px;background:#06222b;box-shadow:0 30px 80px rgba(0,0,0,.5)}
+.bag-lb .ba .knob{width:56px;height:56px;margin:-28px 0 0 -28px}
+.bag-lb .bag-arrow{width:50px;height:50px;margin-top:-25px}
+.bag-lb .ba .tag{top:16px;font-size:.8rem;padding:7px 16px}
+.bag-lb .ba .tag.l{left:16px}.bag-lb .ba .tag.r{right:16px}
+
+@media (max-width:1023px){.bag-grid{--per:2}}
+@media (max-width:639px){
+  .bag-grid{--per:1;--gap:18px}
+  .bag-cat{padding:12px 12px 14px;border-radius:24px}
+  .bag-head h3{font-size:1.1rem}
+  .bag-cases{border-radius:22px}
+}
+@media (prefers-reduced-motion:reduce){.bag .bag-layer,.bag-lb[open],.bag-cat.is-flash{transition:none;animation:none}}

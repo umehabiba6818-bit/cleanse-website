@@ -1,0 +1,209 @@
+/* Lab v4: the connected site (see site.js). Overrides for the lab page only; the live site is not changed. */
+
+/* Lenis drives the scroll on desktop; the page's own CSS smooth scrolling would fight it */
+html.lenis, html.lenis body { scroll-behavior: auto !important; }
+
+/* ---------------------------------------------------------------- sheets: numbers over the showcase, the map over the numbers */
+.lab-seam { position: relative; z-index: 2; }
+.stats-band.lab-sheet {
+  position: sticky; top: 0; z-index: 1;
+  margin-top: -100svh;                      /* it rises over the showcase's held last frame */
+  border-radius: 36px 36px 0 0;
+  box-shadow: 0 -1px 0 rgb(242 241 236 / .1), 0 -40px 80px -20px rgb(0 0 0 / .6);
+  padding-block: clamp(96px, 13vw, 180px);
+  background:
+    radial-gradient(55% 110% at 88% 0%, rgb(73 214 217 / .14), transparent 62%),
+    radial-gradient(40% 80% at 0% 100%, rgb(217 164 65 / .07), transparent 70%),
+    var(--ink-bg);
+}
+.lab-sheet .wrap { transform-origin: 50% 0; will-change: transform, opacity; }
+/* numbers set larger, on hairlines, with the label above the rule */
+.lab-sheet .stat b { font-size: clamp(3.6rem, 8.4vw, 8.6rem); }
+.lab-sheet .stat { gap: 22px; }
+
+.lab-seam .gx-sec {
+  position: relative; z-index: 2;
+  border-radius: 36px 36px 0 0;
+  overflow: clip;
+  background: var(--bg);
+  box-shadow: 0 -40px 80px -30px rgb(0 0 0 / .45);
+}
+/* the map's own head needs air under the rounded edge */
+.lab-seam .gx-sec .gx { padding-top: 8px; }
+
+@media (max-width: 899px) {
+  .stats-band.lab-sheet, .lab-seam .gx-sec { border-radius: 24px 24px 0 0; }
+  .lab-sheet .stat b { font-size: clamp(2.8rem, 13vw, 4.2rem); }
+}
+
+/* ---------------------------------------------------------------- promise: real "after" prints, the promises as an index */
+#promise .pr-photos {
+  display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); column-gap: clamp(14px, 2vw, 28px);
+  margin: clamp(40px, 5vw, 64px) auto clamp(56px, 7vw, 96px); max-width: 1080px;
+}
+.pr-photo {
+  position: relative; margin: 0; aspect-ratio: 4 / 5; overflow: hidden; border-radius: 14px;
+  background: var(--bg2); box-shadow: 0 30px 60px -34px rgb(11 13 14 / .55), 0 0 0 1px rgb(11 13 14 / .06);
+  will-change: transform;
+}
+.pr-photo:nth-child(2) { z-index: 2; }
+.pr-photo img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; display: block; transition: transform .9s cubic-bezier(.23, 1, .32, 1); }
+.pr-photo .pr-before { clip-path: inset(0 0 0 100%); transition: clip-path .7s cubic-bezier(.77, 0, .175, 1); }
+.pr-tag {
+  position: absolute; left: 12px; bottom: 12px; z-index: 2; padding: 7px 10px; border-radius: 999px;
+  font: 500 .62rem/1 var(--f-mono); letter-spacing: .14em; text-transform: uppercase;
+  background: rgb(246 245 241 / .86); color: #0b0d0e; backdrop-filter: blur(6px);
+  transition: opacity .35s ease, transform .35s cubic-bezier(.23, 1, .32, 1);
+}
+.pr-tag.is-before { opacity: 0; transform: translateY(6px); background: rgb(11 13 14 / .7); color: #f2f1ec; }
+@media (hover: hover) and (pointer: fine) {
+  .pr-photo:hover img:first-child { transform: scale(1.03); }
+  .pr-photo:hover .pr-before { clip-path: inset(0 0 0 0); }
+  .pr-photo:hover .pr-tag:not(.is-before) { opacity: 0; transform: translateY(-6px); }
+  .pr-photo:hover .pr-tag.is-before { opacity: 1; transform: none; }
+}
+
+/* the four promises: a quiet index under the photos, not four icon tiles */
+#promise .prom { border-top: 1px solid var(--line); padding-top: 22px; gap: 10px; }
+#promise .prom .ico { width: auto; height: auto; margin: 0 0 6px; border-radius: 0; background: none; color: var(--accent-ink); place-items: start; }
+#promise .prom .ico svg { width: 22px; height: 22px; stroke-width: 1.4; }
+#promise .prom h3 { font-size: 1.2rem; }
+
+@media (max-width: 560px) {
+  #promise .pr-photos { column-gap: 10px; margin-top: 32px; }
+  .pr-photo { border-radius: 10px; }
+  .pr-tag { left: 8px; bottom: 8px; padding: 5px 7px; font-size: .52rem; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .pr-photo img, .pr-photo .pr-before, .pr-tag { transition: none; }
+}
+
+/* ================================================================ v5: "Before you book" as an editorial index */
+.lab-tail { position: relative; }
+.lab-tail .faq-sec { position: sticky; z-index: 1; }            /* top is set by site.js so its foot is in view */
+.lab-tail .faq-sec > .wrap { transform-origin: 50% 0; will-change: transform, opacity; }
+.lab-tail .faq-grid { grid-template-columns: 1fr; gap: clamp(28px, 4vw, 56px); max-width: 1080px; margin-inline: auto; }
+.lab-tail .faq-grid .h2 { font-size: clamp(2.8rem, 6.4vw, 6rem); line-height: .95; }
+.lab-tail .faq { counter-reset: q; }
+.lab-tail .faq summary {
+  justify-content: flex-start; gap: clamp(16px, 3vw, 44px); padding: clamp(22px, 2.6vw, 34px) 0;
+  font-size: clamp(1.25rem, 2.4vw, 2.05rem); letter-spacing: -.035em; transition: color .25s ease;
+}
+.lab-tail .faq summary::before {
+  counter-increment: q; content: counter(q, decimal-leading-zero);
+  flex: none; width: 2.6em; font: 500 .72rem/1 var(--f-mono); letter-spacing: .12em; color: var(--muted);
+  transform: translateY(-.35em);
+}
+.lab-tail .faq summary::after { margin-left: auto; }
+.lab-tail .faq details > p { padding-left: calc(clamp(16px, 3vw, 44px) + 1.87rem); font-size: 1.08rem; }
+@media (hover: hover) and (pointer: fine) {
+  .lab-tail .faq details:not([open]) summary:hover { color: var(--accent-ink); }
+}
+@media (max-width: 560px) {
+  .lab-tail .faq summary::before { width: 2em; }
+  .lab-tail .faq details > p { padding-left: 0; }
+}
+
+/* ================================================================ v5: the close, a sheet with the app and the team */
+.lab-close {
+  position: relative; z-index: 2; overflow: clip; isolation: isolate;
+  border-radius: 36px 36px 0 0;
+  box-shadow: 0 -40px 90px -30px rgb(0 0 0 / .5);
+  padding: clamp(96px, 11vw, 160px) 0 clamp(56px, 6vw, 88px);
+  background:
+    radial-gradient(60% 70% at 78% 38%, rgb(73 214 217 / .16), transparent 64%),
+    radial-gradient(40% 60% at 0% 100%, rgb(217 164 65 / .08), transparent 70%),
+    var(--ink-bg, #0b0d0e);
+  color: #f2f1ec;
+}
+.lc-glow {
+  position: absolute; z-index: -1; right: 6%; top: 12%; width: min(720px, 70vw); aspect-ratio: 1; border-radius: 50%;
+  background: radial-gradient(closest-side, rgb(95 224 224 / .22), transparent); filter: blur(30px); pointer-events: none;
+}
+.lc-grid { display: grid; grid-template-columns: minmax(0, 7fr) minmax(0, 5fr); gap: clamp(32px, 5vw, 80px); align-items: center; }
+.lc-copy { justify-items: start; text-align: left; }
+.lab-close .lc-title { font-size: clamp(2.9rem, 6.4vw, 6.6rem); line-height: .94; letter-spacing: -.055em; }
+.lab-close .lc-title span, .lab-close .lc-title em { display: block; white-space: nowrap; }
+.lc-lead { margin-top: clamp(22px, 2.4vw, 32px); max-width: 46ch; font-size: clamp(1.02rem, 1.25vw, 1.18rem); line-height: 1.55; color: rgb(242 241 236 / .66); }
+.lc-btns { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; margin-top: clamp(30px, 3.4vw, 44px); }
+.lab-close .store-btn { background: #f2f1ec; color: #0b0d0e; border-color: #f2f1ec; min-height: 56px; padding: 0 22px 0 16px; border-radius: 16px; }
+.lab-close .store-btn small { color: #5b6166; }
+.lab-close .store-btn svg { width: 24px; height: 24px; }
+@media (hover: hover) and (pointer: fine) {
+  .lab-close .store-btn { transition: transform .2s cubic-bezier(.23, 1, .32, 1), box-shadow .3s ease; }
+  .lab-close .store-btn:hover { transform: translateY(-2px); border-color: #fff; box-shadow: 0 14px 30px -14px rgb(95 224 224 / .5); }
+}
+.lc-book {
+  display: inline-flex; align-items: center; gap: 10px; min-height: 56px; padding: 0 8px; margin-left: 8px;
+  font: 500 1rem/1 var(--f-display); letter-spacing: -.02em; color: #8ff0ef; text-decoration: none;
+  background: linear-gradient(currentColor, currentColor) 8px calc(100% - 14px) / 0 1px no-repeat; transition: background-size .45s cubic-bezier(.23, 1, .32, 1);
+}
+.lc-book span { transition: transform .3s cubic-bezier(.23, 1, .32, 1); }
+.lc-book:active { transform: scale(.97); }
+@media (hover: hover) and (pointer: fine) {
+  .lc-book:hover { background-size: calc(100% - 16px) 1px; }
+  .lc-book:hover span { transform: translateX(4px); }
+}
+
+.lc-stage { position: relative; display: grid; place-items: center; perspective: 1800px; min-height: 700px; }
+.lc-tilt { transform-style: preserve-3d; will-change: transform; transform: rotateY(-16deg) rotateX(6deg) rotateZ(2deg); }
+.lc-device { position: relative; }
+.lab-close .ax-device {
+  background: linear-gradient(135deg, #5d5a56 0%, #3a3836 20%, #242322 38%, #4a4744 55%, #2c2b29 75%, #5a5753 100%);
+  box-shadow: 0 90px 120px -60px rgb(0 0 0 / .95), 0 30px 60px -30px rgb(0 0 0 / .7), 0 0 140px -10px rgb(95 224 224 / .22), inset 0 0 0 .5px rgb(255 255 255 / .4);
+}
+
+.lc-talk {
+  display: grid; grid-template-columns: auto auto 1fr; align-items: baseline; column-gap: clamp(20px, 3vw, 48px); row-gap: 10px;
+  margin-top: clamp(64px, 8vw, 120px); padding-top: 28px; border-top: 1px solid rgb(242 241 236 / .14);
+}
+.lc-talk-k { grid-column: 1 / -1; font: 500 .74rem/1 var(--f-mono); letter-spacing: .14em; text-transform: uppercase; color: rgb(242 241 236 / .55); }
+.lab-close .contact-phone { font-size: clamp(2rem, 4vw, 3.4rem); }
+.lc-where { justify-self: end; font: 400 .8rem/1.4 var(--f-mono); color: rgb(242 241 236 / .5); }
+
+@media (max-width: 899px) {
+  .lab-close { border-radius: 24px 24px 0 0; padding-top: 84px; }
+  .lc-grid { grid-template-columns: 1fr; }
+  .lc-stage { min-height: 0; padding: 12px 0 0; }
+  .lc-tilt { transform: rotateY(-8deg) rotateX(4deg); }
+  .lc-talk { grid-template-columns: 1fr; }
+  .lc-where { justify-self: start; }
+  .lc-book { margin-left: 0; }
+}
+@media (max-width: 420px) {
+  .lc-btns .store-btn { flex: 1 1 0; justify-content: center; padding: 0 12px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .lc-tilt { transform: none; }
+}
+
+/* ================================================================ v5: the phone hero. The film gets its own window at the top
+   (far less crop than a full-height portrait cover), fading into the dark ground; the headline is set beneath it. */
+@media (max-width: 760px) and (orientation: portrait) {
+  .hero-sticky { background: #0b0d0e; }
+  .hero-frame {
+    inset: 0 0 auto 0; height: 54svh;
+    -webkit-mask-image: linear-gradient(#000 58%, transparent 100%); mask-image: linear-gradient(#000 58%, transparent 100%);
+  }
+  .hero-veil { background: linear-gradient(180deg, rgb(11 13 14 / .45) 0%, transparent 26%, transparent 60%, rgb(11 13 14 / .55) 100%); }
+  .hero-video { transform: none; }
+  .hero-copy { padding-top: 0; padding-bottom: 26px; }
+  .hero .review-badge { margin-bottom: 14px; padding: 9px 13px 9px 11px; font-size: .78rem; }
+  .hero .eyebrow { margin-bottom: 10px; font-size: .7rem; }
+  .hero-title { font-size: clamp(2.35rem, 10.4vw, 3rem); }
+  .hero-lead { margin-top: 14px; font-size: .97rem; line-height: 1.5; }
+  .hero-cta { margin-top: 20px; flex-wrap: nowrap; gap: 8px; }
+  /* the two buttons share the row on every phone: their type scales with the width (360px phones included) */
+  .hero-cta .btn { flex: 1 1 auto; min-height: 50px; padding-inline: clamp(10px, 3.1vw, 12px); font-size: clamp(.8rem, 3.65vw, .92rem); justify-content: center; white-space: nowrap; }
+  .trust { margin-top: 20px; padding-top: 14px; gap: 6px 14px; font-size: .7rem; }
+  /* the film switch sits at the film's top corner, under the bar: the headline block below grows with narrow screens
+     and longer words, so a switch at the film's foot ran into the reviews badge */
+  .film-toggle { top: 86px; right: 16px; }
+}
+@media (max-width: 760px) and (orientation: portrait) and (max-height: 700px) {
+  .hero-frame { height: 46svh; }
+  .trust span:nth-child(3) { display: none; }
+}
+/* the bubbles are decoration and already off: on phones the switch goes, so it never sits over content */
+@media (max-width: 760px) { #bubble-toggle { display: none; } }

@@ -1,0 +1,95 @@
+/* Home page Cleaning Packages section (service cards that open /book.html) and the home page's promise icons.
+   The section is see-through, so the site's floating-bubble background (the "Bubbles" toggle) drifts behind
+   the cards. Cards are frosted aqua glass with a cyan light reflection that follows the cursor.
+   Desktop: every service row runs horizontally across the page. */
+.bt{position:relative;background:transparent}
+.bt .wrap{max-width:1380px}
+.bt-kicker{margin:0 0 14px;font:700 .78rem/1 var(--f-body);letter-spacing:.14em;text-transform:uppercase;color:var(--muted)}
+.bt-kicker:not(:first-child){margin-top:30px}
+
+/* --per = cards per row; the last row is centred so rows always look balanced */
+.bt-grid{--gap:16px;--per:2;display:flex;flex-wrap:wrap;justify-content:center;gap:var(--gap)}
+.bt-card{flex:0 0 calc((100% - (var(--per) - 1) * var(--gap)) / var(--per));display:flex;flex-direction:column;align-items:center;gap:5px;min-width:0;padding:0 2px 10px;border-radius:22px;color:var(--fg);text-align:center;text-decoration:none;transition:transform .35s cubic-bezier(.34,1.4,.5,1);-webkit-backdrop-filter:blur(10px) saturate(1.15);backdrop-filter:blur(10px) saturate(1.15)}
+.bt-art{display:grid;place-items:center;width:100%;aspect-ratio:1.15;margin-bottom:6px;border-radius:22px;transition:box-shadow .3s,transform .2s ease-out}
+.bt-art .ci,.bt-art img{width:74%;height:74%;object-fit:contain}
+.bt-card:hover,.bt-card:focus-visible{transform:translateY(-4px)}
+.bt-card:active{transform:translateY(-1px) scale(.98)}
+.bt-card:focus-visible{outline:3px solid var(--accent);outline-offset:3px}
+.bt-title{font:800 1rem/1.25 var(--f-display);transition:color .2s}
+.bt-card:hover .bt-title{color:var(--accent-ink)}
+.bt-desc{font-size:.84rem;line-height:1.4;color:var(--muted);display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden;padding:0 4px}
+.bt-cta{display:flex;justify-content:center;margin-top:28px}
+@media (min-width:700px){.bt-grid{--per:4}}
+@media (min-width:1180px){
+  .bt-grid{--per:var(--n,7);--gap:14px}
+  .bt-art{aspect-ratio:1}
+  .bt-title{font-size:.95rem}
+  .bt-desc{font-size:.78rem}
+}
+@media (max-width:420px){.bt-grid{--gap:12px}.bt-desc{font-size:.78rem}}
+
+/* ---------- frosted aqua glass cards ---------- */
+.bt-art.ci-tile{
+  --glass-a:color-mix(in srgb,var(--accent) 24%,rgba(255,255,255,.5));
+  --glass-b:color-mix(in srgb,#8ff0d2 22%,rgba(255,255,255,.42));
+  --glass-c:color-mix(in srgb,#9fd8ff 22%,rgba(255,255,255,.38));
+  --glass-edge:rgba(255,255,255,.75);
+  --glow:rgba(var(--bub),.30);
+  background:radial-gradient(120% 90% at 16% 6%,rgba(255,255,255,.8),rgba(255,255,255,0) 52%),linear-gradient(155deg,var(--glass-a),var(--glass-b) 55%,var(--glass-c));
+  border:1px solid var(--glass-edge);
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.85),0 0 0 1px color-mix(in srgb,var(--accent) 18%,transparent),0 16px 32px -24px rgba(0,90,105,.5);}
+.bt-art.ci-tile[data-tone="1"]{--glass-a:color-mix(in srgb,#9fd8ff 26%,rgba(255,255,255,.5));--glass-c:color-mix(in srgb,var(--accent) 22%,rgba(255,255,255,.4))}
+.bt-art.ci-tile[data-tone="2"]{--glass-a:color-mix(in srgb,#8ff0d2 26%,rgba(255,255,255,.5));--glass-b:color-mix(in srgb,var(--accent) 20%,rgba(255,255,255,.42))}
+.bt-art.ci-tile[data-tone="3"]{--glass-b:color-mix(in srgb,#9fd8ff 24%,rgba(255,255,255,.42));--glass-c:color-mix(in srgb,#8ff0d2 20%,rgba(255,255,255,.38))}
+.bt-art.ci-tile[data-tint]{background:var(--tint)}
+/* dark mode: tinted dark glass that keeps the aqua identity */
+:root[data-theme="dark"] .bt-art.ci-tile{
+  --glass-a:color-mix(in srgb,var(--accent) 20%,rgba(11,47,59,.55));--glass-b:color-mix(in srgb,#8ff0d2 10%,rgba(7,40,51,.5));--glass-c:color-mix(in srgb,#9fd8ff 12%,rgba(7,40,51,.45));
+  --glass-edge:rgba(160,245,248,.16);--glow:rgba(var(--bub),.38);
+  background:radial-gradient(120% 90% at 16% 6%,rgba(255,255,255,.10),rgba(255,255,255,0) 52%),linear-gradient(155deg,var(--glass-a),var(--glass-b) 55%,var(--glass-c));
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.08),0 0 0 1px color-mix(in srgb,var(--accent) 16%,transparent),0 18px 34px -24px rgba(0,0,0,.8)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]) .bt-art.ci-tile{
+  --glass-a:color-mix(in srgb,var(--accent) 20%,rgba(11,47,59,.55));--glass-b:color-mix(in srgb,#8ff0d2 10%,rgba(7,40,51,.5));--glass-c:color-mix(in srgb,#9fd8ff 12%,rgba(7,40,51,.45));
+  --glass-edge:rgba(160,245,248,.16);--glow:rgba(var(--bub),.38);
+  background:radial-gradient(120% 90% at 16% 6%,rgba(255,255,255,.10),rgba(255,255,255,0) 52%),linear-gradient(155deg,var(--glass-a),var(--glass-b) 55%,var(--glass-c));
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.08),0 0 0 1px color-mix(in srgb,var(--accent) 16%,transparent),0 18px 34px -24px rgba(0,0,0,.8)}}
+
+/* ---------- blue light reflection on hover (same glow as the site's tilt cards, plus a glass sheen) ---------- */
+.bt-art.ci-tile::before{content:"";position:absolute;inset:0;z-index:1;border-radius:inherit;pointer-events:none;
+  background:radial-gradient(240px circle at var(--gx,50%) var(--gy,0%),var(--glow),transparent 60%);opacity:0;transition:opacity .35s ease}
+.bt-art.ci-tile::after{content:"";position:absolute;inset:-20%;z-index:1;height:auto;pointer-events:none;
+  background:linear-gradient(115deg,transparent 38%,rgba(255,255,255,.42) 47%,rgba(var(--bub),.22) 52%,transparent 62%);
+  opacity:0;transform:translateX(-70%);transition:transform .9s cubic-bezier(.3,.7,.3,1),opacity .4s ease}
+:root[data-theme="dark"] .bt-art.ci-tile::after{background:linear-gradient(115deg,transparent 38%,rgba(var(--bub),.28) 48%,rgba(255,255,255,.10) 52%,transparent 62%)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]) .bt-art.ci-tile::after{background:linear-gradient(115deg,transparent 38%,rgba(var(--bub),.28) 48%,rgba(255,255,255,.10) 52%,transparent 62%)}}
+.bt-card:hover .bt-art.ci-tile::before,.bt-card:focus-visible .bt-art.ci-tile::before{opacity:1}
+.bt-card:hover .bt-art.ci-tile::after,.bt-card:focus-visible .bt-art.ci-tile::after{opacity:1;transform:translateX(70%)}
+.bt-card:hover .bt-art,.bt-card:focus-visible .bt-art{box-shadow:inset 0 1px 0 rgba(255,255,255,.85),0 0 0 1.5px color-mix(in srgb,var(--accent) 55%,transparent),0 22px 40px -22px color-mix(in srgb,var(--accent-ink) 75%,transparent)}
+
+/* phones: slightly denser glass */
+@media (max-width:699px){
+  .bt-art.ci-tile{--glass-a:color-mix(in srgb,var(--accent) 22%,rgba(255,255,255,.72));--glass-b:color-mix(in srgb,#8ff0d2 18%,rgba(255,255,255,.66));--glass-c:color-mix(in srgb,#9fd8ff 18%,rgba(255,255,255,.62))}
+}
+
+/* ---------- home page promise icons: gradient tile, white icon ---------- */
+:is(.card,.prom) .ico{background:linear-gradient(145deg,var(--accent),var(--accent-ink));color:#fff;box-shadow:0 10px 22px -12px color-mix(in srgb,var(--accent-ink) 85%,transparent),inset 0 1px 0 rgba(255,255,255,.35)}
+:root[data-theme="dark"] :is(.card,.prom) .ico{background:linear-gradient(145deg,color-mix(in srgb,var(--accent) 75%,var(--card)),color-mix(in srgb,var(--accent) 35%,var(--card)))}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]) :is(.card,.prom) .ico{background:linear-gradient(145deg,color-mix(in srgb,var(--accent) 75%,var(--card)),color-mix(in srgb,var(--accent) 35%,var(--card)))}}
+.ico svg{transition:transform .4s cubic-bezier(.34,1.4,.5,1)}
+.card:hover .ico svg,.prom:hover .ico svg{animation:ic-pop .6s ease}
+
+/* ---------- one large, almost invisible glass panel around the whole section (heading to "See all services") ----------
+   The base is ~94% page colour + a strong blur, so the floating bubbles are not visible through it, while the
+   panel itself blends into the page. Bubbles keep running everywhere else. The wrap is widened by the panel
+   padding so the cards keep their original size on desktop. */
+.bt{--pp:clamp(14px,2.4vw,34px)}
+.bt .wrap{max-width:calc(1380px + 2 * var(--pp))}
+.bt-shell{position:relative;isolation:isolate;padding:var(--pp);border-radius:32px;
+  background:linear-gradient(165deg,color-mix(in srgb,var(--accent) 5%,color-mix(in srgb,var(--bg) 94%,transparent)),color-mix(in srgb,var(--bg) 94%,transparent) 60%,color-mix(in srgb,#9fd8ff 4%,color-mix(in srgb,var(--bg) 94%,transparent)));
+  border:1px solid color-mix(in srgb,var(--accent) 14%,transparent);
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.5),0 30px 70px -50px rgba(0,90,105,.4);
+  -webkit-backdrop-filter:blur(26px) saturate(1.1);backdrop-filter:blur(26px) saturate(1.1)}
+.bt-shell .bt-cta{margin-bottom:4px}
+:root[data-theme="dark"] .bt-shell{border-color:rgba(160,245,248,.1);box-shadow:inset 0 1px 0 rgba(255,255,255,.05),0 30px 70px -50px rgba(0,0,0,.8)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]) .bt-shell{border-color:rgba(160,245,248,.1);box-shadow:inset 0 1px 0 rgba(255,255,255,.05),0 30px 70px -50px rgba(0,0,0,.8)}}
+@media (max-width:620px){.bt{--pp:12px}.bt-shell{border-radius:24px}}

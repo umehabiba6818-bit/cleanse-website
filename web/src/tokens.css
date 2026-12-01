@@ -1,0 +1,45 @@
+/* Cleanse Cleaning v2 identity: "Porcelain & Ink".
+   Porcelain white and deep ink, one jewel aqua for action, a little warm gold for delight.
+   Type: Geist (text and display), Instrument Serif italic (accents), Geist Mono (labels).
+   The original platform's token NAMES are kept (--bg, --fg, --accent, --deep, --sun…), so every original
+   component (booking wizard, live pages, photo editor, map, gallery, illustrations) takes the new identity. */
+:root{
+  --bg:#f6f5f1;--bg2:#ecebe5;--card:#ffffff;--fg:#0b0d0e;--muted:#5b6166;--line:#dfddd5;
+  --accent:#0d7f85;--accent-ink:#0b6e73;--on-accent:#ffffff;--glow-aqua:#5fe0e0;--sun:#d9a441;
+  --deep:#0b1a1c;--deep2:#1d3a3d;--on-deep:#f2f1ec;--bub:13,127,133;
+  --err:#b42318;--ok:#17734c;--ok-bg:#e4f3ea;--warn-bg:#f8efd9;--warn:#7a5800;
+  --ink-bg:#0b0d0e;--ink-fg:#f2f1ec;--ink-muted:rgba(242,241,236,.64);--ink-line:rgba(242,241,236,.12);
+  --shadow:0 1px 2px rgba(11,13,14,.04),0 12px 32px -18px rgba(11,13,14,.22);
+  --shadow-lg:0 2px 4px rgba(11,13,14,.04),0 40px 80px -40px rgba(11,13,14,.35);
+  --f-display:'Geist',ui-sans-serif,system-ui,sans-serif;--f-body:'Geist',ui-sans-serif,system-ui,sans-serif;
+  --f-serif:'Instrument Serif',ui-serif,Georgia,serif;--f-mono:'Geist Mono',ui-monospace,SFMono-Regular,Menlo,monospace;
+  --ease:cubic-bezier(.23,1,.32,1);--move:cubic-bezier(.77,0,.175,1);
+  color-scheme:light;
+}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){
+  --bg:#070809;--bg2:#0e1113;--card:#111416;--fg:#f2f1ec;--muted:#9aa1a6;--line:#23282b;
+  --accent:#49d6d9;--accent-ink:#6fe3e5;--on-accent:#031417;--sun:#e2b45a;
+  --deep:#0d1416;--deep2:#173033;--on-deep:#f2f1ec;--bub:73,214,217;
+  --err:#ffb4a9;--ok:#7fe3b4;--ok-bg:#0d2a20;--warn-bg:#2e2710;--warn:#ffe08a;
+  --ink-bg:#0e1214;
+  --shadow:0 1px 2px rgba(0,0,0,.3),0 14px 34px -18px rgba(0,0,0,.7);
+  --shadow-lg:0 2px 4px rgba(0,0,0,.3),0 40px 80px -40px rgba(0,0,0,.85);
+  color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#070809;--bg2:#0e1113;--card:#111416;--fg:#f2f1ec;--muted:#9aa1a6;--line:#23282b;
+  --accent:#49d6d9;--accent-ink:#6fe3e5;--on-accent:#031417;--sun:#e2b45a;
+  --deep:#0d1416;--deep2:#173033;--on-deep:#f2f1ec;--bub:73,214,217;
+  --err:#ffb4a9;--ok:#7fe3b4;--ok-bg:#0d2a20;--warn-bg:#2e2710;--warn:#ffe08a;
+  --ink-bg:#0e1214;
+  --shadow:0 1px 2px rgba(0,0,0,.3),0 14px 34px -18px rgba(0,0,0,.7);
+  --shadow-lg:0 2px 4px rgba(0,0,0,.3),0 40px 80px -40px rgba(0,0,0,.85);
+  color-scheme:dark}
+
+/* the page curtain between pages (shared.js) */
+.v2-curtain{position:fixed;inset:0;z-index:2147483000;display:grid;place-items:center;background:#0b0d0e;clip-path:inset(100% 0 0 0)}
+.v2-curtain-mark{display:inline-flex;align-items:center;gap:12px;color:#f2f1ec;font:500 1.6rem/1 var(--f-display);letter-spacing:-.04em}
+.v2-curtain-mark img{width:auto;height:38px;filter:brightness(0) invert(1)}
+/* arriving: the curtain lifts by itself (pure CSS, so it can never stay down) */
+html.v2-arrive body::after{content:"";position:fixed;inset:0;z-index:2147483000;background:#0b0d0e;pointer-events:none;
+  animation:v2-lift .6s cubic-bezier(.77,0,.175,1) .06s both}
+@keyframes v2-lift{from{clip-path:inset(0 0 0 0)}to{clip-path:inset(0 0 100% 0)}}

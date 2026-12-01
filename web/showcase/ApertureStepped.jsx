@@ -1,0 +1,971 @@
+/* Cleanse Cleaning: "Aperture", STEPPED (experimental copy of Aperture.jsx, which is left exactly as it is).
+ *
+ * Same stage, same scenes, same app. Only what moves the story changes:
+ *   desktop (mouse / trackpad)  the stage pins and each scroll gesture plays the NEXT scene in full (or the previous one
+ *                               when scrolling up). Fast scrolling queues at most one more scene; nothing is skipped.
+ *                               At the first or last scene the page simply scrolls on, so the visitor is never held.
+ *   touch                       nothing is scrubbed by scrolling; a tap (or a sideways swipe) plays the next scene,
+ *                               a back control replays the previous one. Vertical scrolling always leaves the section.
+ * See SCENES and useStoryDriver at the end of this file.
+ *
+ * The camera (2026-11-27): the live camera view is the owner's own video of messy rooms (media/messy-home.mp4), not a
+ * still. It plays while the camera waits; on the shutter it stops on the frame on screen, and that same frame is
+ * drawn into the camera box inside the phone (the photo just taken), so the pull-back lands on it exactly. When the
+ * story moves on, the phone's camera view carries on from that moment; scrolling back lets the camera roll again.
+ *
+ * --- the original notes ---
+ * Cleanse Cleaning: "Aperture" — the app showcase, v3 (lab prototype).
+ *
+ * The whole story is shot through the app's own camera, on one dark pinned stage:
+ *   0 Iris        a circle opens from the light page into the dark stage: a live camera view of a real dirty
+ *                 stovetop fills the screen, framed by viewfinder corners, under one line: "Show us what needs attention."
+ *   1 Dolly out   the shutter flashes and the camera pulls back: the full-screen view was the camera inside the
+ *                 real Cleanse app, on an iPhone. Photos then fan out of "Choose from photo library", counted.
+ *   2 Note        one photo becomes a large print; its note writes itself beside it, tied to it by a drawn line.
+ *   3 Instruction the special instruction lights up word by word in giant type while the same words are typed
+ *                 into the real field on the phone, then added: one note for the whole visit.
+ *   4 Proof       a loupe magnifies the real Before & After switch as it turns on, while the whole stage wipes from
+ *                 a real before photo to its after.
+ *   5 Finale      one sentence with the real photos set inline: what the cleaner already knows before they knock.
+ *                 Then the real store links and the existing booking page.
+ *
+ * Big moves are scrubbed to the scroll (so scrolling back rewinds them); small beats (the flash, the switch,
+ * the chapter type) play by themselves when their moment arrives. Inside the phone, only the real app.
+ */
+import { Fragment, createContext, memo, useCallback, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { AnimatePresence, MotionConfig, animate, motion, useMotionTemplate, useMotionValue, useMotionValueEvent, useReducedMotion, useScroll, useSpring, useTransform } from 'framer-motion';
+import PhoneAppView, { APP_H, APP_W } from './PhoneApp.jsx';
+import LAUNDRY from './media/laundry.mp4'; // the owner's laundry-room recording (from Pictures/Laundary recording.mp4)
+import MESSY from './media/messy-home.mp4'; // the owner's video of messy rooms (from Pictures/Cleaning_messy_home_areas_95512858.mp4)
+import MESSY_POSTER from './media/messy-home-poster.jpg'; // its first frame, shown only until the video can play
+const MESSY_RATE = 0.3; // the camera's video plays at 0.3x (the recording moves fast; the owner asked for it slower still, 2026-12-01)
+import Counter from './bits/Counter.jsx';
+import { focus as focusSound, shutter as shutterSound } from './shutter.js';
+import LiveApp, { L } from './LiveApp.jsx';
+import LiveStage from './LiveStage.jsx';
+import './live.css';
+
+const EASE = [0.23, 1, 0.32, 1];
+const APP_STORE = 'https://apps.apple.com/ca/app/cleanse-co/id6759755289';
+const PLAY_STORE = 'https://play.google.com/store/apps/details?id=com.magiccleanco.services';
+// the app's other features, as the homepage already lists them (the older app band, which the lab page no longer shows)
+const ALSO = ['One-time & repeat cleans', 'Live GPS arrival', 'Message your cleaner', 'Before-and-after photos', 'Secure payment & invoices', 'Multiple homes'];
+const IMG = (n) => `/images/before-after/${n}.jpg`;
+const LIBRARY = [
+  { src: IMG('gas-stovetop-before'), alt: 'Gas stovetop with grease around the burners' },
+  { src: IMG('shower-tile-before'), alt: 'Shower tiles with soap scum' },
+  { src: IMG('oven-before'), alt: 'Oven interior with baked-on grease' },
+  { src: IMG('sink-backsplash-before'), alt: 'Sink backsplash with stains' },
+  { src: IMG('faucet-before'), alt: 'Faucet with limescale' },
+];
+const NOTE = 'Grease around the burners. Please deep-clean the grates.';
+const INSTRUCTION = 'Cleaning supplies are in the cupboard above the washing machine.';
+const WORDS = INSTRUCTION.split(' ');
+
+/* ---------- the timeline (fractions of the pinned track) ---------- */
+const T = {
+  shot: 0.085, dolly: [0.095, 0.2], bare: 0.17,
+  fan: [0.21, 0.31], press: [0.212, 0.25],
+  print: [0.335, 0.38], note: [0.385, 0.465], printOut: [0.49, 0.53],
+  instrIn: [0.505, 0.53], words: [0.53, 0.61], added: 0.622, instrOut: [0.636, 0.656],
+  proofIn: [0.645, 0.672], flip: 0.69, wipe: [0.7, 0.785], proofOut: [0.79, 0.815],
+};
+const CH = [0, 0.17, 0.335, 0.505, 0.645, 0.81]; // chapter starts (chapter 1's words wait for the dolly to land)
+
+/* The live chapters (track your cleaning live, photo fixes) are inserted after Before & after. The whole scroll track
+   (`raw`) is split into three parts: the original story up to the end of Before & after (its own timeline `p`, 0–0.79,
+   unchanged), the live part (`q`, 0–1, timings in LiveApp.jsx), and the finale (`p` 0.79–1 again). */
+const OLD_CUT = 0.79;
+const A = 0.5725, B = 0.848; // raw positions where the live part starts and ends
+const oldOf = (r) => (r < A ? (r / A) * OLD_CUT : r < B ? OLD_CUT : OLD_CUT + ((r - B) / (1 - B)) * (1 - OLD_CUT));
+const rawOfOld = (p) => (p <= OLD_CUT ? (p / OLD_CUT) * A : B + ((p - OLD_CUT) / (1 - OLD_CUT)) * (1 - B));
+const liveOf = (r) => (r <= A ? 0 : r >= B ? 1 : (r - A) / (B - A));
+const rawOfLive = (q) => A + q * (B - A);
+const LIVE_CH = 0.37; // the photo-fix chapter starts here (q)
+const CHAPTERS = ['The camera', 'Reference photos', 'Photo notes', 'Special instructions', 'Before & after', 'Live tracking', 'Photo fixes', 'Your cleaner'];
+const chapterAt = (r) => {
+  if (r >= rawOfOld(CH[5])) return 7;
+  if (r >= rawOfLive(LIVE_CH)) return 6;
+  if (r >= A) return 5;
+  const p = oldOf(r);
+  return CH.reduce((c, s, i) => (p >= s ? i : c), 0);
+};
+
+/* the phone's pose during the live part, on top of its (neutral) pose at the end of Before & after */
+const LPOSE_AT = [0, 0.08, 0.13, 0.35, 0.41, 0.6, 0.66, 0.88, 0.97, 1];
+function livePose(v, g, still) {
+  const d = g.mobile
+    ? { x: [0, 0, 0, 0, 0, 0, 0, 0, 0, 0], y: [0, 0, 0, 0, -0.015, -0.015, 0, 0, 0, 0], sc: [1, 1, 0.96, 0.96, 1.05, 1.05, 0.96, 0.96, 1, 1], ry: [0, 0, 0, 0, 0, 0, 0, 0, 0, 0], rx: [0, 0, 4, 4, 0, 0, 4, 4, 0, 0] }
+    : { x: [0, 0, 0.03, 0.03, 0.05, 0.05, 0.01, 0.01, 0, 0], y: [0, 0, 0, 0, 0, 0, 0, 0, 0, 0], sc: [1, 1, 0.97, 0.97, 1.05, 1.05, 0.97, 0.97, 1, 1], ry: [0, 0, -9, -9, 0, 0, -7, -7, 0, 0], rx: [0, 0, 2, 2, 0, 0, 2, 2, 0, 0] };
+  return {
+    x: kf(v, LPOSE_AT, d.x) * g.W, y: kf(v, LPOSE_AT, d.y) * g.H, scale: kf(v, LPOSE_AT, d.sc),
+    rotateY: still ? 0 : kf(v, LPOSE_AT, d.ry), rotateX: still ? 0 : kf(v, LPOSE_AT, d.rx),
+  };
+}
+
+const clamp01 = (v) => (v < 0 ? 0 : v > 1 ? 1 : v);
+const seg = (v, [a, b]) => clamp01((v - a) / (b - a));
+const io = (t) => (t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2);
+const lerp = (a, b, t) => a + (b - a) * t;
+function kf(v, stops, vals) {
+  if (v <= stops[0]) return vals[0];
+  for (let i = 1; i < stops.length; i++) if (v <= stops[i]) return lerp(vals[i - 1], vals[i], io((v - stops[i - 1]) / (stops[i] - stops[i - 1])));
+  return vals[vals.length - 1];
+}
+
+function useMedia(q) {
+  const [m, setM] = useState(() => typeof matchMedia !== 'undefined' && matchMedia(q).matches);
+  useEffect(() => { const l = matchMedia(q); const f = () => setM(l.matches); l.addEventListener('change', f); f(); return () => l.removeEventListener('change', f); }, [q]);
+  return m;
+}
+function useSize(ref) {
+  const [s, setS] = useState({ w: 0, h: 0 });
+  useLayoutEffect(() => {
+    const el = ref.current; if (!el) return undefined;
+    const ro = new ResizeObserver(([e]) => setS({ w: e.contentRect.width, h: e.contentRect.height }));
+    ro.observe(el); return () => ro.disconnect();
+  }, [ref]);
+  return s;
+}
+
+/* ---------- geometry ---------- */
+const FOCUS = { cam: 403.6, lib: 532, toggle: 361 }; // measured on the rendered app (iPhone points from the top)
+const CAM = { w: 339, h: 196 }; // the camera box, measured (so the full-screen view lands on it exactly, frame for frame)
+function geometry(W, H, mobile, pad = 0, wordsH = 0) {
+  if (!W || !H) return null;
+  // phones: the words live above the phone. Their room is at least what the longest chapter's words measure at this
+  // width (`wordsH`, see the sizer in Stage), so a third line or a narrow screen never runs them into the phone.
+  const top = mobile ? Math.max(Math.min(236, H * 0.3), Math.min(wordsH + 10, H * 0.4)) : 0;
+  // stepped: on a phone the tap controls take the bottom `pad` px, so the phone sits above them
+  const ph = mobile ? Math.min((H - top - 20 - pad) * 0.95, ((W - 92) * APP_H) / APP_W) : Math.min(H * 0.8, 720);
+  const s = ph / APP_H, pw = APP_W * s;
+  const b = 10.5 * s, t = 3.6 * s, r = 55 * s;
+  const cx = W / 2, cy = mobile ? top + (H - top - pad) / 2 : H / 2;
+  const vf = { dy: (FOCUS.cam - APP_H / 2) * s, w: CAM.w * s, h: CAM.h * s };
+  const k0 = Math.max(W / vf.w, H / vf.h) * 1.04;
+  const card = mobile ? { w: Math.min(124, W * 0.3), h: Math.min(124, W * 0.3) * 1.25 } : { w: Math.min(214, W * 0.15), h: Math.min(214, W * 0.15) * 1.25 };
+  // phones: the print (chapter 2) and its note fit between the words and the tap controls
+  let print = null;
+  if (mobile) {
+    const room = H - top - pad, noteH = 104;
+    const w = Math.max(120, Math.min(W * 0.7, (room - noteH - 24) / 1.25)), h = w * 1.25;
+    const y = Math.min(top + (H - top) * 0.4, H - pad - noteH - 14 - h / 2); // as before when there is room, else higher
+    print = { w, h, y: Math.max(top + 8 + h / 2, y) };
+  }
+  return { W, H, mobile, top, pad, ph, pw, s, b, t, r, dw: pw + 2 * b, dh: ph + 2 * b, cx, cy, vf, k0, card, print };
+}
+// the phone's pose along the whole track (it holds still while a chapter plays, and moves between chapters)
+const POSE_AT = [0, 0.2, 0.235, 0.33, 0.37, 0.49, 0.53, 0.63, 0.67, 0.79, 0.83, 1];
+function pose(v, g, still) {
+  const d = g.mobile
+    ? { x: [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0], y: [0, 0, 0, 0, 0, 0, 0.05, 0.05, 0, 0, 0.16, 0.16], ry: [0, 0, -7, -7, 0, 0, 0, 0, 0, 0, 0, 0], rx: [0, 0, 2, 2, 0, 0, 8, 8, 0, 0, 24, 24], sc: [1, 1, 0.95, 0.95, 0.9, 0.9, 0.84, 0.84, 1, 1, 0.66, 0.66], op: [1, 1, 1, 1, 0.22, 0.22, 1, 1, 1, 1, 0, 0] }
+    : { x: [0, 0, 0.01, 0.01, -0.02, -0.02, 0.25, 0.25, 0, 0, 0.25, 0.25], y: [0, 0, 0, 0, 0, 0, 0.035, 0.035, 0, 0, 0, 0], /* special instructions: the phone sits a little lower */ ry: [0, 0, -13, -13, 0, 0, -16, -16, 0, 0, -21, -21], rx: [0, 0, 3, 3, 0, 0, 4, 4, 0, 0, 6, 6], sc: [1, 1, 0.97, 0.97, 0.88, 0.88, 0.92, 0.92, 1, 1, 0.9, 0.9], op: [1, 1, 1, 1, 0.3, 0.3, 1, 1, 1, 1, 1, 1] };
+  return {
+    x: kf(v, POSE_AT, d.x) * g.W, y: kf(v, POSE_AT, d.y) * g.H, scale: kf(v, POSE_AT, d.sc), opacity: kf(v, POSE_AT, d.op),
+    rotateY: still ? 0 : kf(v, POSE_AT, d.ry), rotateX: still ? 0 : kf(v, POSE_AT, d.rx),
+  };
+}
+
+/* ---------- icons ---------- */
+const Ico = {
+  frame: <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round"><path d="M4 9V5h4M16 5h4v4M20 15v4h-4M8 19H4v-4" /></svg>,
+  note: <svg viewBox="0 0 24 24" width="1em" height="1em" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round"><path d="M5 4h14v11l-5 5H5z" /><path d="M14 20v-5h5M8.5 9h7M8.5 12.5h4" /></svg>,
+  house: <svg viewBox="0 0 24 24" width="1em" height="1em" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinejoin="round"><path d="M3.5 11 12 4l8.5 7M6 9.5V20h12V9.5" /><path d="M10 20v-5.5h4V20" /></svg>,
+  arrow: <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6" /></svg>,
+  apple: <svg viewBox="0 0 24 24" width="22" height="22" fill="currentColor" aria-hidden="true"><path d="M16.37 12.63c.02 2.15 1.88 2.87 1.9 2.88-.02.05-.3 1.03-.98 2.04-.59.87-1.2 1.74-2.16 1.76-.94.02-1.24-.57-2.31-.57-1.06 0-1.4.55-2.28.59-.92.04-1.63-.94-2.22-1.8-1.2-1.75-2.12-4.95-.89-7.11.61-1.08 1.7-1.77 2.9-1.79.9-.02 1.74.63 2.3.63.55 0 1.58-.78 2.67-.67.46.02 1.75.19 2.58 1.42-.07.04-1.54.9-1.51 2.62M14.63 5.84c.49-.6.82-1.43.73-2.26-.71.03-1.57.47-2.08 1.06-.46.53-.86 1.38-.75 2.19.79.06 1.61-.4 2.1-.99" /></svg>,
+  play: <svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor" aria-hidden="true"><path d="M3.3 2.5a1.7 1.7 0 0 0-.3 1v17a1.7 1.7 0 0 0 .3 1L12 12 3.3 2.5zm1.1-.7 9 9 2.7-2.7L5.5 2a1.6 1.6 0 0 0-1.1-.2zm12.8 7.3L14 12l3.2 2.9 3.7-2.1c.9-.5.9-1.2 0-1.7l-3.7-2zm-1.1 6.7-2.7-2.7-9 9a1.6 1.6 0 0 0 1.1-.2l10.6-6.1z" /></svg>,
+};
+
+/* MOBILE TEMPO (touch only; desktop keeps 1, so every desktop timing is exactly as before). On a phone or tablet the
+   words, fades and pops arrive in ~60% of the time, so a scene's text has landed by the time its motion has. */
+const Tempo = createContext(1);
+// the app's own screens re-render only when what they show changes (not on every frame of a scene)
+const PhoneApp = memo(PhoneAppView);
+
+/* words rising out of a mask (the lead of every chapter) */
+const Rise = memo(function Rise({ text, delay = 0, step = 0.05, className, as: Tag = 'span' }) {
+  const k = useContext(Tempo);
+  const words = text.split(' ');
+  return (
+    <Tag className={className}>
+      {words.map((w, i) => (
+        <Fragment key={i}>
+          <span className="ap-w"><motion.span initial={{ y: '112%', rotate: 3 }} animate={{ y: '0%', rotate: 0 }} transition={{ duration: 0.9 * k, ease: EASE, delay: (delay + Math.pow(i, 0.85) * step) * k }}>{w}</motion.span></span>
+          {i < words.length - 1 ? ' ' : ''}
+        </Fragment>
+      ))}
+    </Tag>
+  );
+});
+const Fade = ({ delay = 0, children, className, y = 12 }) => {
+  const k = useContext(Tempo);
+  return <motion.div className={className} initial={{ opacity: 0, y }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.7 * k, ease: EASE, delay: delay * k }}>{children}</motion.div>;
+};
+// a chapter's words leave: desktop as before (a short blur); touch skips the blur, which is costly to paint on a phone
+const leave = (k) => (k < 1 ? { opacity: 0, y: -14, transition: { duration: 0.2 } } : { opacity: 0, y: -14, filter: 'blur(5px)', transition: { duration: 0.3 } });
+
+/* ---------- a library photo: fans out of the phone, then (photo 1) becomes the print ---------- */
+const LibraryCard = memo(function LibraryCard({ i, sp, gRef, g: _g }) { // g: re-render when the stage is resized
+  const calc = (v) => {
+    const g = gRef.current; if (!g) return { x: 0, y: 0, scale: 0, rotate: 0, opacity: 0 };
+    const { card } = g;
+    const from = { x: g.cx + (g.mobile ? 0 : 0.01 * g.W), y: g.cy + (FOCUS.lib - APP_H / 2) * g.s };
+    const fanC = g.mobile ? { x: g.cx, y: g.cy + g.ph * 0.2 } : { x: g.W * 0.785, y: g.H * 0.5 };
+    const k = i - 2;
+    const fan = g.mobile ? { x: fanC.x + k * g.W * 0.165, y: fanC.y + Math.abs(k) * 10, r: k * 8 } : { x: fanC.x + k * g.W * 0.046, y: fanC.y + Math.abs(k) * 16, r: k * 7 };
+    const q = seg(v, T.fan);
+    const qi = io(clamp01((q - i * 0.12) / 0.46));
+    let x = lerp(from.x, fan.x, qi), y = lerp(from.y, fan.y, qi), rotate = lerp(0, fan.r, qi), scale = lerp(0.25, 1, qi), opacity = v < T.fan[0] ? 0 : Math.min(1, qi * 3);
+    // the print: photo 1 grows to the centre of the stage; the rest gather behind it and fade
+    const pr = io(seg(v, T.print));
+    const printC = g.mobile ? { x: g.cx, y: g.print.y } : { x: g.W * 0.575, y: g.H * 0.47 };
+    const printW = g.mobile ? g.print.w : Math.min(g.W * 0.27, 420);
+    if (pr > 0) {
+      x = lerp(x, printC.x, pr); y = lerp(y, printC.y, pr); rotate = lerp(rotate, i === 0 ? -1.5 : k * 2, pr);
+      scale = lerp(scale, i === 0 ? printW / card.w : 0.9 * printW / card.w, pr);
+      if (i) opacity = lerp(opacity, 0, Math.min(1, pr * 1.6));
+    }
+    // and it goes back into the phone when the next chapter starts
+    const out = io(seg(v, T.printOut));
+    if (out > 0) {
+      const to = g.mobile ? { x: g.cx, y: g.cy } : { x: g.cx + 0.25 * g.W, y: g.cy };
+      x = lerp(x, to.x, out); y = lerp(y, to.y, out); scale = lerp(scale, 0.15, out); opacity = lerp(opacity, 0, out);
+    }
+    return { x: x - card.w / 2, y: y - card.h / 2, scale, rotate, opacity };
+  };
+  const x = useTransform(sp, (v) => calc(v).x), y = useTransform(sp, (v) => calc(v).y);
+  const scale = useTransform(sp, (v) => calc(v).scale), rotate = useTransform(sp, (v) => calc(v).rotate), opacity = useTransform(sp, (v) => calc(v).opacity);
+  const g = gRef.current;
+  return (
+    <motion.figure className="ap-card" style={{ x, y, scale, rotate, opacity, width: g?.card.w, height: g?.card.h, zIndex: 10 - i }}>
+      <img src={LIBRARY[i].src} alt={LIBRARY[i].alt} draggable="false" />
+    </motion.figure>
+  );
+});
+
+/* ---------- the chapter words and the finale (memoized: they change with the chapter, not with every frame) ---------- */
+const Chapters = memo(function Chapters({ ch, count, rooms, retaken, k }) {
+  const out = leave(k);
+  return (
+    <AnimatePresence mode="popLayout" initial={false}>
+      {ch === 1 && (
+        <motion.div key="c1" exit={out}>
+          <Fade className="ap-kick"><b>01</b> / 06 · Reference photos</Fade>
+          <Rise as="h3" className="ap-title" text="Snap it. Or pick it." delay={0.08} />
+          <Fade className="ap-body" delay={0.3}>Take a photo of the spot, or choose from your library. Add as many as you need.</Fade>
+          <Fade className="ap-count" delay={0.45}>
+            <Counter value={count} minDigits={2} fontSize="1em" bounce={0} duration={0.45} stagger={0.04} intro={false} />
+            <em>reference<br />photos</em>
+          </Fade>
+        </motion.div>
+      )}
+      {ch === 2 && (
+        <motion.div key="c2" exit={out}>
+          <Fade className="ap-kick"><b>02</b> / 06 · Photo notes</Fade>
+          <Rise as="h3" className="ap-title" text="Every photo can speak." delay={0.08} />
+          <Fade className="ap-body" delay={0.3}>Add a note to a photo and it stays with that picture, so your cleaner knows exactly what you mean.</Fade>
+        </motion.div>
+      )}
+      {ch === 4 && (
+        <motion.div key="c4" exit={out}>
+          <Fade className="ap-kick"><b>04</b> / 06 · Before &amp; after</Fade>
+          <Rise as="h3" className="ap-title" text="Ask for proof." delay={0.08} />
+          <Fade className="ap-body" delay={0.3}>Require before &amp; after photos, and your cleaner documents their work before and after the booking.</Fade>
+        </motion.div>
+      )}
+      {ch === 5 && (
+        <motion.div key="c5" exit={out}>
+          <Fade className="ap-kick"><span className="ap-dot is-live" /><b>05</b> / 06 · Live tracking</Fade>
+          <Rise as="h3" className="ap-title" text="Track your cleaning live." delay={0.08} />
+          <Fade className="ap-body" delay={0.3}>On the day, your cleaner's photos arrive room by room, before and after, in a shared live gallery that updates while you watch.</Fade>
+          <Fade className="ap-count" delay={0.45}>
+            <Counter value={rooms} minDigits={2} fontSize="1em" bounce={0} duration={0.45} stagger={0.04} intro={false} />
+            <em>of 03 rooms<br />fully documented</em>
+          </Fade>
+        </motion.div>
+      )}
+      {ch === 6 && !retaken && (
+        <motion.div key="c6" exit={out}>
+          <Fade className="ap-kick"><b>06</b> / 06 · Photo fixes</Fade>
+          <Rise as="h3" className="ap-title" text="Circle it. Say it." delay={0.08} />
+          <Fade className="ap-body" delay={0.3}>See a spot that needs another pass? Draw around it on the photo, add a note, and it goes straight to your cleaner as a photo fix.</Fade>
+        </motion.div>
+      )}
+      {ch === 6 && retaken && (
+        <motion.div key="c6b" exit={out}>
+          <Fade className="ap-kick"><b>06</b> / 06 · Photo fixes</Fade>
+          <Rise as="h3" className="ap-title" text="Fixed, while you watch." delay={0.08} />
+          <Fade className="ap-body" delay={0.3}>Your cleaner retakes the photo and it goes live in the room gallery. Review is optional; it never holds up the clean.</Fade>
+        </motion.div>
+      )}
+    </AnimatePresence>
+  );
+});
+
+const FinaleCopy = memo(function FinaleCopy({ on, k }) {
+  const pop = (delay, extra) => ({ type: 'spring', duration: k < 1 ? 0.5 : extra, bounce: k < 1 ? 0.3 : extra === 0.7 ? 0.35 : 0.4, delay: delay * k });
+  return (
+    <AnimatePresence>
+      {on && (
+        <motion.div key="fin" exit={{ opacity: 0, transition: { duration: 0.25 * k } }}>
+          <Fade className="ap-kick">Before your clean</Fade>
+          <p className="ap-fin-t">
+            <Rise text="Before they knock, your cleaner has seen" delay={0.05} step={0.035} />{' '}
+            <motion.img className="ap-inl" src={LIBRARY[0].src} alt="" initial={{ scale: 0, rotate: -12 }} animate={{ scale: 1, rotate: -4 }} transition={pop(0.45, 0.7)} />{' '}
+            <Rise text="the burners," delay={0.5} step={0.035} />{' '}
+            <motion.img className="ap-inl" src={LIBRARY[1].src} alt="" initial={{ scale: 0, rotate: 12 }} animate={{ scale: 1, rotate: 5 }} transition={pop(0.62, 0.7)} />{' '}
+            <Rise text="the tiles, read" delay={0.66} step={0.035} />{' '}
+            <motion.span className="ap-inl is-ico" initial={{ scale: 0 }} animate={{ scale: 1 }} transition={pop(0.78, 0.6)}>{Ico.note}</motion.span>{' '}
+            <Rise text="your notes and knows" delay={0.8} step={0.035} />{' '}
+            <motion.span className="ap-inl is-ico is-dark" initial={{ scale: 0 }} animate={{ scale: 1 }} transition={pop(0.95, 0.6)}>{Ico.house}</motion.span>{' '}
+            <Rise className="ap-em" text="where the supplies are." delay={0.98} step={0.035} />
+          </p>
+          <Fade className="ap-quote" delay={1.25}>“These become a checklist for the cleaners.” <span>From the Cleanse app</span></Fade>
+          <Fade className="ap-also" delay={1.32}><span>Also in the app</span>{ALSO.map((a) => <i key={a}>{a}</i>)}</Fade>
+          <Fade className="ap-cta" delay={1.45}>
+            <a className="ap-store" href={APP_STORE} target="_blank" rel="noopener noreferrer" aria-label="Download the Cleanse app on the App Store (opens in a new tab)">{Ico.apple}<span><small>Download on the</small>App Store</span></a>
+            <a className="ap-store" href={PLAY_STORE} target="_blank" rel="noopener noreferrer" aria-label="Get the Cleanse app on Google Play (opens in a new tab)">{Ico.play}<span><small>Get it on</small>Google Play</span></a>
+            <a className="ap-book" href="/book.html">Book a clean{Ico.arrow}</a>
+          </Fade>
+        </motion.div>
+      )}
+    </AnimatePresence>
+  );
+});
+
+/* ---------- the stage ---------- */
+function Stage({ sp, p, still, mobile, ch, lsp, q, mode, par, pad = 0 }) {
+  const tap = mode === 'tap';
+  const k = tap ? TAP.tempo : 1;
+  const ref = useRef(null);
+  const { w, h } = useSize(ref);
+  // phones: the room the chapter words need, measured on the longest chapter (Live tracking, with its count) at this
+  // width and with the real fonts, so the phone always sits below them
+  const sizer = useRef(null);
+  const [wordsH, setWordsH] = useState(0);
+  useLayoutEffect(() => {
+    const el = sizer.current; if (!el) return undefined;
+    const m = () => setWordsH(el.offsetHeight);
+    m(); document.fonts?.ready.then(m);
+    const ro = new ResizeObserver(m); ro.observe(el);
+    return () => ro.disconnect();
+  }, [mobile]);
+  const g = useMemo(() => geometry(w, h, mobile, pad, wordsH), [w, h, mobile, pad, wordsH]);
+  const gRef = useRef(g); gRef.current = g;
+  // nudge every scroll-bound value when the size changes
+  useEffect(() => { sp.set(sp.get() + 1e-9); }, [g, sp]);
+
+  /* the camera: its video rolls while the camera waits (only while the stage is on screen). On the shutter it stops
+     on the frame on screen, and that exact frame is drawn into the phone's camera box: the photo just taken. */
+  const camRef = useRef(null), shotRef = useRef(null);
+  const poster = useMemo(() => { const i = new Image(); i.src = MESSY_POSTER; return i; }, []);
+  const [seen, setSeen] = useState(false);
+  const [shotAt, setShotAt] = useState(null); // the second of the video the last photo was taken at
+  useEffect(() => {
+    const el = ref.current; if (!el) return undefined;
+    const obs = new IntersectionObserver(([e]) => setSeen(e.isIntersecting));
+    obs.observe(el); return () => obs.disconnect();
+  }, []);
+  const camLive = p < T.shot;
+  const wasLive = useRef(true);
+  const hasG = !!g;
+  useLayoutEffect(() => {
+    const v = camRef.current; if (!v) return;
+    v.muted = true; v.defaultMuted = true;
+    v.defaultPlaybackRate = MESSY_RATE; v.playbackRate = MESSY_RATE;
+    if (camLive) {
+      wasLive.current = true;
+      if (seen && !still) v.play().catch(() => { /* the frame on screen stays */ }); else v.pause();
+      return;
+    }
+    v.pause();
+    if (!wasLive.current) return;
+    wasLive.current = false;
+    // the photo: exactly what the camera shows at this moment (until the video has a frame, that is its poster)
+    const c = shotRef.current; if (!c) return;
+    const src = v.readyState >= 2 ? v : poster.complete && poster.naturalWidth ? poster : null;
+    if (!src) return;
+    const w = v.videoWidth || poster.naturalWidth, h = v.videoHeight || poster.naturalHeight;
+    if (c.width !== w || c.height !== h) { c.width = w; c.height = h; }
+    c.getContext('2d').drawImage(src, 0, 0, w, h);
+    setShotAt(v.currentTime);
+  }, [camLive, seen, still, hasG, poster]);
+
+  const deep = (k) => (v) => v * k;
+  const bgX = useTransform(par.x, deep(-12)), bgY = useTransform(par.y, deep(-9));
+  const phX = useTransform(par.x, deep(10));
+  // the chapter words are centred with translateY(-50%) in CSS; a motion y replaces the transform, so keep it here
+  const cpX = useTransform(par.x, deep(5)), cpY = useTransform(par.y, (v) => `calc(-50% + ${(v * 4).toFixed(2)}px)`);
+  const app = {
+    at: p < CH[3] ? 'attention' : p < CH[4] ? 'special' : 'top',
+    bare: p < T.bare, shot: p >= T.shot ? 1 : 0, frozen: p >= T.shot && p < T.fan[0],
+    libraryPress: p >= T.press[0] && p < T.press[1],
+    instr: INSTRUCTION.slice(0, Math.round(INSTRUCTION.length * seg(p, T.words))),
+    typing: p >= T.instrIn[0] && p < T.added, instrAdded: p >= T.added,
+    photosOn: p >= T.flip,
+  };
+  const photosCount = Math.max(1, Math.min(5, Math.ceil(seg(p, T.fan) * 5 / 0.85)));
+  const lit = Math.round(WORDS.length * seg(p, T.words));
+
+  /* dolly: the phone is first scaled so its viewfinder fills the screen, then pulls back to its real size */
+  const m = useTransform(sp, (v) => (still ? 1 : io(seg(v, T.dolly))));
+  const dScale = useTransform(m, (t) => (g ? Math.pow(g.k0, 1 - t) : 1));
+  const dY = useTransform(m, (t) => (g ? (g.H / 2 - (g.cy + g.vf.dy)) * (1 - t) : 0));
+  // a crisp full-screen copy of the camera view sits over the scaled phone and shrinks exactly onto its viewfinder
+  const crisp = useTransform(m, (t) => {
+    if (!g) return {};
+    const k = Math.pow(g.k0, 1 - t);
+    const cyv = g.cy + g.vf.dy + (g.H / 2 - (g.cy + g.vf.dy)) * (1 - t);
+    return { w: g.vf.w * k, h: g.vf.h * k, x: g.cx - (g.vf.w * k) / 2, y: cyv - (g.vf.h * k) / 2, r: 12 * g.s * k };
+  });
+  const cW = useTransform(crisp, (c) => c.w), cH = useTransform(crisp, (c) => c.h), cX = useTransform(crisp, (c) => c.x), cY = useTransform(crisp, (c) => c.y), cR = useTransform(crisp, (c) => c.r);
+  const phY = useTransform([dY, par.y], ([a, b]) => a + b * 8);
+  // as the crisp view shrinks onto the phone it takes on the phone's pointer drift, so the frozen frame meets the photo
+  // in the camera box exactly (still on the opening frame, as before)
+  const cDX = useTransform([phX, m], ([x, t]) => x * Math.min(1, t / 0.3));
+  const cDY = useTransform([par.y, m], ([y, t]) => y * 8 * Math.min(1, t / 0.3));
+  const cOp = useTransform(m, [0.3, 0.62], [1, 0]);
+  const veil = useTransform(m, [0, 0.5], [1, 0]);
+  const headOp = useTransform(sp, [0.05, 0.1], [1, 0]);
+  const headScale = useTransform(sp, [0.05, 0.12], [1, still ? 1 : 1.25]);
+  const headBlur = useTransform(sp, [0.05, 0.1], ['blur(0px)', still ? 'blur(0px)' : 'blur(10px)']); // desktop only (a blur is costly on a phone)
+  const brackets = useTransform(m, [0, 0.25], [1, 0]);
+
+  /* the phone's pose */
+  const px = useTransform(sp, (v) => (gRef.current ? pose(v, gRef.current, still).x : 0));
+  const py = useTransform(sp, (v) => (gRef.current ? pose(v, gRef.current, still).y : 0));
+  const ps = useTransform(sp, (v) => (gRef.current ? pose(v, gRef.current, still).scale : 1));
+  const po = useTransform(sp, (v) => (gRef.current ? pose(v, gRef.current, still).opacity : 1));
+  const prx = useTransform(sp, (v) => (gRef.current ? pose(v, gRef.current, still).rotateX : 0));
+  const pry = useTransform(sp, (v) => (gRef.current ? pose(v, gRef.current, still).rotateY : 0));
+
+  /* chapter 2: the note */
+  const noteOp = useTransform(sp, (v) => Math.min(seg(v, [0.365, 0.385]), 1 - seg(v, T.printOut)));
+  const noteDraw = useTransform(sp, (v) => seg(v, [0.37, 0.4]));
+  const noteChars = Math.round(NOTE.length * seg(p, T.note));
+
+  /* chapter 3: the giant instruction */
+  const instrOp = useTransform(sp, (v) => Math.min(seg(v, T.instrIn), 1 - seg(v, T.instrOut)));
+  const instrY = useTransform(sp, (v) => (still ? 0 : (1 - io(seg(v, T.instrIn))) * 40 - io(seg(v, T.instrOut)) * 40));
+
+  /* chapter 4: proof — the stage wipes from before to after; the loupe magnifies the switch */
+  const proofOp = useTransform(sp, (v) => Math.min(seg(v, T.proofIn), lerp(1, 0.22, seg(v, T.proofOut))));
+  const wipe = useTransform(sp, (v) => 100 * (1 - io(seg(v, T.wipe))));
+  const wipeClip = useMotionTemplate`inset(0 0 0 ${wipe}%)`;
+  const wipeLeft = useMotionTemplate`${wipe}%`;
+  const wipeLine = useTransform(sp, (v) => (v > T.wipe[0] && v < T.wipe[1] ? 1 : 0));
+  const loupeIn = useTransform(sp, (v) => Math.min(io(seg(v, [0.655, 0.69])), 1 - seg(v, T.proofOut)));
+  const loupeScale = useTransform(loupeIn, [0, 1], [still ? 1 : 0.6, 1]);
+  const loupeDraw = useTransform(sp, (v) => seg(v, [0.672, 0.7]));
+  const afterOp = useTransform(sp, (v) => Math.min(seg(v, [0.755, 0.785]), 1 - seg(v, T.proofOut)));
+  const beforeOp = useTransform(sp, (v) => 1 - seg(v, [0.715, 0.745]));
+
+  /* the live part: its ground covers the before/after photo, then gives it back (dimmed) for the finale */
+  const cover = useTransform([lsp, sp], ([l, o]) => Math.min(seg(l, [0, 0.04]), 1 - seg(o, [0.815, 0.835])));
+  const loupeOp = useTransform([loupeIn, lsp], ([a, l]) => Math.min(a, 1 - seg(l, [0, 0.018])));
+  const lx = useTransform(lsp, (v) => (gRef.current ? livePose(v, gRef.current, still).x : 0));
+  const ly = useTransform(lsp, (v) => (gRef.current ? livePose(v, gRef.current, still).y : 0));
+  const ls = useTransform(lsp, (v) => (gRef.current ? livePose(v, gRef.current, still).scale : 1));
+  const lrx = useTransform(lsp, (v) => (gRef.current ? livePose(v, gRef.current, still).rotateX : 0));
+  const lry = useTransform(lsp, (v) => (gRef.current ? livePose(v, gRef.current, still).rotateY : 0));
+  // Personalize steps back as the Active Job screen pushes in over it
+  const oldX = useTransform(lsp, (v) => `${-30 * io(seg(v, L.push))}%`);
+  const oldDim = useTransform(lsp, (v) => `brightness(${1 - 0.5 * seg(v, L.push)})`);
+  const oldShade = useTransform(lsp, (v) => 0.5 * seg(v, L.push)); // the same, as a black layer's opacity (touch)
+  const live = q > 0;
+  const roomsDone = Math.floor(L.events.filter((e) => q >= e).length / 2);
+
+  const loupe = g && (g.mobile ? { x: g.W * 0.73, y: g.cy - g.ph * 0.3, r: Math.min(82, g.W * 0.21) } : { x: g.W * 0.8, y: g.H * 0.4, r: Math.min(176, g.W * 0.12) });
+  const toggleAt = g && { x: g.cx + (APP_W / 2 - 40) * g.s, y: g.cy + (FOCUS.toggle - APP_H / 2) * g.s };
+
+  return (
+    <Tempo.Provider value={k}>
+    <div className="ap-stagebox" ref={ref}>
+      {mobile && (
+        <div className="ap-copy is-top aps-sizer" ref={sizer} aria-hidden="true">
+          <p className="ap-kick"><b>05</b> / 06 · Live tracking</p>
+          <h3 className="ap-title">Track your cleaning live.</h3>
+          <p className="ap-body">On the day, your cleaner's photos arrive room by room, before and after, in a shared live gallery that updates while you watch.</p>
+          <div className="ap-count"><span>03</span><em>of 03 rooms<br />fully documented</em></div>
+        </div>
+      )}
+      {g && (
+        <>
+          {/* proof: before → after, the whole stage */}
+          <motion.div className="ap-proof" style={{ opacity: proofOp, x: bgX, y: bgY, scale: 1.04 }} aria-hidden="true">
+            <img src={IMG('bathroom-before')} alt="" />
+            <motion.img src={IMG('bathroom-after')} alt="" style={{ clipPath: wipeClip }} />
+            <motion.i className="ap-proof-edge" style={{ left: wipeLeft, opacity: wipeLine }} />
+            <motion.span className="ap-proof-tag" style={{ opacity: beforeOp }}>Before</motion.span>
+            <motion.span className="ap-proof-tag is-a" style={{ opacity: afterOp }}>After ✦</motion.span>
+          </motion.div>
+
+          {/* the live chapters: their ground, the live feed and the fix print (LiveStage.jsx) */}
+          <LiveStage lsp={lsp} q={q} g={g} cover={cover} still={still} />
+
+          {/* the giant instruction (chapter 3) */}
+          <motion.div className="ap-instr" style={{ opacity: instrOp, y: instrY, x: cpX, ...(g.mobile ? { top: 74, left: 0, right: 0 } : { left: g.W * 0.055, width: g.W * 0.53 }) }} aria-hidden="true">
+            <p className="ap-kick"><b>03</b> / 06 · Special instructions</p>
+            <p className="ap-instr-t">
+              <span className="ap-q">“</span>
+              {WORDS.map((w, i) => <Fragment key={i}><span className={i < lit ? 'is-lit' : ''}>{w}</span>{' '}</Fragment>)}
+              <span className={`ap-q${lit >= WORDS.length ? ' is-lit' : ''}`}>”</span>
+            </p>
+            <p className={`ap-instr-tag${app.instrAdded ? ' is-on' : ''}`}><i>{Ico.house}</i>For the whole visit, not one photo</p>
+          </motion.div>
+
+          {/* the iPhone: dolly (scroll) > pose (scroll) > device */}
+          <motion.div className="ap-dolly" style={{ left: g.cx - g.dw / 2, top: g.cy - g.dh / 2, width: g.dw, height: g.dh, scale: dScale, x: phX, y: phY, transformOrigin: `${g.dw / 2}px ${g.dh / 2 + g.vf.dy}px` }} aria-hidden="true">
+            <motion.div className="ap-pose" style={{ x: px, y: py, scale: ps, opacity: po, rotateX: prx, rotateY: pry, transformPerspective: 1900 }}>
+              <motion.div className="ap-livepose" style={{ x: lx, y: ly, scale: ls, rotateX: lrx, rotateY: lry, transformPerspective: 1900 }}>
+              <div className="ax-device" style={{ borderRadius: g.r + g.b }}>
+                <i className="ax-key is-action" style={{ top: 0.19 * g.dh, height: 0.04 * g.dh }} />
+                <i className="ax-key is-up" style={{ top: 0.26 * g.dh, height: 0.075 * g.dh }} />
+                <i className="ax-key is-down" style={{ top: 0.35 * g.dh, height: 0.075 * g.dh }} />
+                <i className="ax-key is-power" style={{ top: 0.3 * g.dh, height: 0.11 * g.dh }} />
+                <div className="ax-bezel" style={{ inset: g.t, borderRadius: g.r + g.b - g.t }}>
+                  <div className="ax-screen" style={{ inset: g.b - g.t, borderRadius: g.r }}>
+                    <div style={{ transform: `scale(${g.s})`, transformOrigin: '0 0', position: 'relative', width: APP_W, height: APP_H }}>
+                      <motion.div style={live ? (tap ? { x: oldX } : { x: oldX, filter: oldDim }) : undefined}>
+                        {/* the camera box: the messy-rooms video (held while the full-screen view covers it or the photo
+                            just taken shows, then carrying on from that moment); the laundry clip at the instruction */}
+                        <PhoneApp {...app} camSrc={LIBRARY[0].src} camVideo={app.at === 'special' ? LAUNDRY : MESSY}
+                          camFrom={app.at === 'special' ? undefined : shotAt} camHold={app.at === 'special' ? undefined : p < T.fan[0] || live || still} camRate={app.at === 'special' ? undefined : MESSY_RATE}
+                          camShotRef={shotRef} still={still} />
+                        {/* touch: the same dimming as a plain dark layer (a filter on the whole screen repaints it every frame) */}
+                        {live && tap && <motion.i className="aps-olddim" style={{ opacity: oldShade }} />}
+                      </motion.div>
+                      {live && <LiveApp q={q} sq={lsp} still={still} />}
+                    </div>
+                    <span className="ax-glare" />
+                  </div>
+                </div>
+              </div>
+              </motion.div>
+            </motion.div>
+          </motion.div>
+
+          {/* the library photos and the print */}
+          {LIBRARY.map((_, i) => <LibraryCard key={i} i={i} sp={sp} gRef={gRef} g={g} />)}
+
+          {/* the note, tied to the print */}
+          <motion.div className="ap-note" style={{ opacity: noteOp, ...(g.mobile ? { left: 20, right: 20, top: g.print.y + g.print.h / 2 + 18 } : { left: g.W * 0.745, top: g.H * 0.27, width: g.W * 0.22 }) }} aria-hidden="true">
+            <svg className="ap-note-tie" viewBox="0 0 100 100" preserveAspectRatio="none">
+              <motion.path d={g.mobile ? 'M50 0 V100' : 'M0 100 C 30 100, 40 30, 100 0'} style={{ pathLength: noteDraw }} />
+            </svg>
+            <p className="ap-kick"><span className="ap-dot" />Note · on this photo</p>
+            <p className="ap-note-t">{NOTE.slice(0, noteChars)}{noteChars < NOTE.length && p > T.note[0] && <i className="ap-caret" />}</p>
+          </motion.div>
+
+          {/* the loupe on the Before & After switch */}
+          <motion.svg className="ap-tie" width={g.W} height={g.H} style={{ opacity: loupeOp }} aria-hidden="true">
+            <motion.path d={`M${toggleAt.x} ${toggleAt.y} L${loupe.x - loupe.r * 0.92} ${loupe.y + loupe.r * 0.25}`} style={{ pathLength: loupeDraw }} />
+            <circle cx={toggleAt.x} cy={toggleAt.y} r="5" />
+          </motion.svg>
+          <motion.div className="ap-loupe" style={{ left: loupe.x - loupe.r, top: loupe.y - loupe.r, width: loupe.r * 2, height: loupe.r * 2, opacity: loupeOp, scale: loupeScale }} aria-hidden="true">
+            {/* a true magnifier: the same app screen, enlarged around the switch */}
+            <div className="ap-loupe-in" style={{ width: APP_W, height: APP_H, transform: `translate(${loupe.r}px, ${loupe.r}px) scale(${(loupe.r * 2) / 240}) translate(-282px, -${FOCUS.toggle}px)` }}>
+              <PhoneApp at="top" photosOn={app.photosOn} bare still={still} camSrc={LIBRARY[0].src} />
+            </div>
+          </motion.div>
+
+          {/* the opening: a dark veil, the crisp camera view, the viewfinder and the line */}
+          <motion.div className="ap-crisp" style={{ left: cX, top: cY, width: cW, height: cH, borderRadius: cR, opacity: cOp, x: cDX, y: cDY }} aria-hidden="true">
+            <video ref={camRef} className="ap-crisp-vid" src={MESSY} poster={MESSY_POSTER} muted loop playsInline preload="auto"
+              disablePictureInPicture disableRemotePlayback tabIndex={-1} />
+          </motion.div>
+          <motion.div className="ap-veil" style={{ opacity: veil }} aria-hidden="true" />
+          <motion.div className="ap-brackets" style={{ opacity: brackets }} aria-hidden="true">
+            <i /><i /><i /><i />
+            <span className="ap-hint">{Ico.frame}Point at the area to show us</span>
+          </motion.div>
+          <motion.div className="ap-open" style={tap ? { opacity: headOp, scale: headScale } : { opacity: headOp, scale: headScale, filter: headBlur }}>
+            <p className="ap-kick is-center">The Cleanse app</p>
+            <h2 className="ap-h" id="ax-title"><Rise text="Show us" /><Rise className="ap-h-em" text="what needs attention." delay={0.25} /></h2>
+            <p className="ap-cue">{mode === 'tap' ? 'Tap to take the photo' : 'Scroll to take the photo'}</p>
+          </motion.div>
+          <AnimatePresence>
+            {p >= T.shot && p < T.shot + 0.012 && !still && <motion.div key="flash" className="ap-flash" initial={{ opacity: 0.95 }} animate={{ opacity: 0 }} exit={{ opacity: 0 }} transition={{ duration: 0.7, ease: 'easeOut' }} />}
+          </AnimatePresence>
+
+          {/* chapter words */}
+          <motion.div className={`ap-copy${g.mobile ? ' is-top' : ''}`} style={g.mobile ? { height: g.top } : { width: g.W * 0.3, x: cpX, y: cpY }} aria-hidden="true">
+            <Chapters ch={ch} count={p >= T.fan[0] ? photosCount : 1} rooms={roomsDone} retaken={q >= L.capture} k={k} />
+          </motion.div>
+
+          {/* the finale */}
+          <div className={`ap-fin${ch === 7 ? ' is-on' : ''}`} style={g.mobile ? {} : { left: g.W * 0.055, width: g.W * 0.56 }}>
+            <FinaleCopy on={ch === 7} k={k} />
+          </div>
+        </>
+      )}
+    </div>
+    </Tempo.Provider>
+  );
+}
+
+/* ====================================================================================================================
+ * STEPPED: the scenes and what moves between them
+ * ==================================================================================================================== */
+
+/* Each scene is a resting frame on the original timeline (raw track position r). Moving to the next scene PLAYS the
+   original animation between the two frames over `ms`, so every beat the scrubbed version had (the shutter, the fan,
+   the typing, the wipe, the live photos, the drawn loop, the retake) still happens, in order, at a pace you can read. */
+const SCENES = [
+  { r: 0, label: 'The camera', ms: 0 },
+  { r: rawOfOld(0.205), label: 'Snap it', ms: 2100 }, // shutter, flash, the camera pulls back to the iPhone
+  { r: rawOfOld(0.322), label: 'Your photos', ms: 1900 }, // the library fans out, counted
+  { r: rawOfOld(0.472), label: 'Photo notes', ms: 2900 }, // one photo becomes a print, its note writes itself
+  { r: rawOfOld(0.628), label: 'Special instructions', ms: 3100 }, // word by word, typed into the real field, added
+  { r: rawOfOld(0.788), label: 'Before & after', ms: 2500 }, // the switch turns on under the loupe, the stage wipes
+  { r: rawOfLive(0.33), label: 'Live tracking', ms: 3300 }, // the Active Job screen, photos arriving room by room
+  { r: rawOfLive(0.611), label: 'Circle it', ms: 3400 }, // a photo opened, a loop drawn, a note typed and sent
+  { r: rawOfLive(0.79), label: 'Fixed', ms: 2400 }, // the cleaner's retake goes live
+  { r: rawOfOld(0.9), label: 'Before your clean', ms: 1700 }, // the finale
+];
+const LAST = SCENES.length - 1;
+// the chapter bar's buttons (chapters 1–7) open these scenes
+const SCENE_OF_CHAPTER = { 1: 2, 2: 3, 3: 4, 4: 5, 5: 6, 6: 7, 7: 9 };
+// one curve for every scene: a soft start so a scene never lurches, a long settle so it lands
+const STEP_EASE = [0.6, 0.02, 0.2, 1];
+/* MOBILE (touch: phones and tablets). Desktop keeps the values above, unchanged.
+   - tempo     each scene plays in 60% of its desktop time, and its words keep pace (see Tempo)
+   - ease      the scene starts moving on the very frame of the tap (no slow wind-up) and still lands softly
+   - back      going back is a quick rewind
+   - hurry     a tap while a scene is still playing finishes it in a blink (every beat still plays, nothing is
+               skipped), then the next scene follows at its normal pace: an impatient visitor is never kept waiting
+   - hold      reduced motion: the pause after an instant change is shorter */
+const TAP = { tempo: 0.6, ease: [0.2, 0.55, 0.22, 1], back: 0.36, hurry: 300, hold: 380 };
+
+/* the player: plays one scene at a time; asking for more while a scene plays queues ONE more (never skips) */
+function useScenes(still, tap) {
+  const rv = useMotionValue(0);
+  const pulse = useMotionValue(0); // 0 → 1 → 0 over each step: the "camera breath" (desktop)
+  const [scene, setScene] = useState(0);
+  const at = useRef(0); const busy = useRef(false); const queue = useRef(0); const runs = useRef([]);
+  const playing = useRef({ t0: 0, ms: 1 }); // when the current scene started and how long it plays
+  const stopAll = () => { runs.current.forEach((a) => a.stop()); runs.current = []; };
+  const done = useRef(null);
+  const go = useCallback((to, { jump = false } = {}) => {
+    to = Math.max(0, Math.min(LAST, to));
+    const from = at.current;
+    if (to === from && !busy.current) return;
+    stopAll();
+    at.current = to; setScene(to);
+    if (still) {
+      // reduced motion: the scene changes at once, then holds for a moment so one gesture is still one scene
+      const holdMs = tap ? TAP.hold : 700;
+      rv.set(SCENES[to].r);
+      busy.current = true; playing.current = { t0: performance.now(), ms: holdMs };
+      const hold = setTimeout(() => { busy.current = false; queue.current = 0; }, holdMs);
+      runs.current = [{ stop: () => clearTimeout(hold) }];
+      return;
+    }
+    const fwd = to > from;
+    const span = Math.abs(to - from);
+    // one scene forward: its own pace; back: quicker (a rewind); a jump: a fast scrub through what lies between
+    const ms = tap
+      ? (span === 1 && !jump ? (fwd ? SCENES[to].ms * TAP.tempo : SCENES[from].ms * TAP.back) : Math.min(1500, 520 + span * 130))
+      : (span === 1 && !jump ? (fwd ? SCENES[to].ms : SCENES[from].ms * 0.55) : Math.min(2600, 900 + span * 260));
+    busy.current = true;
+    playing.current = { t0: performance.now(), ms };
+    const finish = () => {
+      busy.current = false;
+      const q = queue.current; queue.current = 0;
+      if (q) { const next = at.current + q; if (next >= 0 && next <= LAST) go(next); }
+    };
+    done.current = finish;
+    const run = animate(rv, SCENES[to].r, { duration: ms / 1000, ease: tap ? TAP.ease : STEP_EASE, onComplete: finish });
+    if (tap) { runs.current = [run]; return; } // touch: no camera breath (it scales the whole stage on every frame)
+    const breath = animate(pulse, [0, 1, 0], { duration: Math.max(0.9, ms / 1000), ease: 'easeInOut', times: [0, 0.35, 1] });
+    runs.current = [run, breath];
+  }, [rv, pulse, still, tap]);
+  // touch: finish the scene that is playing in a blink (from where it is, through every beat left, to its end)
+  const hurry = useCallback(() => {
+    if (still || !busy.current) return;
+    const left = playing.current.ms - (performance.now() - playing.current.t0);
+    if (left <= TAP.hurry) return;
+    stopAll();
+    playing.current = { t0: performance.now(), ms: TAP.hurry };
+    runs.current = [animate(rv, SCENES[at.current].r, { duration: TAP.hurry / 1000, ease: [0.3, 0.6, 0.3, 1], onComplete: () => done.current?.() })];
+  }, [rv, still]);
+  // a step forward or back; returns false at either end (then the page is free to scroll on).
+  // While a scene plays, one more step can be queued; `queueAfter` (0–1) only accepts it once that much of the scene
+  // has played (the wheel uses 0.6, so a fast or repeated scroll can never push past a scene; a tap queues any time,
+  // and on touch also hurries the scene that is playing).
+  const step = useCallback((dir, { queueAfter = 0 } = {}) => {
+    const next = at.current + dir;
+    if (busy.current) {
+      if (next < 0 || next > LAST) return true; // let the scene that is playing finish before letting go
+      const played = (performance.now() - playing.current.t0) / playing.current.ms;
+      if (played >= queueAfter) { queue.current = dir; if (tap) hurry(); }
+      return true;
+    }
+    if (next < 0 || next > LAST) return false;
+    go(next); return true;
+  }, [go, tap, hurry]);
+  const reset = useCallback(() => { stopAll(); queue.current = 0; busy.current = false; at.current = 0; setScene(0); rv.set(0); }, [rv]);
+  const isBusy = useCallback(() => busy.current, []);
+  return useMemo(() => ({ rv, pulse, scene, go, step, reset, isBusy, at }), [rv, pulse, scene, go, step, reset, isBusy]);
+}
+
+const typingIn = (el) => !!el?.closest?.('input, textarea, select, [contenteditable="true"], .chat-panel');
+
+/* desktop: the stage pins, the wheel plays scenes. Engaged only while the stage fills the screen, entered from above;
+   at either end the gesture is handed back to the page, so the visitor always scrolls on. */
+function useWheelDriver({ enabled, track, sec, player, still }) {
+  const active = useRef(false);
+  const [engaged, setEngaged] = useState(false);
+  const pl = useRef(player); pl.current = player;
+  useEffect(() => {
+    if (!enabled) return undefined;
+    const lenis = () => window.__lenis;
+    const geom = () => {
+      const el = track.current; if (!el) return null;
+      const r = el.getBoundingClientRect();
+      return { top: r.top, bottom: r.bottom, docTop: r.top + scrollY, h: el.offsetHeight, inZone: r.top <= 2 && r.bottom >= innerHeight - 2 };
+    };
+    const hold = (y) => { const l = lenis(); if (l) l.scrollTo(y, { immediate: true, force: true }); else scrollTo(0, y); };
+    let engagedAt = 0;
+    const setActive = (v) => { active.current = v; setEngaged(v); if (v) engagedAt = performance.now(); };
+    let prevTop = geom()?.top ?? 1;
+
+    const onScroll = () => {
+      const z = geom(); if (!z) return;
+      const P = pl.current;
+      const crossedDown = prevTop > 2 && z.top <= 2; // arrived from above (or overshot past the pin in one frame)
+      if (!active.current && crossedDown && P.at.current < LAST) {
+        setActive(true);
+        // hold the page inside the pinned span (stop any glide in flight, pull back an overshoot)
+        const minY = z.docTop, maxY = z.docTop + z.h - innerHeight - 2;
+        hold(Math.min(maxY, Math.max(minY, scrollY)));
+      } else if (active.current && !z.inZone) setActive(false); // left by the scrollbar or a link
+      // the visitor went back above the section: next time it plays from the first scene again
+      if (z.top > innerHeight && P.at.current !== 0 && !P.isBusy()) P.reset();
+      prevTop = z.top;
+    };
+
+    let gst = { last: 0, start: 0, acc: 0, fired: false, prev: 0 };
+    const onWheel = (e) => {
+      if (!active.current || typingIn(e.target) || e.ctrlKey) return;
+      const dy = e.deltaY * (e.deltaMode === 1 ? 16 : e.deltaMode === 2 ? innerHeight : 1);
+      if (Math.abs(e.deltaX) > Math.abs(dy)) return;
+      const now = performance.now(), a = Math.abs(dy);
+      // a new gesture: a pause in the stream, or a fresh swipe rising out of the trackpad's glide
+      if (now - gst.last > 190 || (gst.fired && now - gst.start > 360 && a > gst.prev * 2.2 && a > 14)) gst = { last: now, start: now, acc: 0, fired: false, prev: 0 };
+      gst.last = now; gst.prev = a; gst.acc += dy;
+      // the scroll that carried the visitor in is absorbed: the first scene is shown, not skipped
+      if (now - engagedAt < 650) gst.fired = true;
+      if (!gst.fired && Math.abs(gst.acc) >= 22) {
+        gst.fired = true;
+        const dir = gst.acc > 0 ? 1 : -1;
+        if (!pl.current.step(dir, { queueAfter: 0.6 })) { setActive(false); return; } // an end: this gesture scrolls the page on
+      }
+      e.preventDefault(); e.stopImmediatePropagation(); // the rest of the gesture belongs to the scene
+    };
+    const skipOut = () => {
+      setActive(false);
+      const s = sec.current; if (!s) return;
+      const y = s.getBoundingClientRect().bottom + scrollY;
+      pl.current.go(LAST, { jump: true });
+      const l = lenis(); if (l && !still) l.scrollTo(y, { duration: 1.4 }); else scrollTo({ top: y, behavior: still ? 'auto' : 'smooth' });
+    };
+    const onKey = (e) => {
+      if (!active.current || typingIn(e.target) || e.altKey || e.ctrlKey || e.metaKey) return;
+      const k = e.key;
+      if (k === 'Escape') { e.preventDefault(); skipOut(); return; }
+      const dir = k === 'ArrowDown' || k === 'PageDown' || (k === ' ' && !e.shiftKey) ? 1 : k === 'ArrowUp' || k === 'PageUp' || (k === ' ' && e.shiftKey) ? -1 : 0;
+      if (!dir) return;
+      if (e.target.closest?.('button, a') && k === ' ') return; // space presses a focused control
+      if (pl.current.step(dir, { queueAfter: 0.6 })) e.preventDefault(); else setActive(false);
+    };
+    window.__apSkip = skipOut;
+    addEventListener('scroll', onScroll, { passive: true });
+    addEventListener('wheel', onWheel, { passive: false, capture: true });
+    addEventListener('keydown', onKey);
+    onScroll();
+    return () => {
+      removeEventListener('scroll', onScroll); removeEventListener('wheel', onWheel, { capture: true }); removeEventListener('keydown', onKey);
+      delete window.__apSkip; active.current = false;
+    };
+  }, [enabled, track, sec, still]);
+  return engaged;
+}
+
+/* touch: a tap plays the next scene, a sideways swipe moves either way; vertical scrolling is left to the page */
+function useTapDriver({ enabled, stage, player }) {
+  const pl = useRef(player); pl.current = player;
+  useEffect(() => {
+    const el = stage.current;
+    if (!enabled || !el) return undefined;
+    let down = null; let lastFire = 0;
+    const fire = (dir) => { const now = performance.now(); if (now - lastFire < 260) return; lastFire = now; pl.current.step(dir); };
+    const onDown = (e) => { if (e.isPrimary === false) return; down = { x: e.clientX, y: e.clientY, t: performance.now(), on: e.target }; };
+    const onUp = (e) => {
+      if (!down) return;
+      const d = down; down = null;
+      if (d.on.closest?.('a, button, input, textarea, [data-no-tap]')) return;
+      const dx = e.clientX - d.x, dy = e.clientY - d.y, dt = performance.now() - d.t;
+      if (Math.abs(dx) > 44 && Math.abs(dx) > Math.abs(dy) * 1.4 && dt < 900) fire(dx < 0 ? 1 : -1);
+      else if (Math.abs(dx) < 10 && Math.abs(dy) < 10 && dt < 500 && pl.current.at.current < LAST) fire(1);
+    };
+    const onCancel = () => { down = null; }; // the browser took the touch for a scroll: not a tap
+    el.addEventListener('pointerdown', onDown);
+    el.addEventListener('pointerup', onUp);
+    el.addEventListener('pointercancel', onCancel);
+    return () => { el.removeEventListener('pointerdown', onDown); el.removeEventListener('pointerup', onUp); el.removeEventListener('pointercancel', onCancel); };
+  }, [enabled, stage]);
+}
+
+/* the pointer, for depth (desktop only): springs, so the layers drift rather than follow */
+function usePointerDepth(enabled) {
+  const tx = useMotionValue(0), ty = useMotionValue(0);
+  const x = useSpring(tx, { stiffness: 55, damping: 18, mass: 0.9 }), y = useSpring(ty, { stiffness: 55, damping: 18, mass: 0.9 });
+  useEffect(() => {
+    if (!enabled) { tx.set(0); ty.set(0); return undefined; }
+    const f = (e) => { tx.set((e.clientX / innerWidth) * 2 - 1); ty.set((e.clientY / innerHeight) * 2 - 1); };
+    addEventListener('pointermove', f, { passive: true });
+    return () => removeEventListener('pointermove', f);
+  }, [enabled, tx, ty]);
+  return useMemo(() => ({ x, y }), [x, y]);
+}
+
+const Chev = ({ d = 'r' }) => (
+  <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+    {d === 'r' ? <path d="m9 6 6 6-6 6" /> : d === 'l' ? <path d="m15 6-6 6 6 6" /> : d === 'd' ? <path d="m6 9 6 6 6-6" /> : <path d="M4 12a8 8 0 1 0 2.3-5.6M4 4v4h4" />}
+  </svg>
+);
+
+/* the controls: desktop shows where you are and how to move on; touch shows the tap control and a way back */
+const Controls = memo(function Controls({ mode, scene, player, still }) {
+  const label = SCENES[scene].label;
+  const num = (n) => String(n).padStart(2, '0');
+  const end = scene === LAST;
+  return (
+    <>
+      <p className="sr-only" aria-live="polite">Scene {scene + 1} of {SCENES.length}: {label}</p>
+      {mode === 'scroll' ? (
+        <div className="aps-desk" data-no-tap>
+          <ol className="aps-rail" aria-label="Showcase scenes">
+            {SCENES.map((s, i) => (
+              <li key={s.label}>
+                <button type="button" className={i === scene ? 'is-on' : i < scene ? 'is-past' : ''} onClick={() => player.go(i, { jump: Math.abs(i - scene) > 1 })} aria-label={`Scene ${i + 1}: ${s.label}`} aria-current={i === scene ? 'step' : undefined}>
+                  <span>{s.label}</span>
+                </button>
+              </li>
+            ))}
+          </ol>
+          <div className="aps-cue">
+            <span className="aps-count">
+              <span className="aps-num"><AnimatePresence mode="popLayout" initial={false}><motion.b key={scene} initial={{ y: '100%', opacity: 0 }} animate={{ y: '0%', opacity: 1 }} exit={{ y: '-100%', opacity: 0 }} transition={{ duration: 0.45, ease: EASE }}>{num(scene + 1)}</motion.b></AnimatePresence></span>
+              <i>/ {num(SCENES.length)}</i>
+            </span>
+            <span className="aps-mouse" aria-hidden="true"><i /></span>
+            <span className="aps-cue-t">{end ? 'Scroll on to continue' : 'Scroll for the next scene'}</span>
+            {!end && <button type="button" className="aps-skip" onClick={() => window.__apSkip?.()}>Skip<Chev d="d" /></button>}
+          </div>
+        </div>
+      ) : (
+        <div className="aps-tap" data-no-tap>
+          <button type="button" className="aps-back" onClick={() => player.step(-1)} disabled={scene === 0} aria-label="Previous scene"><Chev d="l" /></button>
+          {end ? (
+            <button type="button" className="aps-next is-replay" onClick={() => player.go(0, { jump: true })}><Chev d="o" /><span>Replay</span></button>
+          ) : (
+            <button type="button" className="aps-next" onClick={() => player.step(1)} aria-label={`Next scene: ${SCENES[scene + 1].label}`}>
+              {!still && <span className="aps-ring" aria-hidden="true" />}
+              <span className="aps-next-t">
+                <AnimatePresence mode="popLayout" initial={false}>
+                  <motion.span key={scene === 0 ? 'b' : 'c'} initial={{ y: 14, opacity: 0 }} animate={{ y: 0, opacity: 1 }} exit={{ y: -14, opacity: 0 }} transition={{ duration: 0.28, ease: EASE }}>{scene === 0 ? 'Tap to begin' : 'Tap to continue'}</motion.span>
+                </AnimatePresence>
+              </span>
+              <Chev />
+            </button>
+          )}
+          <span className="aps-dots" aria-hidden="true">{SCENES.map((s, i) => <i key={s.label} className={i === scene ? 'is-on' : i < scene ? 'is-past' : ''} />)}</span>
+        </div>
+      )}
+    </>
+  );
+});
+
+export default function ApertureStepped() {
+  const still = !!useReducedMotion();
+  const mobile = useMedia('(max-width: 899px)');
+  // the INTERACTION follows the device (a mouse or trackpad on a wide screen scrolls; everything else taps);
+  // the LAYOUT still follows the width, exactly as in the original
+  const fineWide = useMedia('(hover: hover) and (pointer: fine) and (min-width: 900px)');
+  const mode = fineWide ? 'scroll' : 'tap';
+  const track = useRef(null); const sec = useRef(null); const stageRef = useRef(null);
+  const tap = mode === 'tap';
+  const player = useScenes(still, tap);
+  const { rv, pulse, scene } = player;
+  const engaged = useWheelDriver({ enabled: mode === 'scroll', track, sec, player, still });
+  useTapDriver({ enabled: mode === 'tap', stage: stageRef, player });
+  const par = usePointerDepth(mode === 'scroll' && !still);
+  useEffect(() => { window.__aps = { player, mode }; }, [player, mode]); // for the lab's own tests
+
+  // everything on the stage reads the same timeline as before: spOld/p for the story, lsp/q for the live part
+  const spOld = useTransform(rv, oldOf);
+  const lsp = useTransform(rv, liveOf);
+  const [r, setR] = useState(0);
+  useMotionValueEvent(rv, 'change', (v) => setR(Math.round(v * 2400) / 2400));
+  const p = oldOf(r), q = liveOf(r);
+  const lastP = useRef(0);
+  useLayoutEffect(() => {
+    const prev = lastP.current; lastP.current = p;
+    const f = T.shot - 0.006;
+    if (prev < f && p >= f && p < T.shot) focusSound();
+    if (prev < T.shot && p >= T.shot && p < T.shot + 0.03) shutterSound();
+  }, [p]);
+  const lastQ = useRef(0);
+  useLayoutEffect(() => {
+    const prev = lastQ.current; lastQ.current = q;
+    if (prev < L.capture && q >= L.capture && q < L.capture + 0.03) shutterSound();
+  }, [q]);
+  const ch = chapterAt(r);
+
+  // the iris and the hand-off stay scroll moments: the section arriving, and the numbers rising over it
+  const { scrollYProgress: arrive } = useScroll({ target: track, offset: ['start end', 'start start'] });
+  const irisR = useTransform(arrive, (a) => lerp(4, 86, clamp01((a - 0.15) / 0.77)));
+  const iris = useMotionTemplate`circle(${irisR}% at 50% 55%)`;
+  const { scrollYProgress: hand } = useScroll({ target: track, offset: ['end end', 'end start'] });
+  const handS = useSpring(hand, { stiffness: 220, damping: 40, mass: 0.4 });
+  const recede = useTransform(handS, [0, 1], [1, 0.9]);
+  const recedeR = useTransform(handS, [0, 1], [0, 36]);
+  const dim = useTransform(handS, [0, 1], [0, 0.72]);
+
+  // the camera breath on every step: a slight push-in and a deeper vignette that ease back as the scene lands
+  const camScale = useTransform(pulse, [0, 1], [1, 1.018]);
+  const vig = useTransform(pulse, [0, 1], [0, 0.42]);
+  const progress = useTransform(rv, [0, SCENES[LAST].r], [0, 1], { clamp: true });
+
+  return (
+    <MotionConfig reducedMotion="user">
+      <div className={`ap aps is-${mode}${engaged ? ' is-engaged' : ''}`} ref={sec} style={{ height: mode === 'scroll' ? '250svh' : '200svh' }}>
+        {/* the stage pins over this; one screen after it is the hand-off */}
+        <div className="ap-measure" ref={track} style={{ height: mode === 'scroll' ? '150svh' : '100svh' }} aria-hidden="true" />
+        <motion.div className="ap-stage" ref={stageRef} style={still ? undefined : { clipPath: iris, scale: recede, borderRadius: recedeR }}>
+          <motion.div className="aps-cam" style={still || tap ? undefined : { scale: camScale }}>
+            <Stage sp={spOld} p={p} still={still} mobile={mobile} ch={ch} lsp={lsp} q={q} mode={mode} par={par} pad={tap && mobile ? 88 : 0} />
+          </motion.div>
+          {!still && !tap && <motion.div className="aps-vig" style={{ opacity: vig }} aria-hidden="true" />}
+          {!still && <motion.div className="ap-dim" style={{ opacity: dim }} aria-hidden="true" />}
+          <nav className="ap-hud" aria-label="App showcase chapters" data-no-tap>
+            <span className="ap-hud-line"><motion.i style={{ scaleX: progress }} /></span>
+            {CHAPTERS.slice(1).map((c, i) => (
+              <button key={c} type="button" className={ch === i + 1 ? 'is-on' : ch > i + 1 ? 'is-past' : ''} onClick={() => player.go(SCENE_OF_CHAPTER[i + 1], { jump: true })}>{c}</button>
+            ))}
+          </nav>
+          <Controls mode={mode} scene={scene} player={player} still={still} />
+        </motion.div>
+      </div>
+      <div className="sr-only">
+        <p>In the Cleanse app you can: take reference photos with your camera or choose them from your photo library, as many as you need;
+          add a note to each photo; add special instructions for the whole visit; and require before and after photos. These become a checklist for the cleaners.</p>
+        <p>On the day, follow the clean live: your cleaner's before and after photos arrive room by room in a shared live gallery. If a spot needs another pass,
+          draw around it on the photo and add a note; it reaches your cleaner as a photo fix, and their retake goes live in the room gallery.</p>
+        <p><a href={APP_STORE}>Download the Cleanse app on the App Store</a> <a href={PLAY_STORE}>Get it on Google Play</a> <a href="/book.html">Book a clean</a></p>
+      </div>
+    </MotionConfig>
+  );
+}

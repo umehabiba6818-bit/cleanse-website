@@ -1,0 +1,110 @@
+/* Stepped showcase (experimental): the scene controls. Everything else on the stage is aperture.css, unchanged. */
+.aps-cam { position: absolute; inset: 0; will-change: transform; }
+.aps-vig { position: absolute; inset: 0; z-index: 29; pointer-events: none; background: radial-gradient(120% 90% at 50% 50%, transparent 52%, rgb(2 6 7 / .85)); }
+.aps.is-tap .ap-stage { touch-action: pan-y; -webkit-tap-highlight-color: transparent; user-select: none; -webkit-user-select: none; }
+
+/* ---------- desktop: scene rail (right edge) and the scroll cue (bottom left) ---------- */
+.aps-rail { position: absolute; right: 22px; top: 50%; transform: translateY(-50%); z-index: 13; margin: 0; padding: 0; list-style: none; display: grid; gap: 2px; }
+.aps-rail button { all: unset; position: relative; display: block; width: 34px; height: 20px; cursor: pointer; }
+.aps-rail button::after { content: ""; position: absolute; right: 6px; top: 9px; width: 12px; height: 2px; border-radius: 2px; background: rgb(242 241 236 / .28);
+  transition: width .45s cubic-bezier(.23, 1, .32, 1), background-color .3s; }
+.aps-rail button.is-past::after { background: rgb(242 241 236 / .6); }
+.aps-rail button.is-on::after { width: 26px; background: var(--aqua); }
+.aps-rail button span { position: absolute; right: 42px; top: 50%; translate: 6px -50%; opacity: 0; white-space: nowrap; pointer-events: none;
+  font: 500 .62rem/1 var(--f-mono); letter-spacing: .14em; text-transform: uppercase; color: var(--ink);
+  padding: 6px 9px; border-radius: 999px; background: rgb(5 13 15 / .72); backdrop-filter: blur(10px);
+  transition: opacity .2s ease, translate .25s cubic-bezier(.23, 1, .32, 1); }
+.aps-rail button:hover span, .aps-rail button:focus-visible span { opacity: 1; translate: 0 -50%; }
+.aps-rail button:hover::after { background: var(--aqua); }
+.aps-rail button:focus-visible { outline: 2px solid var(--aqua); outline-offset: 2px; border-radius: 4px; }
+
+.aps-cue { position: absolute; left: 5.5vw; bottom: 62px; z-index: 13; display: flex; align-items: center; gap: 14px;
+  font: 500 .64rem/1 var(--f-mono); letter-spacing: .15em; text-transform: uppercase; color: var(--ink2); transition: opacity .4s; }
+.aps:not(.is-engaged) .aps-cue { opacity: .55; }
+.aps-count { display: inline-flex; align-items: baseline; gap: 6px; }
+.aps-count i { font-style: normal; color: var(--ink3); }
+.aps-num { position: relative; display: inline-block; overflow: hidden; height: 1.15rem; min-width: 1.6em; }
+.aps-num b { display: block; font: 500 .98rem/1.15rem var(--f-mono); letter-spacing: .04em; color: var(--ink); }
+.aps-mouse { position: relative; width: 17px; height: 26px; border: 1.5px solid rgb(242 241 236 / .6); border-radius: 10px; }
+.aps-mouse i { position: absolute; left: 50%; top: 5px; width: 2px; height: 6px; margin-left: -1px; border-radius: 2px; background: var(--aqua); animation: aps-wheel 1.8s cubic-bezier(.65, 0, .35, 1) infinite; }
+@keyframes aps-wheel { 0% { transform: translateY(0); opacity: 0; } 25% { opacity: 1; } 80% { transform: translateY(8px); opacity: 0; } 100% { opacity: 0; } }
+.aps-skip { all: unset; display: inline-flex; align-items: center; gap: 4px; margin-left: 4px; padding: 7px 10px 7px 12px; border-radius: 999px; cursor: pointer;
+  border: 1px solid rgb(242 241 236 / .16); color: var(--ink2); transition: color .2s, border-color .2s, transform .16s cubic-bezier(.23, 1, .32, 1); }
+.aps-skip svg { width: 14px; height: 14px; }
+.aps-skip:hover { color: var(--aqua); border-color: rgb(95 224 224 / .5); }
+.aps-skip:active { transform: scale(.96); }
+.aps-skip:focus-visible { outline: 2px solid var(--aqua); outline-offset: 3px; }
+
+/* ---------- touch: back, "Tap to continue", progress dots ---------- */
+.aps-tap { position: absolute; left: 16px; right: 16px; bottom: calc(16px + env(safe-area-inset-bottom)); z-index: 14;
+  display: grid; grid-template-columns: 48px 1fr; gap: 10px 10px; align-items: center; }
+.aps-back, .aps-next { all: unset; box-sizing: border-box; height: 50px; border-radius: 999px; cursor: pointer;
+  background: rgb(242 241 236 / .09); border: 1px solid rgb(242 241 236 / .2); color: var(--ink);
+  -webkit-backdrop-filter: blur(16px) saturate(1.3); backdrop-filter: blur(16px) saturate(1.3);
+  transition: transform .16s cubic-bezier(.23, 1, .32, 1), background-color .2s, opacity .3s; }
+.aps-back { display: grid; place-items: center; width: 50px; }
+.aps-back:disabled { opacity: .3; cursor: default; }
+.aps-next { position: relative; display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 0 16px 0 22px;
+  font: 500 .74rem/1 var(--f-mono); letter-spacing: .16em; text-transform: uppercase; }
+.aps-next.is-replay { justify-content: center; gap: 10px; }
+.aps-next svg { flex: none; color: var(--aqua); }
+.aps-next-t { position: relative; display: block; overflow: hidden; height: 1.2em; line-height: 1.2em; flex: 1; }
+.aps-next-t > span { display: block; }
+.aps-back:active, .aps-next:active { transform: scale(.97); background: rgb(242 241 236 / .16); }
+.aps-back:focus-visible, .aps-next:focus-visible { outline: 2px solid var(--aqua); outline-offset: 3px; }
+.aps-ring { position: absolute; inset: -1px; border-radius: inherit; border: 1px solid var(--aqua); pointer-events: none; animation: aps-ring 2.6s cubic-bezier(.23, 1, .32, 1) infinite; }
+@keyframes aps-ring { 0% { opacity: .7; transform: scale(1); } 70%, 100% { opacity: 0; transform: scale(1.04, 1.28); } }
+.aps-dots { grid-column: 1 / -1; display: flex; justify-content: center; gap: 6px; }
+.aps-dots i { width: 6px; height: 4px; border-radius: 4px; background: rgb(242 241 236 / .25); transition: width .45s cubic-bezier(.23, 1, .32, 1), background-color .3s; }
+.aps-dots i.is-past { background: rgb(242 241 236 / .55); }
+.aps-dots i.is-on { width: 22px; background: var(--aqua); }
+/* on a phone the dots replace the chapter line */
+@media (max-width: 899px) {
+  .aps.is-tap .ap-hud { display: none; }
+  .aps-tap { right: 78px; } /* clear of the site's round chat button in the bottom-right corner */
+  .aps-dots { margin-right: -62px; } /* the dots still centre on the screen */
+}
+/* a tablet or a touch laptop: the controls sit bottom right, clear of the chapter bar */
+@media (min-width: 900px) { .aps-tap { left: auto; right: 28px; bottom: 70px; width: 300px; } }
+
+/* ---------- touch (phones and tablets): the same look, cheaper to draw. Desktop (.is-scroll) is not affected. ---------- */
+/* the controls sit over a moving stage: a frosted-glass blur would be recomputed on every frame, so they get a solid
+   tint of the same colour instead */
+.aps.is-tap .aps-back, .aps.is-tap .aps-next { -webkit-backdrop-filter: none; backdrop-filter: none; background: rgb(28 34 36 / .86); }
+.aps.is-tap .aps-back:active, .aps.is-tap .aps-next:active { background: rgb(44 52 54 / .92); }
+.aps.is-tap .ap-feed figcaption { -webkit-backdrop-filter: none; backdrop-filter: none; background: rgb(5 13 15 / .86); }
+/* each word of a headline no longer holds its own GPU layer (dozens of them) once it has risen */
+.aps.is-tap .ap-w > span { will-change: auto; }
+.aps.is-tap .ap-open { will-change: transform, opacity; }
+/* the app's live pulses: the same rings, drawn as a scaling ring (composited) instead of a growing box-shadow (repainted) */
+.aps.is-tap .la-step b.is-on { position: relative; animation: none; }
+.aps.is-tap .la-step b.is-on::after { content: ""; position: absolute; inset: 0; border-radius: 50%; border: 2px solid rgb(23 180 138 / .55); animation: aps-pulse 1.8s ease-out infinite; }
+.aps.is-tap .la-dot { position: relative; animation: none; }
+.aps.is-tap .la-dot:not(.is-ok)::after { content: ""; position: absolute; inset: 0; border-radius: 50%; border: 2px solid rgb(239 90 76 / .5); animation: aps-pulse 1.6s ease-out infinite; }
+@keyframes aps-pulse { 0% { transform: scale(1); opacity: 1; } 70%, 100% { transform: scale(2.1); opacity: 0; } }
+/* sections out of view pause their CSS loops (touch-perf.js marks them); they carry on when they come back */
+.is-touch-perf .is-offstage, .is-touch-perf .is-offstage *, .is-touch-perf .is-offstage *::before, .is-touch-perf .is-offstage *::after { animation-play-state: paused !important; }
+/* the dimmed app screen while the live screen pushes in (replaces a brightness filter) */
+.aps-olddim { position: absolute; inset: 0; background: #000; pointer-events: none; }
+
+@media (prefers-reduced-motion: reduce) {
+  .aps.is-tap .la-step b.is-on::after, .aps.is-tap .la-dot::after { animation: none; display: none; }
+  .aps-ring, .aps-mouse i { animation: none; }
+  .aps-rail button::after, .aps-dots i { transition: none; }
+}
+
+/* the live camera (2026-11-27): the owner's video of messy rooms. Same box and same crop as the phone's camera box
+   (.pa-cam-shot / .pa-cam-vid), so the frame it stops on lands on the photo inside the phone exactly. */
+.ap-crisp .ap-crisp-vid { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: 50% 24%; background: #2a2d30; }
+
+/* phones: an invisible copy of the longest chapter's words, measured so the phone always sits below them */
+.ap-copy.is-top.aps-sizer { visibility: hidden; pointer-events: none; z-index: -1; }
+/* short phones (iPhone SE and the like): the chapter words set a little tighter, so the phone keeps its size */
+@media (max-width: 899px) and (max-height: 720px) {
+  .aps .ap-copy.is-top { padding-top: 76px; }
+  .aps .ap-kick { margin-bottom: 9px; }
+  .aps .ap-title { font-size: clamp(1.6rem, 7.4vw, 2.1rem); }
+  .aps .ap-body { margin-top: 7px; font-size: .86rem; line-height: 1.4; }
+  .aps .ap-count { margin-top: 8px; font-size: 1.85rem; }
+  .aps .ap-note-t { font-size: 1.16rem; }
+}

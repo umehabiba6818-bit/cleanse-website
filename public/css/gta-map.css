@@ -1,0 +1,95 @@
+/* Animated GTA service-coverage map (home page #areas, built by js/gta-map.js). */
+.gta-map{--gta-land-a:#f4fdfd;--gta-land-b:#dff5f4;--gta-water-a:#bfeaf0;--gta-water-b:#a3dde8;--gta-shore:#7fcfd8;--gta-grid:rgba(0,114,124,.06);
+  --gta-road:rgba(6,56,74,.16);--gta-road-tag:#ffffff;--gta-road-tag-text:#3d6a72;--gta-route:var(--accent);--gta-route-glow:rgba(18,199,208,.45);
+  --gta-dot:#00a9b5;--gta-dot-idle:#9ccfd3;--gta-label:var(--fg);--gta-label-idle:color-mix(in srgb,var(--fg) 45%,transparent);--gta-halo:rgba(18,199,208,.28);--gta-outline:#fff;
+  position:relative}
+:root[data-theme="dark"] .gta-map{--gta-land-a:rgba(14,58,72,.92);--gta-land-b:rgba(6,34,44,.92);--gta-water-a:#052a36;--gta-water-b:#031d26;--gta-shore:rgba(45,226,230,.45);--gta-grid:rgba(45,226,230,.06);
+  --gta-road:rgba(160,245,248,.13);--gta-road-tag:#0b3a48;--gta-road-tag-text:#9fdde2;--gta-route:#2de2e6;--gta-route-glow:rgba(45,226,230,.6);
+  --gta-dot:#4ff0f2;--gta-dot-idle:#2a6d7a;--gta-label:#e4faf9;--gta-label-idle:rgba(228,250,249,.45);--gta-halo:rgba(45,226,230,.32);--gta-outline:#04161d}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]) .gta-map{--gta-land-a:rgba(14,58,72,.92);--gta-land-b:rgba(6,34,44,.92);--gta-water-a:#052a36;--gta-water-b:#031d26;--gta-shore:rgba(45,226,230,.45);--gta-grid:rgba(45,226,230,.06);
+  --gta-road:rgba(160,245,248,.13);--gta-road-tag:#0b3a48;--gta-road-tag-text:#9fdde2;--gta-route:#2de2e6;--gta-route-glow:rgba(45,226,230,.6);
+  --gta-dot:#4ff0f2;--gta-dot-idle:#2a6d7a;--gta-label:#e4faf9;--gta-label-idle:rgba(228,250,249,.45);--gta-halo:rgba(45,226,230,.32);--gta-outline:#04161d}}
+
+.gta-frame{position:relative;border-radius:26px;overflow:hidden;border:1px solid color-mix(in srgb,var(--accent) 25%,var(--line));
+  box-shadow:0 24px 50px -32px rgba(0,70,85,.55),inset 0 1px 0 rgba(255,255,255,.5)}
+.gta-svg{display:block;width:100%;height:auto;font-family:var(--f-body)}
+.gta-land-a{stop-color:var(--gta-land-a)}.gta-land-b{stop-color:var(--gta-land-b)}
+.gta-water-a{stop-color:var(--gta-water-a)}.gta-water-b{stop-color:var(--gta-water-b)}
+.gta-gridline{fill:none;stroke:var(--gta-grid);stroke-width:1}
+.gta-shore{fill:none;stroke:var(--gta-shore);stroke-width:2.5;stroke-linejoin:round}
+.gta-island{fill:var(--gta-land-a);stroke:var(--gta-shore);stroke-width:1.5}
+.gta-water-label{fill:color-mix(in srgb,var(--gta-shore) 85%,var(--fg));font:italic 600 22px var(--f-display);letter-spacing:.2em;text-transform:uppercase;text-anchor:middle;opacity:.75}
+.gta-water-label.is-small{font-size:15px;letter-spacing:.14em}
+.gta-road{fill:none;stroke:var(--gta-road);stroke-width:5;stroke-linecap:round;stroke-linejoin:round}
+.gta-road-tags rect{fill:var(--gta-road-tag);stroke:var(--gta-road);stroke-width:1.5}
+.gta-road-tags text{fill:var(--gta-road-tag-text);font:800 12px var(--f-body);text-anchor:middle}
+
+/* routes draw themselves, then stay */
+.gta-route{fill:none;stroke:var(--gta-route);stroke-width:3.5;stroke-linecap:round;stroke-dasharray:1;stroke-dashoffset:1;opacity:0;filter:drop-shadow(0 0 5px var(--gta-route-glow))}
+.gta-route.is-drawing{opacity:1;transition:stroke-dashoffset .9s cubic-bezier(.55,.1,.35,1)}
+.gta-route.is-drawn{opacity:1;stroke-dashoffset:0}
+.gta-svg.is-complete .gta-route{stroke-width:3;opacity:.85}
+.gta-traveller{fill:#fff;stroke:var(--gta-route);stroke-width:2.5;filter:drop-shadow(0 0 6px var(--gta-route-glow))}
+
+/* cities: visible from the start, light up when the route reaches them */
+.gta-city{cursor:pointer;outline:none}
+.gta-hit{fill:transparent}
+.gta-dot{fill:var(--gta-dot-idle);stroke:var(--gta-outline);stroke-width:3;transition:fill .5s,r .3s}
+.gta-halo{fill:var(--gta-halo);opacity:0;transform-box:fill-box;transform-origin:center;transition:opacity .5s}
+.gta-pulse{fill:none;stroke:var(--gta-dot);stroke-width:2;opacity:0;transform-box:fill-box;transform-origin:center}
+.gta-label{fill:var(--gta-label-idle);font:700 21px var(--f-body);letter-spacing:.01em;paint-order:stroke;stroke:var(--gta-land-a);stroke-width:6px;stroke-linejoin:round;transition:fill .6s,opacity .6s}
+.gta-city.is-lit .gta-dot{fill:var(--gta-dot)}
+.gta-city.is-lit .gta-halo{opacity:1}
+.gta-city.is-lit .gta-label{fill:var(--gta-label)}
+.gta-city.is-new .gta-pulse{animation:gta-pop 1.4s ease-out}
+.gta-city.is-new .gta-label{animation:gta-label-in .7s ease both}
+.gta-city.is-new .gta-dot{animation:gta-dot-in .6s cubic-bezier(.34,1.6,.5,1)}
+.gta-svg.is-complete .gta-city.is-major .gta-pulse{animation:gta-breathe 3.2s ease-out infinite}
+.gta-svg.is-complete .gta-city.is-major:nth-child(3n+1) .gta-pulse{animation-delay:-1.1s}
+.gta-svg.is-complete .gta-city.is-major:nth-child(3n+2) .gta-pulse{animation-delay:-2.1s}
+.gta-city[data-city="toronto"] .gta-dot{fill:var(--gta-dot)}
+.gta-city[data-city="toronto"] .gta-halo{opacity:1}
+.gta-city:hover .gta-halo,.gta-city:focus-visible .gta-halo,.gta-city.is-active .gta-halo{opacity:1;animation:gta-glow 1.4s ease-in-out infinite alternate}
+.gta-city:hover .gta-dot,.gta-city:focus-visible .gta-dot,.gta-city.is-active .gta-dot{fill:var(--gta-dot);r:10}
+.gta-city:hover .gta-label,.gta-city:focus-visible .gta-label,.gta-city.is-active .gta-label{fill:var(--gta-label)}
+.gta-city:focus-visible .gta-dot{stroke:var(--sun);stroke-width:4}
+@keyframes gta-pop{0%{opacity:.9;transform:scale(.6)}100%{opacity:0;transform:scale(3.4)}}
+@keyframes gta-breathe{0%{opacity:.7;transform:scale(.8)}70%,100%{opacity:0;transform:scale(2.8)}}
+@keyframes gta-label-in{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+@keyframes gta-dot-in{0%{r:3}60%{r:12}100%{r:7}}
+@keyframes gta-glow{from{transform:scale(1)}to{transform:scale(1.5)}}
+.gta-svg.is-paused *{animation-play-state:paused!important}
+
+/* tooltip */
+.gta-tip{position:absolute;z-index:2;transform:translate(-50%,calc(-100% - 22px));display:grid;gap:2px;min-width:180px;max-width:240px;padding:10px 14px;border-radius:14px;
+  background:var(--deep);color:var(--on-deep);font-size:.86rem;line-height:1.35;text-align:center;box-shadow:0 14px 30px -12px rgba(0,30,40,.6);pointer-events:none;animation:gta-tip-in .2s ease}
+.gta-tip b{font:800 1rem var(--f-display);color:#fff}
+.gta-tip::after{content:"";position:absolute;left:50%;bottom:-6px;width:12px;height:12px;margin-left:-6px;background:var(--deep);transform:rotate(45deg)}
+.gta-tip.is-below{transform:translate(-50%,22px)}
+.gta-tip.is-below::after{bottom:auto;top:-6px}
+@keyframes gta-tip-in{from{opacity:0}to{opacity:1}}
+
+/* legend */
+.gta-legend{display:flex;flex-wrap:wrap;justify-content:center;gap:8px 18px;margin-top:12px;font-size:.84rem;color:var(--muted)}
+.gta-legend span{display:inline-flex;align-items:center;gap:8px}
+.gta-key-dot{width:12px;height:12px;border-radius:50%;background:var(--accent);box-shadow:0 0 0 4px color-mix(in srgb,var(--accent) 25%,transparent)}
+.gta-key-line{width:26px;height:3px;border-radius:2px;background:var(--accent);box-shadow:0 0 6px var(--accent)}
+.gta-hint{font-style:italic}
+
+/* section layout: text on the left, a large map on the right */
+.local-card.has-map{grid-template-columns:minmax(0,.8fr) minmax(0,1.2fr);align-items:center}
+.gta-message{margin-top:18px;font:700 1.05rem/1.4 var(--f-display);color:var(--accent-ink)}
+@media (max-width:900px){.local-card.has-map{grid-template-columns:1fr}}
+@media (max-width:620px){
+  .gta-label{font-size:31px;stroke-width:8px}
+  .local-card.has-map{padding-inline:14px}
+  .local-card.has-map>div:first-child{padding-inline:8px}
+  .gta-dot{r:9}
+  .gta-road-tags,.gta-water-label.is-small{display:none}
+  .gta-frame{border-radius:20px}
+}
+@media (prefers-reduced-motion:reduce){
+  .gta-route,.gta-route.is-drawing{transition:none}
+  .gta-city *{animation:none!important}
+  .gta-traveller{display:none}
+}

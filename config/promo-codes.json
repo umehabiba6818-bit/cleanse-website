@@ -1,0 +1,5 @@
+{
+  "_note": "Promo codes for the booking wizard. This file is read only by the server and is never sent to browsers. Each code needs either \"percent\" (1-100, off the subtotal after returning-customer savings) or \"amountCents\" (a fixed amount off, e.g. 2000 = $20). Optional: \"label\" (shown to the customer), \"expires\" (YYYY-MM-DD, last valid day, Toronto time), \"minSubtotalCents\", \"active\": false to switch a code off. Codes are not case-sensitive. Restart the server after editing.",
+  "_example": { "code": "WELCOME10", "label": "Welcome offer: 10% off", "percent": 10, "expires": "2026-12-31", "active": true },
+  "codes": []
+}

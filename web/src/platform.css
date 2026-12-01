@@ -1,0 +1,147 @@
+@import './tokens.css';
+/* Cleanse Cleaning v2: the identity on the original platform pages (booking, my booking, cleaner, admin,
+   privacy, terms). The pages and their scripts are the original ones; this sheet re-themes them.
+   html[data-v2] (set by the page head) gives these rules priority over the original sheets. */
+
+/* platform tokens: actions and selections are ink (porcelain in dark mode) */
+html[data-v2]{--deep:#0b0d0e;--deep2:#2a3033;--on-deep:#f6f5f1;--bw-r:22px;--bw-r-sm:18px;--r:22px;--r-sm:14px}
+@media (prefers-color-scheme:dark){html[data-v2]:not([data-theme="light"]){--deep:#f2f1ec;--deep2:#d6d5cf;--on-deep:#0b0d0e}}
+html[data-v2][data-theme="dark"]{--deep:#f2f1ec;--deep2:#d6d5cf;--on-deep:#0b0d0e}
+/* illustrations keep a fixed teal-ink palette in both themes */
+html[data-v2] .ci{--deep:#123c40;--deep2:#1f5a5f}
+
+html[data-v2] body{background:
+  radial-gradient(70% 50% at 50% -10%,color-mix(in srgb,var(--accent) 9%,transparent),transparent 70%) no-repeat,var(--bg);
+  color:var(--fg);font-family:var(--f-body);-webkit-font-smoothing:antialiased;-moz-osx-font-smoothing:grayscale;letter-spacing:-.005em}
+html[data-v2] :is(h1,h2,h3,h4){font-family:var(--f-display);font-weight:600;letter-spacing:-.035em}
+html[data-v2] :focus-visible{outline:2px solid var(--accent);outline-offset:3px}
+html[data-v2] ::selection{background:color-mix(in srgb,var(--accent) 28%,transparent)}
+
+/* ---------------------------------------------------------------- brand bars: a floating pill */
+html[data-v2] :is(.bw-brandbar,.lv-brandbar){margin-top:14px;padding:8px 8px 8px 16px;border:1px solid color-mix(in srgb,var(--fg) 9%,transparent);border-radius:999px;
+  background:color-mix(in srgb,var(--card) 80%,transparent);-webkit-backdrop-filter:blur(16px);backdrop-filter:blur(16px);box-shadow:0 10px 30px -22px rgba(11,13,14,.35)}
+html[data-v2] .bw-brandbar{max-width:calc(var(--bw-max) - 8px);margin-inline:max(16px,calc((100% - var(--bw-max) + 8px) / 2))}
+html[data-v2] .lv-brandbar{max-width:calc(var(--lv-max) - 32px);margin-inline:max(16px,calc((100% - var(--lv-max) + 32px) / 2))} /* phones: the same 16px side margin as the booking page's bar */
+/* a phone number never breaks across lines */
+html[data-v2] a[href^="tel:"]{white-space:nowrap}
+html[data-v2] :is(.bw-brand,.lv-brand){font:600 1rem/1 var(--f-display);letter-spacing:-.035em}
+html[data-v2] :is(.bw-brand,.lv-brand) b{font:400 1.08em/1 var(--f-serif);font-style:italic;letter-spacing:-.01em;color:var(--accent-ink)}
+html[data-v2] :is(.bw-brand,.lv-brand) img{height:26px}
+html[data-v2] :is(.bw-call,.lv-call){display:inline-flex;align-items:center;min-height:38px;padding:0 14px;border-radius:999px;background:var(--fg);color:var(--bg);font:500 .8rem/1 var(--f-mono)}
+
+/* ---------------------------------------------------------------- shared type */
+html[data-v2] :is(.bw-kicker,.lv-kicker){font:500 .72rem/1 var(--f-mono);letter-spacing:.14em;color:var(--muted)}
+html[data-v2] .bw-appbar.is-root .bw-appbar-title{font:500 clamp(2.2rem,6vw,2.8rem)/1 var(--f-display);letter-spacing:-.05em}
+html[data-v2] .bw-appbar-title{font-weight:600;letter-spacing:-.03em}
+html[data-v2] .bw-intro h2{font:500 1.9rem/1.05 var(--f-display);letter-spacing:-.045em}
+html[data-v2] .bw-h3{font-weight:600;letter-spacing:-.035em}
+html[data-v2] :is(.bw-svc-title,.bw-room-name,.bw-addon-title,.bw-rroom-name){font-weight:600;letter-spacing:-.025em}
+
+/* ---------------------------------------------------------------- tiles behind illustrations: porcelain */
+html[data-v2] .ci-tile,html[data-v2] .ci-tile[data-tone],html[data-v2] .ci-tile[data-tint]{
+  background:radial-gradient(120% 90% at 20% 0%,#fff,rgba(255,255,255,0) 60%),linear-gradient(160deg,#fbfaf7,#efede6);
+  box-shadow:inset 0 0 0 1px var(--line),inset 0 1px 0 #fff}
+html[data-v2] .ci-tile::after{background:radial-gradient(closest-side,color-mix(in srgb,var(--accent) 14%,transparent),transparent)}
+html[data-v2][data-theme="dark"] .ci-tile,html[data-v2][data-theme="dark"] .ci-tile[data-tone],html[data-v2][data-theme="dark"] .ci-tile[data-tint]{
+  background:radial-gradient(120% 90% at 20% 0%,rgba(255,255,255,.06),rgba(255,255,255,0) 60%),linear-gradient(160deg,#15191b,#0f1214);box-shadow:inset 0 0 0 1px var(--line)}
+@media (prefers-color-scheme:dark){html[data-v2]:not([data-theme="light"]) .ci-tile,html[data-v2]:not([data-theme="light"]) .ci-tile[data-tone],html[data-v2]:not([data-theme="light"]) .ci-tile[data-tint]{
+  background:radial-gradient(120% 90% at 20% 0%,rgba(255,255,255,.06),rgba(255,255,255,0) 60%),linear-gradient(160deg,#15191b,#0f1214);box-shadow:inset 0 0 0 1px var(--line)}}
+html[data-v2] .ic-tile{background:var(--fg);color:var(--bg);box-shadow:none}
+html[data-v2][data-theme="dark"] .ic-tile{background:var(--fg)}
+@media (prefers-color-scheme:dark){html[data-v2]:not([data-theme="light"]) .ic-tile{background:var(--fg)}}
+html[data-v2] .ic-soft,html[data-v2][data-theme="dark"] .ic-soft{background:var(--bg2);color:var(--muted)}
+@media (prefers-color-scheme:dark){html[data-v2]:not([data-theme="light"]) .ic-soft{background:var(--bg2);color:var(--muted)}}
+
+/* ---------------------------------------------------------------- booking wizard */
+html[data-v2] .bw-svc:hover .bw-svc-title{color:var(--fg)}
+html[data-v2] .bw-svc:hover .bw-svc-art,html[data-v2] .bw-svc:focus-visible .bw-svc-art{box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--accent) 45%,transparent),0 24px 44px -26px color-mix(in srgb,var(--accent-ink) 60%,transparent)}
+html[data-v2] :is(.bw-included-btn,.bw-rebook){border-radius:999px;color:var(--fg);box-shadow:none;font-weight:600}
+html[data-v2] .bw-progress{background:color-mix(in srgb,var(--bg) 86%,transparent);border-bottom-color:transparent;box-shadow:0 1px 0 var(--line)}
+html[data-v2] .bw-progress-title{font-weight:600;letter-spacing:-.03em}
+html[data-v2] .bw-progress-count{font:500 .76rem/1 var(--f-mono);letter-spacing:.04em}
+html[data-v2] .bw-dot{font:500 .8rem/1 var(--f-mono)}
+html[data-v2] .bw-dots li.is-current .bw-dot{box-shadow:0 0 0 4px color-mix(in srgb,var(--accent) 22%,transparent)}
+html[data-v2] .bw-dot-label{font:500 .66rem/1.2 var(--f-mono);letter-spacing:.02em}
+html[data-v2] :is(.bw-card,.bw-room,.bw-addon,.bw-optcard,.bw-summary,.bw-details){border-color:var(--line);box-shadow:0 1px 2px rgba(11,13,14,.03)}
+html[data-v2] .bw-room.has-count{border-color:var(--fg)}
+html[data-v2] .bw-chosen{border:1px solid var(--line);background:var(--card)}
+html[data-v2] .bw-input :is(input,select),html[data-v2] .bw-textarea{border-width:1px;background:var(--card)}
+html[data-v2] .bw-input :is(input,select):focus,html[data-v2] .bw-textarea:focus{border-color:var(--fg);box-shadow:0 0 0 4px color-mix(in srgb,var(--accent) 16%,transparent)}
+html[data-v2] .bw-btn-soft{border:1px dashed color-mix(in srgb,var(--fg) 30%,transparent);background:transparent;color:var(--fg);font-weight:600}
+html[data-v2] .bw-step-btn{transition:transform .16s var(--ease),background-color .2s,opacity .2s}
+html[data-v2] .bw-link{color:var(--fg);font-weight:600}
+html[data-v2] .bw-head-ico{background:var(--bg2);color:var(--fg)}
+html[data-v2] .bw-ba.is-on{border:1px solid var(--fg);background:var(--card)}
+html[data-v2] .bw-switch[aria-checked="true"]{background:var(--accent)}
+html[data-v2] .bw-addon.is-on{border-color:var(--fg);background:var(--card);box-shadow:inset 0 0 0 1px var(--fg)}
+html[data-v2] .bw-cam{background:radial-gradient(80% 80% at 50% 0%,#1d3a3d,#0b0d0e)}
+html[data-v2] :is(.bw-add-btn,.bw-btn-addcard){border-radius:999px}
+html[data-v2] .bw-done h2{font:500 2.2rem/1.02 var(--f-display);letter-spacing:-.05em}
+
+/* the checkout dock: always ink, in both themes */
+html[data-v2] .bw-bar-in{
+  --fg:#f2f1ec;--muted:rgba(242,241,236,.62);--bg2:rgba(255,255,255,.08);--line:rgba(255,255,255,.12);--card:#15191b;--deep:#f2f1ec;--deep2:#ffffff;--on-deep:#0b0d0e;--accent-ink:#7ce9e8;
+  border-color:rgba(255,255,255,.1);border-radius:28px;background:rgba(11,13,14,.94);color:var(--fg);box-shadow:0 30px 60px -24px rgba(11,13,14,.6)}
+html[data-v2] .bw-bar-price{font:400 1.9rem/1.1 var(--f-serif);letter-spacing:-.02em}
+html[data-v2] .bw-bar-label{font:500 .7rem/1.2 var(--f-mono);letter-spacing:.08em;text-transform:uppercase}
+html[data-v2] :is(.bw-btn-primary,.bw-btn-secondary){border-radius:999px;font:600 1rem/1 var(--f-body);transition:transform .16s var(--ease),opacity .2s,background-color .2s}
+html[data-v2] .bw-btn-primary{box-shadow:none}
+html[data-v2] .bw-btn-primary:active:not(:disabled),html[data-v2] .bw-btn-secondary:active{transform:scale(.97)}
+html[data-v2] .bw-btn-primary:disabled{background:rgba(255,255,255,.14);color:rgba(242,241,236,.45)}
+
+/* desktop: an editorial panel beside the booking column (added by platform.js on the booking page) */
+.v2-aside{display:none}
+@media (min-width:1100px){
+  html[data-v2] body.v2-book{--aside:min(40vw,600px);padding-left:var(--aside)}
+  html[data-v2] body.v2-book .bw-bar{left:var(--aside)}
+  .v2-aside{position:fixed;left:0;top:0;bottom:0;z-index:30;display:grid;align-content:end;width:var(--aside);padding:44px;overflow:hidden;background:#0b0d0e;color:#f2f1ec}
+  .v2-aside video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;opacity:.62}
+  .v2-aside::before{content:"";position:absolute;inset:0;z-index:1;background:linear-gradient(180deg,rgba(5,7,8,.55),rgba(5,7,8,0) 35%,rgba(5,7,8,.85))}
+  .v2-aside>*:not(video){position:relative;z-index:2}
+  .v2-aside-brand{position:absolute!important;left:44px;top:40px;display:inline-flex;align-items:center;gap:10px;color:#f2f1ec;text-decoration:none;font:600 1.05rem/1 var(--f-display);letter-spacing:-.035em}
+  .v2-aside-brand img{height:28px;width:auto;filter:brightness(0) invert(1)}
+  .v2-aside-brand em{font:400 1.08em/1 var(--f-serif);font-style:italic}
+  .v2-aside-rate{display:inline-flex;align-items:center;gap:10px;justify-self:start;margin-bottom:24px;padding:8px 14px;border:1px solid rgba(255,255,255,.18);border-radius:999px;background:rgba(255,255,255,.07);
+    -webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px);font:500 .8rem/1 var(--f-body);color:#f2f1ec;text-decoration:none}
+  .v2-aside-rate span{color:var(--sun);letter-spacing:2px}
+  .v2-aside h2{font:500 clamp(2.6rem,4vw,4.2rem)/.95 var(--f-display);letter-spacing:-.055em;max-width:12ch}
+  .v2-aside h2 em{display:block;font:400 1.04em/1 var(--f-serif);font-style:italic;letter-spacing:-.02em;color:#8ff0ef}
+  .v2-aside p{margin-top:18px;max-width:40ch;color:rgba(242,241,236,.78);font-size:1.02rem;line-height:1.55}
+  .v2-aside ul{display:grid;gap:10px;margin:28px 0 0;padding:22px 0 0;border-top:1px solid rgba(255,255,255,.14);list-style:none;font:500 .78rem/1.3 var(--f-mono);color:rgba(242,241,236,.78)}
+  .v2-aside li{display:flex;align-items:center;gap:10px}
+  .v2-aside li::before{content:"";width:6px;height:6px;border-radius:50%;background:#5fe0e0}
+  .v2-aside-call{margin-top:26px;justify-self:start;color:#f2f1ec;font:400 1.6rem/1 var(--f-serif);font-style:italic;text-decoration:none}
+}
+
+/* ---------------------------------------------------------------- live pages: my booking, cleaner, admin */
+html[data-v2] :is(.lv-card,.lv-job){border-color:var(--line);box-shadow:0 1px 2px rgba(11,13,14,.03),0 18px 40px -32px rgba(11,13,14,.3)}
+html[data-v2] .lv-btn{border-radius:999px;font-weight:600;transition:transform .16s var(--ease),background-color .2s,opacity .2s}
+html[data-v2] .lv-btn:active{transform:scale(.97)}
+html[data-v2] .lv-btn-primary{box-shadow:none}
+html[data-v2] .lv-btn-ghost{border-color:color-mix(in srgb,var(--fg) 20%,transparent)}
+html[data-v2] .lv-chip{font:500 .72rem/1 var(--f-mono);letter-spacing:.02em;padding:6px 10px}
+html[data-v2] .lv-seg{border-radius:999px;padding:4px}
+html[data-v2] .lv-seg>*{border-radius:999px;font-weight:600}
+html[data-v2] .lv-seg>[aria-selected="true"],html[data-v2] .lv-seg>[aria-checked="true"]{background:var(--fg);color:var(--bg);box-shadow:none}
+html[data-v2] .lv-seg>[aria-selected="true"] .lv-seg-n{background:color-mix(in srgb,var(--bg) 22%,transparent);color:var(--bg)}
+html[data-v2] .lv-modal{background:rgba(5,7,8,.62)}
+html[data-v2] .lv-modal-card{border-radius:26px;border:1px solid var(--line)}
+@media (max-width:640px){html[data-v2] .lv-modal-card{border-radius:0;border:0}}
+html[data-v2] :is(.lv-card,.lv-modal) :is(input,select,textarea){border-radius:14px}
+html[data-v2] :is(.lv-card,.lv-modal) :is(input,select,textarea):focus{outline:none;border-color:var(--fg);box-shadow:0 0 0 4px color-mix(in srgb,var(--accent) 16%,transparent)}
+
+/* ---------------------------------------------------------------- photo markup editor */
+html[data-v2] .pm-tool{border-width:1px;border-radius:999px;font-weight:600;transition:transform .16s var(--ease),background-color .2s,color .2s}
+html[data-v2] .pm-tool:active:not(:disabled){transform:scale(.96)}
+html[data-v2] .pm-sq{border-radius:50%}
+
+/* ---------------------------------------------------------------- privacy and terms */
+html[data-v2] body>main.wrap{width:min(100% - 32px,760px);padding:clamp(56px,10vw,120px) 0}
+html[data-v2] body>main.wrap>a:first-child{display:inline-flex;margin-bottom:48px;padding:10px 16px;border:1px solid var(--line);border-radius:999px;color:var(--fg);text-decoration:none;font:500 .8rem/1 var(--f-mono)}
+html[data-v2] body>main.wrap h1{font:500 clamp(2.6rem,7vw,4.6rem)/.98 var(--f-display);letter-spacing:-.05em;margin-bottom:28px}
+html[data-v2] body>main.wrap h2{margin-top:44px;font:500 1.5rem/1.2 var(--f-display);letter-spacing:-.035em}
+html[data-v2] body>main.wrap p{color:var(--muted);font-size:1.04rem;line-height:1.7}
+html[data-v2] body>main.wrap a{color:var(--accent-ink)}
+
+/* ---------------------------------------------------------------- reduced motion */
+@media (prefers-reduced-motion:reduce){html[data-v2] *{scroll-behavior:auto}}

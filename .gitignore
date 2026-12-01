@@ -1,0 +1,21 @@
+node_modules/
+.env
+data/.env
+!.env.example
+*.sqlite
+data/*.sqlite-shm
+data/*.sqlite-wal
+data/uploads/
+
+# kept on this PC only: customer data, backups, logs and the projects that are not the website
+data/
+backups/
+*.log
+Cleanse-Marketing-Video/
+enhanced/
+experimental/
+labs/
+Pictures/
+studio/
+v2/
+video demo app feature/

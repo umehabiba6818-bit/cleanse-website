@@ -1,0 +1,26 @@
+{
+  "name": "cleanse-cleaning",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Cleanse Cleaning website and booking request service",
+  "main": "src/server.js",
+  "scripts": {
+    "start": "node --env-file-if-exists=.env src/server.js",
+    "dev": "node --env-file-if-exists=.env --watch src/server.js",
+    "live": "node tools/live.mjs",
+    "build": "vite build --config web/vite.config.mjs && vite build --config web/showcase.vite.config.mjs"
+  },
+  "engines": {
+    "node": ">=22.13.0"
+  },
+  "dependencies": {
+    "framer-motion": "14.14.0",
+    "lenis": "1.3.27",
+    "react": "19.3.1",
+    "react-dom": "19.3.1"
+  },
+  "devDependencies": {
+    "@vitejs/plugin-react": "6.3.0",
+    "vite": "8.3.8"
+  }
+}

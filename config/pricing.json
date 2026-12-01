@@ -1,0 +1,1315 @@
+{
+  "_readme": "Business pricing rules for the online estimator. The browser and the server both read this file, so an edit here changes the live estimate and the saved booking estimate together. Restart the server after editing.",
+  "currency": "CAD",
+  "timezone": "America/Toronto",
+  "hourlyRatePerCleaner": 40,
+  "crew": {
+    "_note": "The estimator schedules this many cleaners for every hourly booking. Final crew size is confirmed by the team.",
+    "cleaners": 2
+  },
+  "duration": {
+    "_note": "Total cleaner-hours = service baseHours + bedrooms x perBedroom + bathrooms x perBathroom. On-site time = cleaner-hours / crew, rounded to roundTo and never below minimumOnSite.",
+    "perBedroomHours": 0.6,
+    "perBathroomHours": 0.5,
+    "roundToHours": 0.5,
+    "minimumOnSiteHours": 1.5
+  },
+  "rooms": {
+    "bedrooms": {
+      "min": 0,
+      "max": 6,
+      "default": 2
+    },
+    "bathrooms": {
+      "min": 1,
+      "max": 5,
+      "default": 1
+    }
+  },
+  "services": [
+    {
+      "id": "standard",
+      "label": "Regular clean",
+      "short": "Routine upkeep",
+      "description": "Kitchen, bathrooms, floors and dusting. Ideal for keeping a lived-in home fresh.",
+      "baseHours": 2,
+      "customQuote": false,
+      "recurring": true,
+      "primary": true
+    },
+    {
+      "id": "deep",
+      "label": "Deep clean",
+      "short": "Top-to-bottom detail",
+      "description": "Grout, baseboards, inside cabinets and the corners a regular visit never reaches.",
+      "baseHours": 3.5,
+      "customQuote": false,
+      "recurring": true,
+      "primary": true
+    },
+    {
+      "id": "move",
+      "label": "Move in / out",
+      "short": "Empty-home reset",
+      "description": "A thorough reset of an empty home, ready for handover or your first night.",
+      "baseHours": 4,
+      "customQuote": false,
+      "recurring": false,
+      "primary": true
+    },
+    {
+      "id": "rental",
+      "label": "Short-term rental",
+      "short": "Guest turnover",
+      "description": "A turnover clean between guests so your rental is ready for the next stay.",
+      "baseHours": 1.75,
+      "customQuote": false,
+      "recurring": true,
+      "primary": true
+    },
+    {
+      "id": "renovation",
+      "label": "Post-renovation",
+      "short": "After construction",
+      "description": "Lifts construction dust and debris after renovation work.",
+      "baseHours": 5,
+      "customQuote": false,
+      "recurring": false,
+      "primary": false
+    },
+    {
+      "id": "office",
+      "label": "Office clean",
+      "short": "Custom quote",
+      "description": "Offices, retail and other commercial spaces. Priced by our team for your space.",
+      "baseHours": 4,
+      "customQuote": true,
+      "recurring": true,
+      "primary": false
+    },
+    {
+      "id": "carpet",
+      "label": "Carpet clean",
+      "short": "Custom quote",
+      "description": "Professional carpet shampoo cleaning. Priced by our team for your rooms.",
+      "baseHours": 3,
+      "customQuote": true,
+      "recurring": false,
+      "primary": false
+    }
+  ],
+  "frequencies": [
+    {
+      "value": "1",
+      "label": "One time",
+      "detail": "A single visit"
+    },
+    {
+      "value": ".95",
+      "label": "Monthly",
+      "detail": "Every 4 weeks"
+    },
+    {
+      "value": ".9",
+      "label": "Every two weeks",
+      "detail": "Every other week"
+    },
+    {
+      "value": ".85",
+      "label": "Weekly",
+      "detail": "Always guest-ready"
+    }
+  ],
+  "recurringDiscounts": {
+    "_note": "The frequency values above double as price multipliers (.95 = 5% off). They are NOT applied to the online estimate today, matching the previous estimator. Set enabled to true to show and apply them automatically.",
+    "enabled": false
+  },
+  "addOns": [
+    {
+      "id": "Inside oven",
+      "label": "Inside oven",
+      "description": "Racks, walls and door glass degreased.",
+      "minutes": null
+    },
+    {
+      "id": "Inside fridge",
+      "label": "Inside fridge",
+      "description": "Shelves and drawers emptied, wiped and replaced.",
+      "minutes": null
+    },
+    {
+      "id": "Interior windows",
+      "label": "Interior windows",
+      "description": "Glass, sills and tracks on the inside.",
+      "minutes": null
+    },
+    {
+      "id": "Laundry fold",
+      "label": "Laundry fold",
+      "description": "A load folded and put away.",
+      "minutes": null
+    }
+  ],
+  "_addOnsNote": "minutes = extra cleaner-minutes for an add-on. Leave null to keep the current policy: add-on time and price are confirmed by the team after the request.",
+  "tax": {
+    "_note": "Ontario HST. Set rate to null to show 'plus tax' without calculating it.",
+    "rate": 0.13,
+    "label": "HST"
+  },
+  "arrivalWindows": [
+    {
+      "value": "morning",
+      "label": "Morning",
+      "detail": "8 am – 12 pm",
+      "startHour": 8,
+      "endHour": 12
+    },
+    {
+      "value": "afternoon",
+      "label": "Afternoon",
+      "detail": "12 pm – 4 pm",
+      "startHour": 12,
+      "endHour": 16
+    },
+    {
+      "value": "evening",
+      "label": "Evening",
+      "detail": "4 pm – 8 pm",
+      "startHour": 16,
+      "endHour": 20
+    },
+    {
+      "value": "flexible",
+      "label": "I'm flexible",
+      "detail": "Any time that works"
+    }
+  ],
+  "booking": {
+    "_note": "How far ahead the date picker reaches. This is not live availability; the team confirms every request.",
+    "maxDaysAhead": 90
+  },
+  "categories": [
+    {
+      "id": "home",
+      "label": "Home / Residential",
+      "short": "Houses, condos & apartments",
+      "description": "Regular upkeep, deep cleans, and move-in or move-out resets.",
+      "image": "/images/estimator/home.jpg",
+      "imageAlt": "A cleaner mopping a bright hardwood floor",
+      "sizeSet": "residential",
+      "cleaningTypes": [
+        {
+          "service": "standard"
+        },
+        {
+          "service": "deep"
+        },
+        {
+          "service": "move"
+        },
+        {
+          "service": "carpet"
+        }
+      ]
+    },
+    {
+      "id": "airbnb",
+      "label": "Airbnb / Short-term rental",
+      "short": "Guest turnovers & resets",
+      "description": "Fast, reliable turnovers between guests, or a full deep reset.",
+      "image": "/images/estimator/airbnb.jpg",
+      "imageAlt": "A neatly made bed with fresh linens",
+      "sizeSet": "residential",
+      "turnoverTimes": true,
+      "cleaningTypes": [
+        {
+          "service": "rental",
+          "label": "Turnover clean",
+          "short": "Between guests",
+          "description": "Bathrooms, kitchen, floors and surfaces reset so the next guest walks into a fresh space."
+        },
+        {
+          "service": "deep",
+          "label": "Deep reset",
+          "short": "Top-to-bottom detail",
+          "description": "A detailed clean for between seasons or after a heavy stay."
+        }
+      ]
+    },
+    {
+      "id": "office",
+      "label": "Office / Commercial",
+      "short": "Offices, studios & retail",
+      "description": "Recurring or one-time cleaning for workplaces. Priced by our team for your space.",
+      "image": "/images/estimator/office.jpg",
+      "imageAlt": "A gloved hand polishing a chrome faucet",
+      "sizeSet": "commercial",
+      "rooms": {
+        "bedrooms": {
+          "min": 1,
+          "max": 60,
+          "default": 4,
+          "label": "Rooms or offices",
+          "one": "room"
+        },
+        "bathrooms": {
+          "min": 0,
+          "max": 20,
+          "default": 1,
+          "label": "Washrooms",
+          "one": "washroom"
+        }
+      },
+      "cleaningTypes": [
+        {
+          "service": "office",
+          "plan": "recurring",
+          "label": "Recurring commercial cleaning",
+          "short": "Weekly, every two weeks or monthly",
+          "description": "A regular schedule that keeps your workplace consistently clean."
+        },
+        {
+          "service": "office",
+          "plan": "once",
+          "label": "One-time office clean",
+          "short": "A single visit",
+          "description": "A one-off clean, for example before an event or after a busy season."
+        }
+      ]
+    },
+    {
+      "id": "renovation",
+      "label": "Post-renovation / Construction",
+      "short": "Dust & debris after a build",
+      "description": "Specialized cleaning to lift construction dust from every surface.",
+      "image": "/images/estimator/renovation.jpg",
+      "imageAlt": "A Cleanse Cleaning supply kit",
+      "sizeSet": "project",
+      "askFloors": true,
+      "askPropertyKind": true,
+      "cleaningTypes": [
+        {
+          "service": "renovation"
+        }
+      ]
+    }
+  ],
+  "_categoriesNote": "Each category is its own booking journey. cleaningTypes map to the services above, so pricing rules are unchanged. image paths can be replaced with your own photos (about 880x660).",
+  "propertySizes": {
+    "_note": "Size is collected for the team. extraCleanerHours adds time to hourly estimates; it is 0 for every size so the estimate matches the existing pricing. maxSqft is used to pick a size when the customer types square footage.",
+    "residential": [
+      {
+        "id": "small",
+        "label": "Small",
+        "detail": "Under 1,000 sq ft",
+        "maxSqft": 999,
+        "extraCleanerHours": 0
+      },
+      {
+        "id": "medium",
+        "label": "Medium",
+        "detail": "1,000 – 2,000 sq ft",
+        "maxSqft": 2000,
+        "extraCleanerHours": 0
+      },
+      {
+        "id": "large",
+        "label": "Large",
+        "detail": "Over 2,000 sq ft",
+        "maxSqft": null,
+        "extraCleanerHours": 0
+      },
+      {
+        "id": "unsure",
+        "label": "Not sure",
+        "detail": "We can work it out together",
+        "extraCleanerHours": 0
+      }
+    ],
+    "commercial": [
+      {
+        "id": "small",
+        "label": "Small",
+        "detail": "Under 2,000 sq ft",
+        "maxSqft": 1999,
+        "extraCleanerHours": 0
+      },
+      {
+        "id": "medium",
+        "label": "Medium",
+        "detail": "2,000 – 5,000 sq ft",
+        "maxSqft": 5000,
+        "extraCleanerHours": 0
+      },
+      {
+        "id": "large",
+        "label": "Large",
+        "detail": "Over 5,000 sq ft",
+        "maxSqft": null,
+        "extraCleanerHours": 0
+      },
+      {
+        "id": "unsure",
+        "label": "Not sure",
+        "detail": "We can work it out together",
+        "extraCleanerHours": 0
+      }
+    ],
+    "project": [
+      {
+        "id": "small",
+        "label": "Small project",
+        "detail": "One room or area",
+        "maxSqft": 499,
+        "extraCleanerHours": 0
+      },
+      {
+        "id": "medium",
+        "label": "Medium project",
+        "detail": "Several rooms or one floor",
+        "maxSqft": 1500,
+        "extraCleanerHours": 0
+      },
+      {
+        "id": "large",
+        "label": "Large project",
+        "detail": "A whole home or several floors",
+        "maxSqft": null,
+        "extraCleanerHours": 0
+      },
+      {
+        "id": "unsure",
+        "label": "Not sure",
+        "detail": "Photos help us judge it",
+        "extraCleanerHours": 0
+      }
+    ]
+  },
+  "focusAreas": [
+    {
+      "id": "kitchen",
+      "label": "Kitchen & appliances",
+      "officeLabel": "Kitchen & break room"
+    },
+    {
+      "id": "bathrooms",
+      "label": "Bathrooms & showers",
+      "officeLabel": "Washrooms"
+    },
+    {
+      "id": "floors",
+      "label": "Floors & carpets"
+    },
+    {
+      "id": "dusting",
+      "label": "Dusting & surfaces",
+      "officeLabel": "Desks & surfaces"
+    },
+    {
+      "id": "windows",
+      "label": "Windows & glass",
+      "addOn": "Interior windows"
+    },
+    {
+      "id": "baseboards",
+      "label": "Baseboards & corners"
+    },
+    {
+      "id": "living",
+      "label": "Bedrooms & living areas",
+      "categories": [
+        "home",
+        "airbnb",
+        "renovation"
+      ]
+    },
+    {
+      "id": "fridge",
+      "label": "Inside fridge",
+      "addOn": "Inside fridge"
+    },
+    {
+      "id": "oven",
+      "label": "Inside oven",
+      "addOn": "Inside oven",
+      "categories": [
+        "home",
+        "airbnb",
+        "renovation"
+      ]
+    },
+    {
+      "id": "laundry",
+      "label": "Laundry folding",
+      "addOn": "Laundry fold",
+      "categories": [
+        "home",
+        "airbnb"
+      ]
+    },
+    {
+      "id": "other",
+      "label": "Other / special requests"
+    }
+  ],
+  "_focusNote": "Focus areas tell the crew what to prioritize and do not change the price. Items with addOn are the existing add-on services and follow the addOns pricing above.",
+  "photos": {
+    "maxCount": 8,
+    "maxBytes": 10485760,
+    "_note": "Photos are optional. Customers are encouraged to add them for post-renovation, deep and move cleans, and large properties."
+  },
+  "floors": {
+    "min": 1,
+    "max": 10,
+    "default": 1
+  },
+  "wizard": {
+    "_note": "Settings for the 4-step booking wizard (Services, Property, Personalize, Schedule, Review). Edit titles, descriptions, order and what is included here; no code changes needed. \"engine\" links a card to a priced service in \"services\" above; null means the team quotes it.",
+    "rooms": [
+      {
+        "id": "bedrooms",
+        "label": "Bedrooms",
+        "sub": "Sleeping areas",
+        "icon": "bed",
+        "min": 0,
+        "max": 6,
+        "default": 1
+      },
+      {
+        "id": "bathrooms",
+        "label": "Bathrooms",
+        "sub": "Full bathrooms",
+        "icon": "bath",
+        "min": 1,
+        "max": 5,
+        "default": 1
+      },
+      {
+        "id": "halfBaths",
+        "label": "Half baths",
+        "sub": "Powder rooms",
+        "icon": "halfbath",
+        "min": 0,
+        "max": 5,
+        "default": 0
+      },
+      {
+        "id": "kitchens",
+        "label": "Kitchens",
+        "sub": "Kitchen areas",
+        "icon": "kitchen",
+        "min": 0,
+        "max": 3,
+        "default": 1
+      },
+      {
+        "id": "livingRooms",
+        "label": "Living rooms",
+        "sub": "Common living areas",
+        "icon": "sofa",
+        "min": 0,
+        "max": 4,
+        "default": 1
+      },
+      {
+        "id": "otherRooms",
+        "label": "Other Rooms/Areas",
+        "sub": "Up to 10 additional spaces",
+        "icon": "extra",
+        "min": 0,
+        "max": 10,
+        "default": 0
+      }
+    ],
+    "_roomsNote": "Every room counts toward time: hours per room are in wizard.formula.roomHours.",
+    "packages": [
+      {
+        "id": "regular",
+        "title": "Regular Clean",
+        "engine": "standard",
+        "icon": "regular",
+        "tint": null,
+        "description": "Maintenance cleaning for accessible surfaces, appliance exteriors, floors, bathrooms, bedrooms, and routine trash.",
+        "included": [
+          "Accessible surfaces",
+          "Appliance exteriors",
+          "Floors",
+          "Bathrooms",
+          "Bedrooms",
+          "Routine trash"
+        ]
+      },
+      {
+        "id": "deep",
+        "title": "Deep Clean",
+        "engine": "deep",
+        "icon": "deep",
+        "tint": null,
+        "description": "Everything in Regular, plus detailed buildup, edges, fixtures, blinds, baseboards, and corners. Appliance and cabinet interiors remain add-ons.",
+        "included": [
+          "Everything in Regular Clean",
+          "Detailed buildup",
+          "Edges and corners",
+          "Fixtures",
+          "Blinds",
+          "Baseboards"
+        ]
+      },
+      {
+        "id": "move",
+        "title": "Move-In / Move-Out",
+        "engine": "move",
+        "icon": "move",
+        "tint": null,
+        "description": "Regular and Deep coverage plus standard interior cabinets, drawers, appliances, closets, windows, and empty-property floors.",
+        "included": [
+          "Regular and Deep coverage",
+          "Interior cabinets and drawers",
+          "Appliances",
+          "Closets",
+          "Windows",
+          "Empty-property floors"
+        ]
+      },
+      {
+        "id": "construction",
+        "title": "Post-Construction",
+        "engine": "renovation",
+        "icon": "construction",
+        "tint": null,
+        "description": "Removal of construction dust, debris, and residue from all surfaces; detailed wipe-down of windows, sills, and frames; cleaning of vents and fixtures.",
+        "included": [
+          "Construction dust, debris and residue on all surfaces",
+          "Windows, sills and frames",
+          "Vents",
+          "Fixtures"
+        ]
+      },
+      {
+        "id": "airbnb",
+        "title": "Airbnb Cleaning",
+        "engine": "rental",
+        "icon": "airbnb",
+        "tint": null,
+        "description": "Turnover-ready cleaning for Airbnb hosts, short-term rentals, and vacation properties between guests.",
+        "included": [
+          "Turnover-ready clean between guests",
+          "Short-term rentals and vacation properties"
+        ]
+      },
+      {
+        "id": "commercial",
+        "title": "Commercial Cleaning",
+        "engine": "office",
+        "icon": "commercial",
+        "tint": null,
+        "description": "Reliable cleaning for small offices, salons, shops, studios, and other modest business spaces.",
+        "included": [
+          "Small offices",
+          "Salons",
+          "Shops",
+          "Studios",
+          "Other modest business spaces"
+        ]
+      },
+      {
+        "id": "carpet",
+        "title": "Shampoo Carpet Cleaning",
+        "engine": "carpet",
+        "icon": "carpet",
+        "tint": null,
+        "description": "Professional carpet shampooing and deep cleaning for rooms, hallways, stairs, basements, and area rugs.",
+        "included": [
+          "Rooms",
+          "Hallways",
+          "Stairs",
+          "Basements",
+          "Area rugs"
+        ],
+        "addable": true
+      }
+    ],
+    "specialty": [
+      {
+        "id": "grout",
+        "title": "Grout Cleaning",
+        "engine": null,
+        "icon": "grout",
+        "tint": null,
+        "description": "Targeted grout scrubbing and restoration for tile surfaces in bathrooms and kitchens."
+      },
+      {
+        "id": "windows",
+        "title": "Exterior Windows",
+        "engine": null,
+        "icon": "windows",
+        "tint": null,
+        "description": "Full exterior window cleaning by the pane, including frames and sills."
+      },
+      {
+        "id": "gutters",
+        "title": "Gutters",
+        "engine": null,
+        "icon": "gutters",
+        "tint": null,
+        "description": "Gutter cleaning and clearing by property size."
+      },
+      {
+        "id": "upholstery",
+        "title": "Upholstery",
+        "engine": null,
+        "icon": "upholstery",
+        "tint": null,
+        "description": "Deep cleaning for sofas, chairs, sectionals, and other upholstered furniture."
+      },
+      {
+        "id": "mattress",
+        "title": "Mattress Cleaning",
+        "engine": null,
+        "icon": "mattress",
+        "tint": null,
+        "description": "Sanitizing and deodorizing mattresses by size — add as many as you need."
+      },
+      {
+        "id": "bins",
+        "title": "Garbage Bins",
+        "engine": null,
+        "icon": "bins",
+        "tint": null,
+        "description": "Thorough bin sanitization inside and out, priced per bin."
+      },
+      {
+        "id": "pressure",
+        "title": "Pressure Washing",
+        "engine": null,
+        "icon": "pressure",
+        "tint": null,
+        "description": "Pressure washing for driveways, patios and walkways."
+      },
+      {
+        "id": "bbq",
+        "title": "BBQ / Grill Cleaning",
+        "engine": null,
+        "icon": "bbq",
+        "tint": null,
+        "description": "Deep cleaning for barbecue grills."
+      }
+    ],
+    "_specialtyNote": "Specialty services have no online price yet (engine: null), so they are sent as quote requests. Prices per pane, bin, size, etc. can be added once confirmed.",
+    "serviceArea": {
+      "_note": "Province choices for the address form, plus the service areas used for address suggestions and the in/out-of-area check. areas = the 22 communities on the home page GTA map. neighbourhoods map a neighbourhood to the area it belongs to. fsa = the first 3 characters of postal codes known to fall in each area (M = all of Toronto). A postal code outside Ontario M/L, or a province other than ON, is outside the service area.",
+      "defaultCity": "Toronto",
+      "defaultProvince": "ON",
+      "provinces": [
+        "AB",
+        "BC",
+        "MB",
+        "NB",
+        "NL",
+        "NS",
+        "NT",
+        "NU",
+        "ON",
+        "PE",
+        "QC",
+        "SK",
+        "YT"
+      ],
+      "areas": [
+        "Toronto",
+        "Vaughan",
+        "Oakville",
+        "Burlington",
+        "Hamilton",
+        "Milton",
+        "Mississauga",
+        "Brampton",
+        "Etobicoke",
+        "York",
+        "East York",
+        "North York",
+        "Richmond Hill",
+        "Newmarket",
+        "Innisfil",
+        "Barrie",
+        "Markham",
+        "Scarborough",
+        "Pickering",
+        "Ajax",
+        "Whitby",
+        "Oshawa"
+      ],
+      "neighbourhoods": {
+        "Toronto": [
+          "Downtown Toronto",
+          "Yorkville",
+          "The Annex",
+          "Liberty Village",
+          "Leslieville",
+          "The Beaches",
+          "Riverdale",
+          "Cabbagetown",
+          "Distillery District",
+          "Harbourfront",
+          "King West",
+          "Queen West",
+          "Little Italy",
+          "Roncesvalles",
+          "High Park",
+          "Parkdale",
+          "Forest Hill",
+          "Rosedale",
+          "Davisville",
+          "Midtown Toronto",
+          "The Danforth",
+          "The Junction",
+          "Lawrence Park"
+        ],
+        "North York": [
+          "Willowdale",
+          "Don Mills",
+          "Bayview Village",
+          "York Mills",
+          "Downsview",
+          "Bathurst Manor",
+          "Yorkdale",
+          "Newtonbrook",
+          "Bayview Woods"
+        ],
+        "Etobicoke": [
+          "Mimico",
+          "Islington",
+          "Long Branch",
+          "New Toronto",
+          "Humber Bay",
+          "Rexdale",
+          "The Kingsway",
+          "Alderwood"
+        ],
+        "Scarborough": [
+          "Agincourt",
+          "Malvern",
+          "Scarborough Village",
+          "Guildwood",
+          "Highland Creek",
+          "Rouge",
+          "Cliffside",
+          "Birch Cliff",
+          "Wexford"
+        ],
+        "East York": [
+          "Leaside",
+          "Thorncliffe Park",
+          "Flemingdon Park"
+        ],
+        "York": [
+          "Weston",
+          "Mount Dennis",
+          "Oakwood Village"
+        ],
+        "Mississauga": [
+          "Port Credit",
+          "Streetsville",
+          "Meadowvale",
+          "Erin Mills",
+          "City Centre",
+          "Square One",
+          "Malton",
+          "Cooksville",
+          "Clarkson",
+          "Lorne Park",
+          "Churchill Meadows",
+          "Heartland",
+          "Lisgar",
+          "Applewood"
+        ],
+        "Brampton": [
+          "Bramalea",
+          "Springdale",
+          "Heart Lake",
+          "Mount Pleasant",
+          "Castlemore"
+        ],
+        "Vaughan": [
+          "Woodbridge",
+          "Maple",
+          "Concord",
+          "Kleinburg",
+          "Thornhill"
+        ],
+        "Markham": [
+          "Unionville",
+          "Cornell",
+          "Markham Village",
+          "Milliken",
+          "Cathedraltown",
+          "Berczy Village"
+        ],
+        "Richmond Hill": [
+          "Oak Ridges",
+          "Mill Pond",
+          "Bayview Hill",
+          "Langstaff"
+        ],
+        "Oakville": [
+          "Bronte",
+          "Glen Abbey",
+          "Kerr Village",
+          "Joshua Creek",
+          "River Oaks"
+        ],
+        "Burlington": [
+          "Aldershot",
+          "Alton Village",
+          "Tyandaga",
+          "Millcroft"
+        ],
+        "Hamilton": [
+          "Stoney Creek",
+          "Ancaster",
+          "Dundas",
+          "Waterdown",
+          "Westdale",
+          "Binbrook"
+        ],
+        "Innisfil": [
+          "Alcona",
+          "Lefroy",
+          "Cookstown"
+        ],
+        "Whitby": [
+          "Brooklin"
+        ]
+      },
+      "fsa": {
+        "Mississauga": [
+          "L4T",
+          "L4V",
+          "L4W",
+          "L4X",
+          "L4Y",
+          "L4Z",
+          "L5A",
+          "L5B",
+          "L5C",
+          "L5E",
+          "L5G",
+          "L5H",
+          "L5J",
+          "L5K",
+          "L5L",
+          "L5M",
+          "L5N",
+          "L5R",
+          "L5S",
+          "L5T",
+          "L5V",
+          "L5W"
+        ],
+        "Brampton": [
+          "L6P",
+          "L6R",
+          "L6S",
+          "L6T",
+          "L6V",
+          "L6W",
+          "L6X",
+          "L6Y",
+          "L6Z",
+          "L7A"
+        ],
+        "Oakville": [
+          "L6H",
+          "L6J",
+          "L6K",
+          "L6L",
+          "L6M"
+        ],
+        "Burlington": [
+          "L7L",
+          "L7M",
+          "L7N",
+          "L7P",
+          "L7R",
+          "L7S",
+          "L7T"
+        ],
+        "Hamilton": [
+          "L8E",
+          "L8G",
+          "L8H",
+          "L8J",
+          "L8K",
+          "L8L",
+          "L8M",
+          "L8N",
+          "L8P",
+          "L8R",
+          "L8S",
+          "L8T",
+          "L8V",
+          "L8W",
+          "L9A",
+          "L9B",
+          "L9C",
+          "L9G",
+          "L9H",
+          "L9K"
+        ],
+        "Milton": [
+          "L9T",
+          "L9E"
+        ],
+        "Vaughan": [
+          "L4H",
+          "L4J",
+          "L4K",
+          "L4L",
+          "L6A"
+        ],
+        "Richmond Hill": [
+          "L4B",
+          "L4C",
+          "L4E",
+          "L4S"
+        ],
+        "Markham": [
+          "L3P",
+          "L3R",
+          "L3S",
+          "L3T",
+          "L6B",
+          "L6C",
+          "L6E",
+          "L6G"
+        ],
+        "Newmarket": [
+          "L3X",
+          "L3Y"
+        ],
+        "Innisfil": [
+          "L9S"
+        ],
+        "Barrie": [
+          "L4M",
+          "L4N",
+          "L9J"
+        ],
+        "Pickering": [
+          "L1V",
+          "L1W",
+          "L1X",
+          "L1Y"
+        ],
+        "Ajax": [
+          "L1S",
+          "L1T",
+          "L1Z"
+        ],
+        "Whitby": [
+          "L1M",
+          "L1N",
+          "L1P",
+          "L1R"
+        ],
+        "Oshawa": [
+          "L1G",
+          "L1H",
+          "L1J",
+          "L1K",
+          "L1L"
+        ],
+        "Scarborough": [
+          "M1"
+        ],
+        "North York": [
+          "M2",
+          "M3"
+        ],
+        "Etobicoke": [
+          "M8",
+          "M9"
+        ],
+        "Toronto": [
+          "M4",
+          "M5",
+          "M6",
+          "M7"
+        ]
+      },
+      "phone": "(416) 736-9716"
+    },
+    "addOns": [
+      {
+        "id": "microwave",
+        "title": "Inside Microwave",
+        "description": "Interior deep clean of microwave including turntable and walls",
+        "icon": "microwave",
+        "unit": null,
+        "maxQty": 1,
+        "hoursEach": 0.5
+      },
+      {
+        "id": "fridge",
+        "title": "Inside Fridge",
+        "description": "Complete interior deep clean of refrigerator, shelves, and drawers",
+        "icon": "fridge",
+        "unit": null,
+        "maxQty": 1,
+        "hoursEach": 0.75
+      },
+      {
+        "id": "oven",
+        "title": "Inside Oven",
+        "description": "Interior deep clean of oven including racks and door",
+        "icon": "oven",
+        "unit": null,
+        "maxQty": 1,
+        "hoursEach": 1
+      },
+      {
+        "id": "cabinets",
+        "title": "Inside Cabinets",
+        "description": "Cleaning of cabinet interiors ($20.50 per cabinet)",
+        "icon": "cabinets",
+        "unit": "cabinet",
+        "maxQty": 50,
+        "hoursEach": 0.5
+      },
+      {
+        "id": "balcony",
+        "title": "Regular Balcony Cleaning",
+        "description": "Complete balcony cleaning including floor and railings",
+        "icon": "balcony",
+        "unit": null,
+        "maxQty": 1,
+        "hoursEach": 0.5
+      },
+      {
+        "id": "laundry",
+        "title": "Laundry",
+        "description": "Wash, dry, and fold service",
+        "icon": "laundry",
+        "unit": null,
+        "maxQty": 1,
+        "hoursEach": 0.5
+      },
+      {
+        "id": "pethair",
+        "title": "Heavy Pet Hair",
+        "description": "Extra attention to pet hair removal throughout",
+        "icon": "pet",
+        "unit": null,
+        "maxQty": 1,
+        "hoursEach": 0.5
+      },
+      {
+        "id": "smoke",
+        "title": "Nicotine/Smoke Residue",
+        "description": "Specialized cleaning for smoke-affected surfaces ($51.25 per room)",
+        "icon": "smoke",
+        "unit": "room",
+        "maxQty": 50,
+        "hoursEach": 1.25
+      }
+    ],
+    "_addOnsNote": "Add-on prices are planned hours (wizard.formula.addOnHours) x the hourly rate (wizard.formula.hourlyRate). Cabinets and smoke residue are priced per unit (1-50); every other add-on is quantity 1.",
+    "photos": {
+      "_note": "Reference photos on the Personalize step, filed room by room (Kitchen, Bedroom 1, Bedroom 2...). maxCount is a safety ceiling per booking, not a design limit; each photo is resized on the device and must be under photos.maxBytes.",
+      "maxCount": 200,
+      "beforeAfterDefault": true
+    },
+    "instructions": {
+      "maxCount": 10,
+      "maxLength": 200,
+      "notesMaxLength": 2000
+    },
+    "schedule": {
+      "_note": "Step 3. Customers pick 1 to maxDates dates (up to booking.maxDaysAhead days ahead, in Toronto time), one arrival window and a repeat preference.",
+      "maxDates": 7,
+      "timeSlots": [
+        {
+          "id": "flexible",
+          "label": "Flexible (9am–6pm)"
+        },
+        {
+          "id": "8-10",
+          "label": "8–10 AM"
+        },
+        {
+          "id": "10-12",
+          "label": "10 AM–12 PM"
+        },
+        {
+          "id": "12-2",
+          "label": "12–2 PM"
+        },
+        {
+          "id": "2-4",
+          "label": "2–4 PM"
+        },
+        {
+          "id": "4-6",
+          "label": "4–6 PM"
+        }
+      ],
+      "routines": [
+        {
+          "id": "once",
+          "label": "One Time",
+          "detail": "Single cleaning"
+        },
+        {
+          "id": "weekly",
+          "label": "Weekly",
+          "detail": "15% off (within 7 days)"
+        },
+        {
+          "id": "biweekly",
+          "label": "Bi-weekly",
+          "detail": "10% off (within 14 days)"
+        },
+        {
+          "id": "monthly",
+          "label": "Monthly",
+          "detail": "5% off (within 30 days)"
+        }
+      ],
+      "returning": {
+        "_note": "Returning-customer cadence discount, shown on the Schedule step. The server checks it against the customer's most recent COMPLETED clean (same email or phone). It applies to the base price only and stays pending until an admin approves it.",
+        "appliesTo": "labor",
+        "tiers": [
+          {
+            "id": "weekly",
+            "label": "Weekly",
+            "percent": 15,
+            "minDays": 0,
+            "maxDays": 7,
+            "window": "Within 0-7 days"
+          },
+          {
+            "id": "biweekly",
+            "label": "Bi-Weekly",
+            "percent": 10,
+            "minDays": 8,
+            "maxDays": 14,
+            "window": "Within 8-14 days"
+          },
+          {
+            "id": "monthly",
+            "label": "Monthly",
+            "percent": 5,
+            "minDays": 15,
+            "maxDays": 30,
+            "window": "Within 15-30 days"
+          }
+        ]
+      }
+    },
+    "payments": {
+      "_note": "Step 4. With STRIPE_SECRET_KEY and STRIPE_PUBLISHABLE_KEY set on the server, a card is required and the deposit is charged when the booking is submitted; the card is saved to charge the remaining balance after service. Without the keys, bookings are sent as requests and the team collects the deposit.",
+      "depositCents": 3000,
+      "currency": "cad",
+      "cancellationHours": 24
+    },
+    "_extrasNote": "Combining services: every specialty service, plus any package marked \"addable\": true, can be added to a booking as an extra service. Extras without an online price are shown as \"Quote on request\" and priced by the team; everything is saved in one booking.",
+    "extras": {
+      "maxCount": 8
+    },
+    "formula": {
+      "_note": "THE pricing formula for the booking page, the server and the chat assistant (pricing-engine.js -> quoteWizard). Residential services only (Regular, Deep, Move-In/Out, Post-Renovation, Airbnb); Commercial, Carpet and specialty services are quoted by the team. Base price = room hours x service multiplier x hourly rate (not multiplied by the number of cleaners). Add-on price = planned hours x hourly rate x quantity (quantity only for cabinets and smoke residue, 1-50); multipliers never apply to add-ons. Discounts (cadence, seasonal, loyalty, coupons) are shown as an estimate but stay pending on the saved bill until an admin approves them. Platinum free add-on is excluded from the subtotal directly. Deposit = min(depositCents, total).",
+      "hourlyRate": 41,
+      "roomHours": {
+        "bedrooms": 0.75,
+        "bathrooms": 0.75,
+        "halfBaths": 0.4,
+        "kitchens": 1,
+        "livingRooms": 0.75,
+        "otherRooms": 0.75
+      },
+      "serviceMultipliers": {
+        "standard": 1,
+        "rental": 1,
+        "deep": 1.1,
+        "move": 1.25,
+        "renovation": 1.35
+      },
+      "addOnHours": {
+        "microwave": 0.5,
+        "fridge": 0.75,
+        "oven": 1,
+        "cabinets": 0.5,
+        "balcony": 0.5,
+        "laundry": 0.5,
+        "pethair": 0.5,
+        "smoke": 1.25
+      },
+      "quantityAddOns": [
+        "cabinets",
+        "smoke"
+      ],
+      "maxQuantity": 50,
+      "cadence": {
+        "_note": "Days between the new booking date and the customer's most recent COMPLETED clean. Applies to the base price only, never add-ons. Guests / no completed clean: 0%.",
+        "tiers": [
+          {
+            "minDays": 0,
+            "maxDays": 7,
+            "percent": 15
+          },
+          {
+            "minDays": 8,
+            "maxDays": 14,
+            "percent": 10
+          },
+          {
+            "minDays": 15,
+            "maxDays": 30,
+            "percent": 5
+          }
+        ]
+      },
+      "loyalty": {
+        "_note": "Highest tier meeting BOTH requirements. Referrals are not tracked on the website yet, so they count as 0 until they are.",
+        "tiers": [
+          {
+            "id": "bronze",
+            "label": "Bronze",
+            "completed": 0,
+            "referrals": 0,
+            "cents": 0
+          },
+          {
+            "id": "silver",
+            "label": "Silver",
+            "completed": 5,
+            "referrals": 0,
+            "cents": 1000
+          },
+          {
+            "id": "gold",
+            "label": "Gold",
+            "completed": 15,
+            "referrals": 1,
+            "cents": 1500
+          },
+          {
+            "id": "platinum",
+            "label": "Platinum",
+            "completed": 30,
+            "referrals": 2,
+            "cents": 2000,
+            "freeCheapestAddOn": true
+          }
+        ]
+      },
+      "seasonal": {
+        "_note": "Applied after the cadence discount. Off by default.",
+        "enabled": false,
+        "percent": 10
+      },
+      "referralCodeCents": 2000,
+      "depositCents": 3000
+    }
+  }
+}

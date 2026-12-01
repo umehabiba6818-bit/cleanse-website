@@ -1,0 +1,63 @@
+/* "Download the Cleanse App" banner directly under the home page hero video.
+   Dark bar in the site's deep-teal colours, aqua icon tile, App Store and Google Play buttons. */
+.appbar{position:relative;z-index:2;margin:0;color:#fff;
+  background:linear-gradient(100deg,#04202a 0%,var(--deep) 55%,color-mix(in srgb,var(--deep2) 85%,var(--accent)) 100%);
+  border-block:1px solid rgba(255,255,255,.06);box-shadow:0 14px 30px -24px rgba(0,30,40,.9)}
+.appbar::before{content:"";position:absolute;inset:0 0 auto;height:2px;background:linear-gradient(90deg,transparent,color-mix(in srgb,var(--accent) 70%,transparent),transparent);opacity:.7}
+.appbar-in{display:flex;align-items:center;justify-content:space-between;gap:18px 28px;padding-block:14px}
+.appbar-text{display:flex;align-items:center;gap:16px;min-width:0}
+.appbar-ico{display:grid;place-items:center;flex:none;width:48px;height:48px;border-radius:14px;color:#fff;
+  background:linear-gradient(145deg,var(--accent),var(--accent-ink));box-shadow:0 8px 20px -10px color-mix(in srgb,var(--accent) 80%,transparent),inset 0 1px 0 rgba(255,255,255,.35)}
+.appbar-ico svg{width:24px;height:24px}
+.appbar-title{margin:0;font:700 1.18rem/1.2 var(--f-display);letter-spacing:-.01em;color:#fff}
+.appbar-sub{margin:2px 0 0;font-size:.92rem;color:rgba(233,252,251,.72)}
+.appbar-btns{display:flex;gap:12px;flex:none}
+.appbar-btn{display:inline-flex;align-items:center;justify-content:center;gap:10px;min-height:52px;padding:0 22px;border-radius:14px;
+  background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.12);color:#fff;text-decoration:none;font:700 1.08rem var(--f-body);
+  transition:background .2s,border-color .2s,transform .2s,box-shadow .2s}
+.appbar-btn svg{width:22px;height:22px;flex:none}
+.appbar-btn:hover{background:rgba(255,255,255,.14);border-color:color-mix(in srgb,var(--accent) 55%,transparent);transform:translateY(-1px);box-shadow:0 10px 22px -14px color-mix(in srgb,var(--accent) 90%,transparent)}
+.appbar-btn:active{transform:translateY(0) scale(.98)}
+.appbar-btn:focus-visible{outline:3px solid var(--accent);outline-offset:3px}
+.appbar-ico{animation:appbar-nudge 4.5s ease-in-out infinite}
+@keyframes appbar-nudge{0%,82%,100%{transform:none}87%{transform:rotate(-8deg)}92%{transform:rotate(6deg)}96%{transform:rotate(-2deg)}}
+
+/* phones: text on top, the two store buttons side by side underneath */
+@media (max-width:680px){
+  .appbar-in{flex-direction:column;align-items:stretch;padding-block:16px}
+  .appbar-btns{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+  .appbar-btn{min-height:48px;padding:0 12px;font-size:1rem}
+  .appbar-title{font-size:1.08rem}
+  .appbar-sub{font-size:.86rem}
+}
+@media (prefers-reduced-motion:reduce){.appbar-ico{animation:none}}
+
+/* ---------- text animations ---------- */
+/* title words rise in one after another, then "Cleanse App" keeps a soft light sweeping across it */
+.ab-word{display:inline-block;animation:ab-rise .75s cubic-bezier(.2,.85,.25,1.1) calc(.15s + var(--i) * 110ms) both}
+.ab-shine{color:#fff;background:linear-gradient(100deg,#fff 0%,#fff 38%,color-mix(in srgb,var(--accent) 75%,#fff) 50%,#fff 62%,#fff 100%);background-size:250% 100%;-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent;
+  animation:ab-rise .75s cubic-bezier(.2,.85,.25,1.1) calc(.15s + var(--i) * 110ms) both,ab-shine 4.5s ease-in-out 1.4s infinite}
+@keyframes ab-rise{from{opacity:0;transform:translateY(12px);filter:blur(4px)}to{opacity:1;transform:none;filter:none}}
+@keyframes ab-shine{0%,30%{background-position:100% 0}70%,100%{background-position:0 0}}
+
+/* subtitle: fades in, then Book / track / earn rewards light up in turn */
+.appbar-sub{animation:ab-fade .7s ease .55s both}
+@keyframes ab-fade{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+.ab-feat{position:relative;display:inline-block;transition:color .3s;animation:ab-feat 4.8s ease-in-out calc(1.3s + var(--i) * 1.6s) infinite}
+.ab-feat::after{content:"";position:absolute;left:0;right:0;bottom:-2px;height:2px;border-radius:2px;background:var(--accent);transform:scaleX(0);transform-origin:left;animation:ab-line 4.8s ease-in-out calc(1.3s + var(--i) * 1.6s) infinite}
+@keyframes ab-feat{0%,100%{color:inherit;transform:none}6%,26%{color:#fff;transform:translateY(-1px)}34%{color:inherit;transform:none}}
+@keyframes ab-line{0%,100%{transform:scaleX(0);transform-origin:left}8%,26%{transform:scaleX(1);transform-origin:left}27%{transform-origin:right}34%{transform:scaleX(0);transform-origin:right}}
+/* "iOS & Android" as a small pill with a slow glow */
+.ab-os{display:inline-block;margin-left:2px;padding:1px 9px;border-radius:999px;border:1px solid color-mix(in srgb,var(--accent) 45%,transparent);background:color-mix(in srgb,var(--accent) 12%,transparent);color:#e9fcfb;animation:ab-glow 3.2s ease-in-out 1s infinite}
+@keyframes ab-glow{0%,100%{box-shadow:0 0 0 0 color-mix(in srgb,var(--accent) 0%,transparent)}50%{box-shadow:0 0 14px 1px color-mix(in srgb,var(--accent) 45%,transparent)}}
+
+/* app icon: a notification dot that pings, like a new booking update */
+.appbar-ico{position:relative}
+.appbar-ping{position:absolute;top:-3px;right:-3px;width:12px;height:12px;border-radius:50%;background:var(--sun);border:2px solid var(--deep)}
+.appbar-ping::after{content:"";position:absolute;inset:-2px;border-radius:50%;border:2px solid var(--sun);animation:ab-ping 2.4s ease-out 1.2s infinite}
+@keyframes ab-ping{0%{transform:scale(.8);opacity:.9}80%,100%{transform:scale(2.4);opacity:0}}
+
+@media (prefers-reduced-motion:reduce){
+  .ab-word,.ab-shine,.appbar-sub,.ab-feat,.ab-feat::after,.ab-os,.appbar-ping::after{animation:none!important}
+  .ab-shine{-webkit-text-fill-color:#fff}
+}
