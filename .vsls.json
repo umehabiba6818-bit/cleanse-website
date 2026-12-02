@@ -13,13 +13,6 @@
   ],
   "hideFiles": [
     "node_modules",
-    "Cleanse-Marketing-Video",
-    "enhanced",
-    "experimental",
-    "labs",
-    "Pictures",
-    "studio",
-    "v2",
-    "video demo app feature"
+    "**/node_modules"
   ]
 }
