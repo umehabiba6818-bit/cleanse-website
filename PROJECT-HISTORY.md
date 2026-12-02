@@ -1,0 +1,141 @@
+# Cleanse Cleaning website: project history and how we work
+
+For anyone joining the project. It covers what the site is, what has been built and changed so far, the rules we
+work by, and how a saved change reaches the live site. The technical details of each part are in `README.md`.
+Last updated 2026-12-02.
+
+## What the site is
+
+The public website for Cleanse Cleaning, a home cleaning service in the Greater Toronto Area (22 service areas).
+Visitors can:
+
+- see the services, the app showcase, real before and after photos and the coverage map;
+- get an instant estimate from the chat assistant;
+- book a clean on `/book.html`, one question per screen, with the price worked out from `config/pricing.json`.
+
+After booking, customers, cleaners and the admin each have their own private page:
+
+| Page | Who | What it does |
+|---|---|---|
+| `/my-booking.html` | Customer | The booking and reference photos; live Before and After photos during the clean; feedback on any photo |
+| `/crew.html` | Cleaner | Assigned jobs; uploads Before and After photos; answers feedback |
+| `/admin.html` | Admin | Bookings, cleaners, private links, discount approvals |
+
+**How it runs:**
+- One Node.js server (`src/server.js`) with a SQLite database (`data/cleanse.sqlite`).
+- The pages are plain files in `public/`.
+- The homepage's design and animations are built from `web/` into `public/v2` and `public/v3`.
+
+## Where it runs
+
+- **The live site runs on the owner's PC.** It runs in a minimized window titled "Cleanse website (live mode)" (`npm run live`). The PC has to stay on.
+- **The public link is a Cloudflare quick tunnel** (a `trycloudflare.com` address). It changes every time the tunnel is restarted, so ask the owner for the current one.
+- **A permanent web address** (named tunnel or real hosting) has not been set up yet.
+
+## How we work together
+
+- **You edit through VS Code Live Share**, in the same files the live site runs from, at the same time as the owner.
+- **A saved change goes live by itself:**
+
+  | You save… | It is live… |
+  |---|---|
+  | anything in `public/` | on the next page load |
+  | `web/src/` or `web/showcase/` | after a rebuild of about 2 seconds |
+  | `src/`, `config/`, or `public/js/pricing-engine.js`, `room-plan.js`, `service-area.js` | after a server restart of about a second |
+
+- **Mistakes go live too.** A failed rebuild keeps the last good version. A server file that crashes keeps the site down until it is fixed and saved again.
+- **There is a change history.** A snapshot is saved every 5 minutes (git, on the owner's PC only), so any change can be undone.
+- **Some files are not shared with Live Share guests:** `.env` (passwords and keys), `data/` (customers and their photos), `backups/` and `labs/scroll-world-ba`.
+- **The owner's conversations with Claude are not visible to you.** They are kept in Claude's own folder on the owner's PC. This document is their summary.
+
+## The rules we work by
+
+1. **There is one website.** Work on the real site directly. Do not start a separate experimental copy or a new version of the site. The folders listed under "Side folders" below are older, finished experiments.
+2. **Do not change prices, the booking steps, business rules or integrations** (payments, chat, address lookup) without the owner agreeing first. The price a customer sees is the price the server saves, so `config/pricing.json` and `public/js/pricing-engine.js` matter most.
+3. **Never submit test bookings on the live site.** They become real bookings. Test against a copy of the database: set `CLEANSE_DB_PATH` and `CLEANSE_UPLOADS_DIR` to a copy, on another port.
+4. **Keep customer data and keys private.** Never paste `.env` values, customer details or booking photos anywhere outside this PC.
+5. **Do not remove sections, features or animations** unless the owner asks for it.
+6. **`labs/scroll-world-ba` is frozen.** Do not change, delete or merge it.
+7. **Ask the owner first before using paid services** (video or image generation, paid API usage).
+8. **Make big changes carefully.** The change history covers undo. For a large change, also copy the files you are about to edit into `backups/<what>-<date>/` first, as earlier changes did.
+
+## Timeline
+
+**Up to 2026-11-18: the platform.**
+- **Homepage and booking:** the original homepage, and the booking wizard on `/book.html` with its pricing.
+- **Booking photos:** room-by-room reference photos with a markup editor (circle, draw, highlight, arrow, comments).
+- **Other booking features:** an Additional Instructions box, specialty services that can be added to any booking, and address suggestions for the 22 service areas.
+- **Live Cleaning Feedback:**
+  - cleaners post Before and After photos during the clean;
+  - customers mark anything that needs another look;
+  - the cleaner is alerted, responds and uploads an updated photo.
+- **Separate pages** for the customer, the cleaner and the admin.
+- **Backup:** a copy of the site as it was (pages, server, config) is in `backups/original-before-v2-2026-11-19/`.
+
+**2026-11-18 to 2026-11-25: the new design and its experiments.**
+- **New look:** "Porcelain & Ink" (`web/src`). It covers the homepage and every other page (booking, my booking, cleaner, admin, privacy, terms).
+- **New coverage map:** real Ontario geography, a network that grows as you scroll, a card for every community and an "Is your address covered?" check. The files from before are in `backups/before-new-map-2026-11-19/` and `backups/before-map-tour-2026-11-19/`.
+- **Prototypes:** alternative designs were built and reviewed as separate copies (`studio/`, `experimental/`, `v2/`, `enhanced/`) and in `labs/` (map, Before & After, app showcase, scroll-world). None of them is the live site.
+
+**2026-11-26: the new site went live.**
+- **Homepage:** the app showcase "Show us what needs attention" (one scene per scroll on a computer, tap to continue on phones), the Before & After "reveal" and the closing app section. They were built in `labs/app-showcase` and moved into `web/showcase`.
+- **Booking:** the guided booking, one question per screen (rooms, kind of clean, extras, date and time, how often, address, contact, review). The fields, prices, deposit and server request are the same as before.
+- **Chat assistant:** instant estimates from the booking's own pricing, and a "Book this clean" hand-off.
+- **Backups:** the files from before are in `backups/production-before-experimental-2026-11-26/`.
+
+**2026-11-27: mobile overhaul (the one-website rule starts here).**
+- **Tested sizes:** 360, 375, 390 and 430 px phones, tablet and desktop. No page is wider than the screen any more.
+- **Fixed:**
+  - the phone menu;
+  - hero buttons;
+  - overlaps in the app showcase;
+  - map panel;
+  - iPhone zoom on tap;
+  - booking address suggestions;
+  - small tap targets.
+- **Videos on iPhone:** the server now answers byte-range requests, which iPhone Safari needs to play videos.
+- **Details and backups:** see the "Mobile overhaul" section in `README.md`. The files from before are in `backups/production-before-mobile-overhaul-2026-11-27/`.
+
+**2026-11-27 to 2026-12-01: the camera video.**
+- **What it does:** the "Show us what needs attention" section plays a real cleaning video (`web/showcase/media/messy-home.mp4`) behind the camera. At the snap it freezes on that exact frame, which becomes the photo inside the phone, and then carries on.
+- **Speed:** slowed to 0.5x and then to 0.3x at the owner's request. The setting is `MESSY_RATE` in `web/showcase/ApertureStepped.jsx`.
+
+**2026-12-01: working together.**
+- **Live mode:** `tools/live.mjs` rebuilds and restarts the site on every save.
+- **Live Share:** set up for a partner (`.vsls.json` keeps the private files out).
+- **Change history:** git, with automatic snapshots.
+
+## Where things are
+
+| Folder or file | What it is |
+|---|---|
+| `public/` | The live pages, booking scripts and styles, images and videos. Served as they are. |
+| `web/src/` | Homepage design, motion and coverage map; builds to `public/v2/` |
+| `web/showcase/` | App showcase, the reveal, the closing phone, the camera video; builds to `public/v3/` |
+| `src/` | The server: bookings, uploads, live feedback (`live.js`), booking wizard (`wizard.js`), chat (`chat-assistant.mjs`) |
+| `config/pricing.json` | Prices, services, rooms, add-ons, time slots, discounts, service areas |
+| `config/promo-codes.json` | Promo codes (server only, never sent to browsers) |
+| `tools/live.mjs` | Live mode |
+| `README.md` | How every part works, in detail |
+
+**Side folders:** not part of the live site, and kept out of the change history.
+
+| Folder | What it is |
+|---|---|
+| `labs/app-showcase` | Where the showcase and reveal were developed (now live from `web/showcase`) |
+| `labs/before-after`, `labs/gta-map` | Earlier prototypes for the Before & After section and the map |
+| `labs/scroll-world-ba` | A scroll-through Before & After film page. **Frozen.** |
+| `v2/`, `enhanced/`, `studio/`, `experimental/` | Earlier review copies of the whole site or homepage. They are not live. |
+| `Cleanse-Marketing-Video/` | A separate marketing video project |
+| `Pictures/`, `video demo app feature/` | Source photos and videos supplied by the owner |
+| `backups/` | Copies taken before each big change, with restore notes |
+
+## Not built yet
+
+- Customer accounts that work across devices (saved properties and cards).
+- Confirmation emails and SMS, and alerts when the browser is fully closed. These need a provider.
+- Referral tracking. Loyalty tiers count referrals as 0.
+- **Card payments (Stripe):** the code is ready, but the keys aren't in `.env`. Until they are, the team collects the deposit.
+- **Google street-address suggestions:** optional. They need a Google Maps key; without it the built-in suggestions work.
+- **Privacy and terms pages:** drafts that need a legal review.
+- **A permanent public address:** the current link changes when the tunnel is restarted.
