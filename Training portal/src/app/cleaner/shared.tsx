@@ -1,6 +1,6 @@
 'use client'
 
-import { useEffect, useRef, useState, type ReactNode } from 'react'
+import { useEffect, useRef, useState, type ReactNode, type RefObject } from 'react'
 import { cx } from '@/components/ui'
 import { withBase } from '@/lib/base-path'
 import s from './cleaner.module.css'
@@ -31,8 +31,8 @@ export function useInView<T extends Element>(options: { once?: boolean; rootMarg
 }
 
 /** Fades content up as it scrolls in. Content already on screen at load is never hidden, so nothing flashes. */
-export function Reveal({ children, className, delay = 0 }: { children: ReactNode; className?: string; delay?: number }) {
-  const ref = useRef<HTMLDivElement>(null)
+export function Reveal({ children, className, delay = 0, as: Tag = 'div' }: { children: ReactNode; className?: string; delay?: number; as?: 'div' | 'li' }) {
+  const ref = useRef<HTMLElement>(null)
   const [hidden, setHidden] = useState(false)
   useEffect(() => {
     const el = ref.current
@@ -52,9 +52,14 @@ export function Reveal({ children, className, delay = 0 }: { children: ReactNode
     return () => io.disconnect()
   }, [])
   return (
-    <div ref={ref} className={cx(s.reveal, className)} data-hidden={hidden || undefined} style={delay ? { transitionDelay: `${delay}ms` } : undefined}>
+    <Tag
+      ref={ref as RefObject<never>}
+      className={cx(s.reveal, className)}
+      data-hidden={hidden || undefined}
+      style={delay ? { transitionDelay: `${delay}ms` } : undefined}
+    >
       {children}
-    </div>
+    </Tag>
   )
 }
 
