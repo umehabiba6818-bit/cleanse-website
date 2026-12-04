@@ -15,7 +15,7 @@ export default async function LoginPage(props: { searchParams: Promise<{ next?: 
       <LoginForm audience="candidate" next={next} />
       <p className="mt-6 border-t border-line pt-5 text-sm text-muted">
         Haven&apos;t applied yet?{' '}
-        <Link href="/careers/sales-rep/apply" className="font-semibold text-brand-700 hover:underline">
+        <Link href="/sales-rep/apply" className="font-semibold text-brand-700 hover:underline">
           Apply for the sales rep role
         </Link>
       </p>

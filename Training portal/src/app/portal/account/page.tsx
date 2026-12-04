@@ -35,7 +35,7 @@ export default async function AccountPage() {
             ) : (
               'Reply to any email from our hiring team.'
             )}{' '}
-            <Link href="/careers/privacy" className="font-semibold text-brand-700 underline">
+            <Link href="/privacy" className="font-semibold text-brand-700 underline">
               Privacy notice
             </Link>
           </p>

@@ -1,4 +1,5 @@
 import type { NextConfig } from 'next'
+import { BASE_PATH } from './src/lib/base-path'
 
 const securityHeaders = [
   { key: 'X-Content-Type-Options', value: 'nosniff' },
@@ -9,6 +10,11 @@ const securityHeaders = [
 ]
 
 const nextConfig: NextConfig = {
+  // Served at /careers on the Cleanse website (see src/lib/base-path.ts).
+  basePath: BASE_PATH,
+  // The website's live mode builds into its own folder, so `npm run dev`, `npm run build` and the tests never touch
+  // the copy the live site is running.
+  distDir: process.env.NEXT_DIST_DIR || '.next',
   poweredByHeader: false,
   // Server-only packages that load native binaries, WASM or optional cloud SDKs.
   serverExternalPackages: [

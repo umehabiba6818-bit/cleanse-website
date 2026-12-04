@@ -116,7 +116,7 @@ export function AdminShell({
         })}
       </nav>
       <div className="border-t border-white/10 p-4">
-        <Link href="/careers/sales-rep" target="_blank" className="flex items-center gap-2 rounded-lg px-2 py-1.5 text-xs font-medium text-white/50 hover:text-white">
+        <Link href="/sales-rep" target="_blank" className="flex items-center gap-2 rounded-lg px-2 py-1.5 text-xs font-medium text-white/50 hover:text-white">
           <ExternalLink className="size-3.5" /> View public job page
         </Link>
       </div>

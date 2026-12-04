@@ -1,6 +1,7 @@
 import 'server-only'
 import crypto from 'node:crypto'
 import { appSecret } from './env'
+import { withBase } from './base-path'
 
 export function randomToken(bytes = 32): string {
   return crypto.randomBytes(bytes).toString('base64url')
@@ -67,7 +68,7 @@ export function signMediaUrl(mediaId: string, ttlSeconds = 2 * 60 * 60, extra = 
   const sig = hmac(`media:${mediaId}:${exp}:${extra}`)
   const params = new URLSearchParams({ exp: String(exp), sig })
   if (extra) params.set('d', extra)
-  return `/api/media/${mediaId}?${params.toString()}`
+  return withBase(`/api/media/${mediaId}?${params.toString()}`)
 }
 
 export function verifyMediaSignature(mediaId: string, exp: string | null, sig: string | null, extra: string | null) {

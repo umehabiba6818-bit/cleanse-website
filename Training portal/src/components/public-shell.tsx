@@ -18,7 +18,7 @@ export function PublicHeader({ dark = false, showApply = true }: { dark?: boolea
           </Link>
           {showApply && (
             <span className="hidden sm:block">
-              <LinkButton href="/careers/sales-rep/apply" size="md" className="h-11">
+              <LinkButton href="/sales-rep/apply" size="md" className="h-11">
                 Apply now
               </LinkButton>
             </span>
@@ -41,10 +41,10 @@ export function PublicFooter() {
           </div>
         </div>
         <nav className="flex flex-wrap gap-x-6 gap-y-2 text-sm">
-          <Link href="/careers/sales-rep" className="hover:text-white">
+          <Link href="/sales-rep" className="hover:text-white">
             Sales rep role
           </Link>
-          <Link href="/careers/privacy" className="hover:text-white">
+          <Link href="/privacy" className="hover:text-white">
             Privacy notice
           </Link>
           <Link href="/login" className="hover:text-white">

@@ -5,6 +5,7 @@ import path from 'node:path'
 import { Readable, Transform } from 'node:stream'
 import { pipeline } from 'node:stream/promises'
 import { storageConfig } from './env'
+import { withBase } from './base-path'
 
 /**
  * Private file storage. Files are never placed in /public.
@@ -41,7 +42,7 @@ function localDriver(): StorageDriver {
   return {
     name: 'local',
     async uploadTarget(_key, contentType, mediaId) {
-      return { url: `/api/uploads/${mediaId}`, method: 'PUT', headers: { 'Content-Type': contentType } }
+      return { url: withBase(`/api/uploads/${mediaId}`), method: 'PUT', headers: { 'Content-Type': contentType } }
     },
     async writeFromStream(key, body, maxBytes) {
       const dest = full(key)

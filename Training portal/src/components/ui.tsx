@@ -1,6 +1,7 @@
 import Link from 'next/link'
 import type { ComponentProps, ReactNode } from 'react'
 import { AlertTriangle, CheckCircle2, Info, XCircle } from 'lucide-react'
+import { withBase } from '@/lib/base-path'
 
 export function cx(...parts: (string | false | null | undefined)[]) {
   return parts.filter(Boolean).join(' ')
@@ -270,12 +271,12 @@ export function Field({
   )
 }
 
-export function Logo({ variant = 'dark', compact = false, href = '/careers/sales-rep' }: { variant?: 'dark' | 'light'; compact?: boolean; href?: string }) {
+export function Logo({ variant = 'dark', compact = false, href = '/sales-rep' }: { variant?: 'dark' | 'light'; compact?: boolean; href?: string }) {
   return (
     <Link href={href} className="group inline-flex items-center gap-2.5" aria-label="Cleanse Co Careers home">
       <span className={cx('grid size-10 place-items-center rounded-xl transition-transform group-hover:scale-105', variant === 'light' ? 'bg-white/95 shadow-[0_0_24px_-4px_rgb(34_195_238/0.6)]' : 'bg-white ring-1 ring-line')}>
         {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img src="/brand/cleanse-mark.png" alt="" width={30} height={30} className="size-[30px]" />
+        <img src={withBase('/brand/cleanse-mark.png')} alt="" width={30} height={30} className="size-[30px]" />
       </span>
       {!compact && (
         <span className="leading-none">

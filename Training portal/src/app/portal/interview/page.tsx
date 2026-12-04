@@ -5,6 +5,7 @@ import { portalSections, visibleStage } from '@/lib/portal'
 import { activeInterview, latestInterview, linkIsAutomatic, openSlots, rescheduleRules } from '@/lib/interviews'
 import { dayKey, fmtDateTime, fmtLongDate, fmtTime, TZ } from '@/lib/format'
 import { Alert, Card, CardHeader, EmptyState, PageHeader } from '@/components/ui'
+import { withBase } from '@/lib/base-path'
 import { SlotPicker } from './slot-picker'
 
 export default async function InterviewPage() {
@@ -62,7 +63,7 @@ export default async function InterviewPage() {
                 <Alert tone="info">We&apos;ll send you the video call link before your interview.</Alert>
               )}
               <a
-                href={`/api/interviews/${booked.id}/ics`}
+                href={withBase(`/api/interviews/${booked.id}/ics`)}
                 className="inline-flex items-center gap-2 rounded-xl border border-line px-3.5 py-2.5 text-sm font-semibold transition-colors hover:border-brand-300 hover:bg-brand-50"
               >
                 <CalendarPlus className="size-4 text-brand-600" /> Add to my calendar

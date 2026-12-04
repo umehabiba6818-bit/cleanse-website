@@ -16,7 +16,7 @@ export default function NotFound() {
           <h1 className="mt-4 text-xl font-bold">We couldn&apos;t find that page</h1>
           <p className="mt-2 text-sm text-muted">The link may be old, or the page may have moved.</p>
           <div className="mt-6 flex flex-wrap justify-center gap-2">
-            <LinkButton href="/careers/sales-rep">See the open role</LinkButton>
+            <LinkButton href="/sales-rep">See the open role</LinkButton>
             <LinkButton href="/login" variant="secondary">
               Candidate login
             </LinkButton>

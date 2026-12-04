@@ -1,5 +1,7 @@
 'use client'
 
+import { withBase } from './base-path'
+
 export type UploadResult = { mediaId: string; uploadToken: string | null; url: string | null }
 
 export class UploadFailed extends Error {}
@@ -18,7 +20,7 @@ export async function uploadFile(
     signal?: AbortSignal
   },
 ): Promise<UploadResult> {
-  const initRes = await fetch('/api/uploads/init', {
+  const initRes = await fetch(withBase('/api/uploads/init'), {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({ purpose: opts.purpose, filename: opts.filename, size: file.size, contentType: file.type || undefined }),
@@ -61,7 +63,7 @@ export async function uploadFile(
     xhr.send(file)
   })
 
-  const doneRes = await fetch(`/api/uploads/${mediaId}/complete`, {
+  const doneRes = await fetch(withBase(`/api/uploads/${mediaId}/complete`), {
     method: 'POST',
     headers: { 'Content-Type': 'application/json', ...(uploadToken ? { 'x-upload-token': uploadToken } : {}) },
     body: JSON.stringify({ durationSec: opts.durationSec ?? null }),

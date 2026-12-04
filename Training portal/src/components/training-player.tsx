@@ -5,6 +5,7 @@ import { Eye } from 'lucide-react'
 import { ProgressBar } from './ui'
 
 import type { VideoSource as Source } from '@/lib/video-url'
+import { withBase } from '@/lib/base-path'
 
 declare global {
   interface Window {
@@ -76,11 +77,11 @@ export function TrainingPlayer({
       if (!ranges.length || !duration.current) return
       const body = JSON.stringify({ moduleId, ranges, position: position.current, duration: duration.current })
       if (beacon && navigator.sendBeacon) {
-        navigator.sendBeacon('/api/training/progress', new Blob([body], { type: 'application/json' }))
+        navigator.sendBeacon(withBase('/api/training/progress'), new Blob([body], { type: 'application/json' }))
         return
       }
       try {
-        const res = await fetch('/api/training/progress', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body, keepalive: true })
+        const res = await fetch(withBase('/api/training/progress'), { method: 'POST', headers: { 'Content-Type': 'application/json' }, body, keepalive: true })
         const data = await res.json()
         if (res.ok) {
           setPercent(data.percent)

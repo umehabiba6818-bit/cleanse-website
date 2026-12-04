@@ -90,7 +90,7 @@ export default async function JobPage() {
               ))}
             </ul>
             <div className="mt-8 flex flex-col gap-3 sm:flex-row">
-              <LinkButton href="/careers/sales-rep/apply" size="lg" className="group">
+              <LinkButton href="/sales-rep/apply" size="lg" className="group">
                 Apply now <ArrowRight className="size-4 transition-transform group-hover:translate-x-0.5" />
               </LinkButton>
               <Link
@@ -255,7 +255,7 @@ export default async function JobPage() {
             <h2 className="text-3xl font-bold text-white sm:text-4xl">Apply for the sales rep role</h2>
             <p className="mt-3 max-w-xl text-lg text-white/70">It takes under 10 minutes. You can check your status at any time after you apply.</p>
           </div>
-          <LinkButton href="/careers/sales-rep/apply" size="lg" className="w-full sm:w-auto">
+          <LinkButton href="/sales-rep/apply" size="lg" className="w-full sm:w-auto">
             Start your application <ArrowRight className="size-4" />
           </LinkButton>
         </div>

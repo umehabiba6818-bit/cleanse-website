@@ -47,7 +47,7 @@ export default async function SubmittedPage() {
               <LinkButton href="/login" variant="primary">
                 Go to candidate login
               </LinkButton>
-              <LinkButton href="/careers/sales-rep" variant="secondary">
+              <LinkButton href="/sales-rep" variant="secondary">
                 Back to the job page
               </LinkButton>
             </div>

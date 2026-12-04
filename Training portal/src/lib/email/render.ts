@@ -1,4 +1,5 @@
 import { appUrl } from '../env'
+import { BASE_PATH } from '../base-path'
 
 export function escapeHtml(s: string): string {
   return s.replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]!)
@@ -15,6 +16,8 @@ const LINK_RE = /\[([^\]]+)\]\((https?:\/\/[^)\s]+|\/[^)\s]*)\)/g
 const URL_RE = /(https?:\/\/[^\s<]+)/g
 
 function absolutize(url: string) {
+  // APP_URL already ends in the /careers prefix, so a link written with it (/careers/portal) is not prefixed twice.
+  if (url === BASE_PATH || url.startsWith(BASE_PATH + '/')) url = url.slice(BASE_PATH.length) || '/'
   return url.startsWith('/') ? appUrl() + url : url
 }
 

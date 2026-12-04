@@ -23,7 +23,8 @@ const DATA = path.join(ART, 'data')
 const SHOTS = path.join(ART, 'shots')
 const PORT = 3100
 const SMTP_PORT = 2526
-const BASE = `http://localhost:${PORT}`
+// The portal is served under /careers (src/lib/base-path.ts). Addresses read from a page already carry it, so they go after ORIGIN.
+const ORIGIN = `http://localhost:${PORT}`${nl}const BASE = `ORIGIN/careers`
 const SETUP_TOKEN = 'e2e-setup-token-0123456789'
 const OWNER = { name: 'Olivia Owner', email: 'owner@example.test', password: 'OwnerPass12345' }
 const REVIEWER = { name: 'Riley Reviewer', email: 'reviewer@example.test', password: 'ReviewPass12345' }
@@ -146,7 +147,7 @@ async function startServer(overrides = {}) {
   server.stderr.pipe(log)
   for (let i = 0; i < 120; i++) {
     try {
-      const r = await fetch(`${BASE}/careers/sales-rep`)
+      const r = await fetch(`${BASE}/sales-rep`)
       if (r.ok) return
     } catch {
       /* not up yet */
@@ -225,7 +226,7 @@ async function recordVoice(page, seconds) {
 }
 
 async function apply(page, c, files) {
-  await page.goto(`${BASE}/careers/sales-rep`)
+  await page.goto(`${BASE}/sales-rep`)
   await page.getByText('Where are you from?').first().waitFor() // the intro questions are listed on the job page
   await page.getByRole('link', { name: /apply/i }).first().click()
   await page.waitForURL(/\/apply/)
@@ -453,11 +454,11 @@ async function main() {
 
     step('Candidate answers the four roleplays (one video, one voice, two written; nothing uploaded)')
     await cand.goto(`${BASE}/portal/tests`)
-    const hrefs = await cand.locator('a[href^="/portal/tests/roleplay/"]').evaluateAll((as) => as.map((a) => a.getAttribute('href')))
+    const hrefs = await cand.locator('a[href^="/careers/portal/tests/roleplay/"]').evaluateAll((as) => as.map((a) => a.getAttribute('href')))
     assert.equal(hrefs.length, 4, 'four seeded scenarios')
     let recorded = 0
     for (const href of hrefs) {
-      await cand.goto(BASE + href)
+      await cand.goto(ORIGIN + href)
       if (await cand.locator('textarea').count()) {
         await cand.locator('textarea').fill('I would apologise, explain what happened, and offer the next available option. Then I would follow up to confirm the fix.')
       } else {
@@ -572,9 +573,9 @@ async function main() {
     const src = await admin.locator('main video, main audio').first().getAttribute('src')
     assert.ok(src && src.includes('/api/media/'), 'intro player uses the media route')
     const anon = await browser.newContext()
-    const r1 = await anon.request.get(BASE + src, { maxRedirects: 0 })
+    const r1 = await anon.request.get(ORIGIN + src, { maxRedirects: 0 })
     assert.ok([401, 403].includes(r1.status()), `signed URL without a session must be refused (got ${r1.status()})`)
-    const unsigned = await adminCtx.request.get(BASE + src.split('?')[0], { maxRedirects: 0 })
+    const unsigned = await adminCtx.request.get(ORIGIN + src.split('?')[0], { maxRedirects: 0 })
     assert.ok([401, 403].includes(unsigned.status()), `unsigned media URL must be refused even for admins (got ${unsigned.status()})`)
     const ap = await anon.newPage()
     await ap.goto(`${BASE}/admin/candidates`)
@@ -582,7 +583,7 @@ async function main() {
     await ap.goto(`${BASE}/portal`)
     assert.match(ap.url(), /\/login/)
     // A candidate can't open another candidate's files or the admin area.
-    const r2 = await c2Ctx.request.get(BASE + src, { maxRedirects: 0 })
+    const r2 = await c2Ctx.request.get(ORIGIN + src, { maxRedirects: 0 })
     assert.ok([401, 403].includes(r2.status()), `another candidate must not read this file (got ${r2.status()})`)
     const cp = await candCtx.newPage()
     await cp.goto(`${BASE}/admin`)
@@ -648,8 +649,8 @@ async function main() {
       ['/portal/tests', '42-portal-tests'],
       ['/portal/interview', '43-portal-interview'],
       ['/portal/account', '44-portal-account'],
-      ['/careers/sales-rep', '45-job-page'],
-      ['/careers/privacy', '46-privacy'],
+      ['/sales-rep', '45-job-page'],
+      ['/privacy', '46-privacy'],
     ]) {
       await cand.goto(BASE + url)
       await cand.waitForLoadState('networkidle')

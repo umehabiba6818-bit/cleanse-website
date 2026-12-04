@@ -191,7 +191,7 @@ export function ApplyForm({ options }: { options: Options }) {
         localStorage.removeItem(DRAFT_KEY)
         sessionStorage.removeItem(MEDIA_KEY)
         sessionStorage.setItem('cleanse-applied-name', res.firstName)
-        router.push('/careers/sales-rep/apply/submitted')
+        router.push('/sales-rep/apply/submitted')
         return
       }
       setFormError(res.error)
@@ -468,7 +468,7 @@ export function ApplyForm({ options }: { options: Options }) {
               <input type="checkbox" className="mt-0.5 size-4 shrink-0" checked={form.consent} onChange={(e) => set('consent', e.target.checked)} />
               <span>
                 I consent to Cleanse Co collecting and using the information and recordings I provide to assess my application, as described in the{' '}
-                <Link href="/careers/privacy" target="_blank" className="font-semibold text-brand-700 underline">
+                <Link href="/privacy" target="_blank" className="font-semibold text-brand-700 underline">
                   privacy notice
                 </Link>
                 .
