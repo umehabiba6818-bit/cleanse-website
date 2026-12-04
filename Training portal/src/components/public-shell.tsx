@@ -5,7 +5,7 @@ export function PublicHeader({ dark = false, showApply = true }: { dark?: boolea
   return (
     <header className={cx('relative z-20', dark ? 'text-white' : 'border-b border-line bg-white')}>
       <div className="mx-auto flex h-[72px] max-w-6xl items-center justify-between gap-4 px-5 sm:px-8">
-        <Logo variant={dark ? 'light' : 'dark'} />
+        <Logo variant={dark ? 'light' : 'dark'} href="/" />
         <nav className="flex items-center gap-1 sm:gap-2">
           <Link
             href="/login"
@@ -44,13 +44,16 @@ export function PublicFooter() {
     <footer className="border-t border-white/10 bg-navy-950 text-white/70">
       <div className="mx-auto flex max-w-6xl flex-col gap-6 px-5 py-10 sm:flex-row sm:items-center sm:justify-between sm:px-8">
         <div className="flex items-center gap-3">
-          <Logo variant="light" compact />
+          <Logo variant="light" compact href="/" />
           <div className="text-sm leading-relaxed">
             <div className="font-semibold text-white">Cleanse Co</div>
             <div>Greater Toronto Area</div>
           </div>
         </div>
         <nav className="flex flex-wrap gap-x-6 gap-y-2 text-sm">
+          <Link href="/cleaner" className="hover:text-white">
+            Join as a cleaner
+          </Link>
           <Link href="/sales-rep" className="hover:text-white">
             Sales rep role
           </Link>
