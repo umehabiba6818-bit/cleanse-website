@@ -122,6 +122,19 @@ After booking, customers, cleaners and the admin each have their own private pag
   - Both the length and the questions can be changed in Admin → Settings.
 - **Backup:** `backups/careers-apply-video-2026-12-04/`.
 
+**2026-12-04 (night): "Join as a cleaner" joined Careers.**
+- **Careers home:** `/careers` used to go straight to the sales rep page. It is now a careers home listing both roles.
+- **The cleaner page:** `/careers/cleaner` has the same content as cleansecleaning.ca/join-as-cleaner, in the Careers look:
+  - the $20–$30/hr hero with the photo;
+  - the 5 steps;
+  - 4 reasons to join;
+  - the earnings slider;
+  - the 7 services with pay and how each unlocks;
+  - App Store and Google Play buttons.
+- **How cleaners apply:** in the app, as before; the owner chose this. The page has no form.
+- **Earnings slider:** it copies the original's numbers ($22/hr, 4.33 weeks a month), although its note says "$24/hr avg". The owner was told about the mismatch.
+- **Backup:** `backups/careers-cleaner-page-2026-12-04/`.
+
 ## Where things are
 
 | Folder or file | What it is |

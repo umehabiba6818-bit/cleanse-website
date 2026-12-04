@@ -388,6 +388,30 @@ async function main() {
     const inviteLink = linkIn(invite, new RegExp(`${BASE}/set-password/[A-Za-z0-9_-]+`))
     ok('invite email delivered')
 
+    /* ---------------- Careers home and the cleaner page ---------------- */
+    step('Careers home lists both roles; cleaners are sent to the app')
+    {
+      const ctx = await newCtx()
+      const page = await ctx.newPage()
+      await page.goto(BASE)
+      await page.getByRole('heading', { name: 'Careers at Cleanse' }).waitFor()
+      assert.ok(await page.locator('a[href="/careers/sales-rep"]').count(), 'careers home links to the sales rep role')
+      await page.getByRole('link', { name: /Join as a cleaner/ }).first().click()
+      await page.waitForURL(/\/careers\/cleaner$/)
+      await page.getByText('on your own schedule').first().waitFor()
+      assert.ok(await page.locator('a[href^="https://apps.apple.com/"]').count(), 'App Store link')
+      assert.ok(await page.locator('a[href^="https://play.google.com/"]').count(), 'Google Play link')
+      assert.equal(await page.locator('form, input[type=file]').count(), 0, 'cleaners apply in the app, not on this page')
+      await page.locator('#hours').fill('40')
+      await page.getByText('$3,810').waitFor()
+      for (const src of await page.locator('img').evaluateAll((imgs) => imgs.map((i) => i.getAttribute('src')))) {
+        assert.equal((await fetch(ORIGIN + src)).status, 200, `image ${src} loads`)
+      }
+      await shot(page, '00-cleaner-page')
+      await ctx.close()
+      ok('both roles listed; cleaner page has the app links, the calculator and its images')
+    }
+
     /* ---------------- Candidate applies ---------------- */
     step('Candidate applies with a video intro and résumé')
     const candCtx = await newCtx()

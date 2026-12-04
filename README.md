@@ -53,12 +53,18 @@ interview booking, and an admin area for the hiring team) is its own Next.js app
 
   | Who | Page | Address |
   |---|---|---|
-  | Visitors | Job page | `/careers` (goes to `/careers/sales-rep`) |
+  | Visitors | Careers home (both roles) | `/careers` |
+  | Cleaners | Join as a cleaner (they apply in the Cleanse app) | `/careers/cleaner` |
+  | Visitors | Sales rep job page | `/careers/sales-rep` |
   | Applicants | Apply | `/careers/sales-rep/apply` |
   | Candidates | Portal | `/careers/portal` |
   | Hiring team | Admin | `/careers/admin` |
 
-  The footer link **Careers** opens the job page.
+  **Careers** in the website's top menu and footer opens the careers home.
+- **The cleaner page** has the same content as cleansecleaning.ca/join-as-cleaner (copied 2026-12-04), in the Careers
+  look. Its photo and app screenshots are in `Training portal/public/cleaner/`, and its wording, pay and services are in
+  `Training portal/src/app/cleaner/page.tsx`. Cleaners don't apply on the website: every button goes to the App Store or
+  Google Play.
 - **Two servers, one site.** Live mode starts the portal as a second server on `127.0.0.1:3123` (`tools/careers.mjs`).
   The website server forwards every `/careers` address to it, untouched (`proxyCareers` in `src/server.js`). If the
   portal is not running, `/careers` shows a "Cleanse Careers is starting" page that retries by itself. `npm start` runs

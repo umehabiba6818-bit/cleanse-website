@@ -9,6 +9,8 @@ One web app covering the whole hiring path for the sales rep role:
 
 Candidates use `/careers/sales-rep` and their portal at `/careers/portal`. The hiring team uses `/careers/admin`.
 
+`/careers` is the careers home, with two roles: sales rep (above), and cleaner at `/careers/cleaner`. Cleaners apply in the Cleanse app, not here, so their page is information plus app store links.
+
 ## On the Cleanse website (since 2026-12-04)
 
 The portal is **Cleanse Careers**, part of the Cleanse Cleaning website. Every address starts with `/careers`. This
@@ -139,6 +141,8 @@ It also fails if any page shows an error or the server logs one. Screenshots are
 ## Project layout
 
 ```
+src/app/page.tsx    careers home: the two roles (served at /careers)
+src/app/cleaner/    join as a cleaner, sends cleaners to the app (served at /careers/cleaner)
 src/app/sales-rep/  public job page and application form (served at /careers/sales-rep)
 src/app/privacy/    privacy notice (served at /careers/privacy)
 src/app/portal/     candidate portal (overview, training, tests, interview, account)

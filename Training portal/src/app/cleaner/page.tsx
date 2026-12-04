@@ -69,7 +69,7 @@ export default function CleanerPage() {
               <Sparkles className="size-3.5 text-cyan-glow" aria-hidden /> Join 200+ cleaners earning with Cleanse
             </div>
             <h1 className="mt-5 text-[40px] leading-[1.05] font-extrabold text-white sm:text-6xl">
-              Earn <span className="bg-gradient-to-r from-brand-300 to-cyan-glow bg-clip-text text-transparent">$20–$30/hr</span> on your own schedule
+              Earn <span className="bg-gradient-to-r from-brand-300 to-cyan-glow bg-clip-text whitespace-nowrap text-transparent">$20–$30/hr</span> on your own schedule
             </h1>
             <p className="mt-5 max-w-xl text-lg leading-relaxed text-white/75">
               Professional cleaning work that fits your life. Set your own hours, get instant job alerts, and grow into higher-paying services — all through the Cleanse
