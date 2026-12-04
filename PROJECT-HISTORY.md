@@ -113,6 +113,15 @@ After booking, customers, cleaners and the admin each have their own private pag
 - **How:** live mode runs it as a second server and the website forwards `/careers` to it. Details are in the "Cleanse Careers" section of `README.md`.
 - **Backups:** the files from before are in `backups/careers-on-website-2026-12-04/`.
 
+**2026-12-04 (evening): the application got stricter and the intro video got a studio.**
+- **Required fields:** every field is required except LinkedIn: résumé, languages and "how did you hear about us" joined the list. Continue stays locked, with a "Still needed: …" line, until the step is complete. The server checks the same fields.
+- **Intro video:** one video of up to 3 minutes, with no minimum (it was 1 to 3 minutes). Video only, recorded on the page.
+  - It is recorded in a dark "studio" that starts with a briefing and a camera check showing a framing guide and a microphone meter.
+  - While recording, the questions appear one at a time, with next and back buttons.
+  - The questions are: tell us about yourself, education, previous work experience, other interests (marketing, web development, app testing), and why join Cleanse Co.
+  - Both the length and the questions can be changed in Admin → Settings.
+- **Backup:** `backups/careers-apply-video-2026-12-04/`.
+
 ## Where things are
 
 | Folder or file | What it is |

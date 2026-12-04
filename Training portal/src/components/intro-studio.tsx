@@ -70,7 +70,7 @@ export function IntroStudio({
               ))}
             </ol>
             <ul className="mt-6 grid gap-2.5 text-sm text-white/70 sm:grid-cols-3">
-              <Tip icon={<Sun className="size-4" />}>Face a window or a lamp</Tip>
+              <Tip icon={<Sun className="size-4" />}>Face the light</Tip>
               <Tip icon={<VolumeX className="size-4" />}>Find a quiet spot</Tip>
               <Tip icon={<Eye className="size-4" />}>Look at the camera</Tip>
             </ul>
