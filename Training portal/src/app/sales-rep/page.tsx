@@ -218,8 +218,8 @@ export default async function JobPage() {
             <div className="eyebrow">Before you apply</div>
             <h2 className="mt-3 text-3xl font-bold sm:text-4xl">Your intro video</h2>
             <p className="mt-4 text-lg leading-relaxed text-muted">
-              Instead of a phone screen, you&apos;ll record a short video {introLength} with your camera, right on the application page. These questions stay
-              on screen while you record, and you can watch it back and record again as many times as you like.
+              Instead of a phone screen, you&apos;ll record a short video {introLength} with your camera, right on the application page. These questions
+              appear on screen one at a time while you record, and you can watch it back and record again as many times as you like.
             </p>
             <div className="mt-6 flex flex-wrap gap-3 text-sm">
               <span className="inline-flex items-center gap-2 rounded-xl bg-canvas px-3 py-2">

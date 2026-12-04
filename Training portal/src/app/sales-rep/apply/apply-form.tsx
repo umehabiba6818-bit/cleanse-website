@@ -3,12 +3,13 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { useRouter } from 'next/navigation'
 import Link from 'next/link'
-import { ArrowLeft, ArrowRight, Check, FileText, Upload, X } from 'lucide-react'
+import { ArrowLeft, ArrowRight, Check, CheckCircle2, FileText, Lock, Upload, X } from 'lucide-react'
 import { Alert, Button, Field, cx } from '@/components/ui'
 import { Spinner } from '@/components/client-ui'
-import { Recorder, type RecordingResult } from '@/components/recorder'
+import { type RecordingResult } from '@/components/recorder'
+import { IntroStudio } from '@/components/intro-studio'
 import { uploadFile, UploadFailed } from '@/lib/upload-client'
-import { fmtDuration, fmtLength } from '@/lib/format'
+import { fmtLength } from '@/lib/format'
 import { normalizePhone } from '@/lib/phone'
 import { submitApplication } from './actions'
 
@@ -30,6 +31,21 @@ const AVAILABILITY = [
 ] as const
 
 const STEPS = ['About you', 'Availability', 'Résumé', 'Intro video', 'Review'] as const
+
+/** What each field is called in the "Still needed" line under a step. */
+const NEEDED: Record<string, string> = {
+  fullName: 'full name',
+  email: 'email',
+  phone: 'phone',
+  availability: 'shift times',
+  experience: 'experience',
+  languages: 'languages',
+  source: 'how you heard about us',
+  resume: 'résumé',
+  linkedinUrl: 'a valid LinkedIn link',
+  intro: 'intro video',
+  consent: 'your consent',
+}
 
 type Form = {
   fullName: string
@@ -109,8 +125,11 @@ export function ApplyForm({ options }: { options: Options }) {
     if (s === 1) {
       if (!form.availability.length) e.availability = 'Choose at least one shift time.'
       if (!form.experience) e.experience = 'Choose your experience.'
+      if (!form.languages.length) e.languages = 'Choose at least one language.'
+      if (!form.source) e.source = 'Tell us how you heard about us.'
     }
     if (s === 2) {
+      if (!resume && resumeProgress === null) e.resume = 'Upload your résumé to continue.'
       if (form.linkedinUrl.trim()) {
         try {
           const u = new URL(form.linkedinUrl.trim())
@@ -125,6 +144,11 @@ export function ApplyForm({ options }: { options: Options }) {
     if (s === 4 && !form.consent) e.consent = 'Please confirm your consent to continue.'
     return e
   }
+
+  // Continue (and Submit) stay locked until everything this step asks for is in. A click on the
+  // locked button shows what's missing next to each field.
+  const missing = Object.keys(validate(step)).map((k) => NEEDED[k] ?? k)
+  const locked = missing.length > 0
 
   function go(next: number) {
     if (next > step) {
@@ -172,6 +196,11 @@ export function ApplyForm({ options }: { options: Options }) {
       setErrors(e)
       return
     }
+    if (!resume) {
+      setStep(2)
+      setErrors({ resume: 'Upload your résumé to continue.' })
+      return
+    }
     if (!intro?.uploadToken) {
       setStep(3)
       setErrors({ intro: 'Please record your intro again.' })
@@ -185,7 +214,7 @@ export function ApplyForm({ options }: { options: Options }) {
         consent: form.consent as true,
         availability: form.availability as ('mornings' | 'afternoons' | 'evenings' | 'weekends')[],
         intro: { mediaId: intro.mediaId, uploadToken: intro.uploadToken, mediaType: intro.mediaType, durationSec: intro.durationSec, source: intro.source },
-        resume: resume ? { mediaId: resume.mediaId, uploadToken: resume.uploadToken } : null,
+        resume: { mediaId: resume.mediaId, uploadToken: resume.uploadToken },
       })
       if (res.ok) {
         localStorage.removeItem(DRAFT_KEY)
@@ -233,19 +262,35 @@ export function ApplyForm({ options }: { options: Options }) {
 
   return (
     <div ref={topRef} className="scroll-mt-6">
-      {/* Stepper */}
-      <ol className="mb-6 grid grid-cols-5 gap-1.5" aria-label="Application steps">
+      {/* Stepper: done steps get a tick, the line fills as you go */}
+      <ol className="mb-7 flex items-center" aria-label="Application steps">
         {STEPS.map((label, i) => (
-          <li key={label} className="min-w-0">
-            <div className={cx('h-1.5 rounded-full transition-colors duration-500', i <= step ? 'bg-gradient-to-r from-brand-500 to-cyan-glow' : 'bg-slate-200')} />
-            <div className={cx('mt-2 hidden truncate text-xs font-semibold sm:block', i === step ? 'text-ink' : 'text-muted')} aria-current={i === step ? 'step' : undefined}>
-              {i + 1}. {label}
-            </div>
+          <li key={label} className={cx('flex items-center', i < STEPS.length - 1 && 'flex-1')} aria-current={i === step ? 'step' : undefined}>
+            <span className="flex items-center gap-2.5">
+              <span
+                className={cx(
+                  'grid size-8 shrink-0 place-items-center rounded-full text-sm font-bold tabular-nums transition-[background-color,color,box-shadow] duration-300',
+                  i < step
+                    ? 'bg-brand-600 text-white'
+                    : i === step
+                      ? 'bg-white text-brand-700 shadow-[0_4px_12px_-4px_rgb(20_116_196/0.5)] ring-2 ring-brand-500'
+                      : 'bg-white text-slate-400 ring-1 ring-line',
+                )}
+              >
+                {i < step ? <Check className="size-4" strokeWidth={3} aria-label="Done" /> : i + 1}
+              </span>
+              <span className={cx('hidden text-sm font-semibold whitespace-nowrap md:block', i === step ? 'text-ink' : i < step ? 'text-ink/70' : 'text-muted')}>{label}</span>
+            </span>
+            {i < STEPS.length - 1 && (
+              <span className="mx-2 h-0.5 flex-1 overflow-hidden rounded-full bg-slate-200 md:mx-3" aria-hidden>
+                <span className={cx('block h-full bg-brand-500 transition-[width] duration-500 ease-out', i < step ? 'w-full' : 'w-0')} />
+              </span>
+            )}
           </li>
         ))}
       </ol>
-      <div className="mb-1 text-sm font-medium text-muted sm:hidden">
-        Step {step + 1} of {STEPS.length} · {STEPS[step]}
+      <div className="mb-2 text-sm font-medium text-muted md:hidden">
+        Step {step + 1} of {STEPS.length} · <span className="text-ink">{STEPS[step]}</span>
       </div>
 
       <div className="card p-5 sm:p-8">
@@ -284,7 +329,7 @@ export function ApplyForm({ options }: { options: Options }) {
 
         {step === 1 && (
           <div key="s1" className="animate-fade-in space-y-6">
-            <StepTitle title="Availability and experience" text="Pick every shift time you could work." />
+            <StepTitle title="Availability and experience" text="Pick every shift time you could work. Every question on this step is required." />
             <fieldset>
               <legend className="label">
                 Shift availability <span className="text-brand-600">*</span>
@@ -323,7 +368,7 @@ export function ApplyForm({ options }: { options: Options }) {
             </Field>
             <fieldset>
               <legend className="label">
-                Languages spoken <span className="ml-1.5 text-xs font-normal text-muted">Optional</span>
+                Languages spoken <span className="text-brand-600">*</span>
               </legend>
               <div className="flex flex-wrap gap-2">
                 {options.languages.map((l) => {
@@ -345,8 +390,9 @@ export function ApplyForm({ options }: { options: Options }) {
                   )
                 })}
               </div>
+              {errors.languages && <p className="mt-1.5 text-[13px] font-medium text-red-600">{errors.languages}</p>}
             </fieldset>
-            <Field label="How did you hear about us?" htmlFor="source" error={errors.source}>
+            <Field label="How did you hear about us?" htmlFor="source" required error={errors.source}>
               <select id="source" className="input" value={form.source} onChange={(e) => set('source', e.target.value)}>
                 <option value="">Choose…</option>
                 {options.sources.map((x) => (
@@ -359,10 +405,10 @@ export function ApplyForm({ options }: { options: Options }) {
 
         {step === 2 && (
           <div key="s2" className="animate-fade-in space-y-6">
-            <StepTitle title="Résumé and LinkedIn" text="Both are optional. Add them if you have them handy." />
+            <StepTitle title="Résumé and LinkedIn" text="Your résumé is required. Add your LinkedIn profile too if you have one." />
             <div>
               <div className="label">
-                Résumé <span className="ml-1.5 text-xs font-normal text-muted">Optional</span>
+                Résumé <span className="text-brand-600">*</span>
               </div>
               {resume ? (
                 <div className="flex items-center gap-3 rounded-xl border border-line bg-canvas p-3.5">
@@ -427,13 +473,10 @@ export function ApplyForm({ options }: { options: Options }) {
         {step === 3 && (
           <div key="s3" className="animate-fade-in space-y-5">
             <StepTitle
-              title="Your intro video"
-              text={`Record a video of ${fmtLength(options.minSeconds)} to ${fmtLength(options.maxSeconds)} with your camera, answering the questions below. They stay on screen while you record, and recording stops automatically at ${fmtDuration(options.maxSeconds)}. You can watch it back and record again as many times as you like.`}
+              title="Your video introduction"
+              text={`Record one video ${options.minSeconds > 0 ? `of ${fmtLength(options.minSeconds)} to ${fmtLength(options.maxSeconds)}` : `of up to ${fmtLength(options.maxSeconds)}`} with your camera, right here. Recording stops on its own at the limit, and you can watch it back before you continue.`}
             />
-            <Recorder
-              purpose="intro"
-              modes={['video']}
-              promptTitle="Answer these"
+            <IntroStudio
               minSeconds={options.minSeconds}
               maxSeconds={options.maxSeconds}
               maxBytes={options.maxBytes}
@@ -478,27 +521,51 @@ export function ApplyForm({ options }: { options: Options }) {
           </div>
         )}
 
-        <div className="mt-8 flex items-center justify-between gap-3 border-t border-line pt-5">
-          {step > 0 ? (
-            <Button type="button" variant="ghost" onClick={() => go(step - 1)} disabled={submitting}>
-              <ArrowLeft className="size-4" /> Back
-            </Button>
-          ) : (
-            <span />
-          )}
-          {step < 4 ? (
-            <Button type="button" onClick={() => go(step + 1)} size="lg">
-              Continue <ArrowRight className="size-4" />
-            </Button>
-          ) : (
-            <Button type="button" onClick={submit} size="lg" disabled={submitting}>
-              {submitting ? <Spinner /> : <Check className="size-4" />}
-              {submitting ? 'Submitting…' : 'Submit application'}
-            </Button>
-          )}
+        <div className="mt-8 border-t border-line pt-5">
+          <div className="flex items-center justify-between gap-3">
+            {step > 0 ? (
+              <Button type="button" variant="ghost" onClick={() => go(step - 1)} disabled={submitting}>
+                <ArrowLeft className="size-4" /> Back
+              </Button>
+            ) : (
+              <span />
+            )}
+            <div className="flex min-w-0 items-center gap-4">
+              <StepStatus missing={missing} className="hidden text-right sm:flex" />
+              {step < 4 ? (
+                <Button type="button" onClick={() => go(step + 1)} size="lg" variant={locked ? 'locked' : 'primary'} aria-disabled={locked || undefined}>
+                  {locked && <Lock className="size-4" aria-hidden />}
+                  Continue <ArrowRight className="size-4" aria-hidden />
+                </Button>
+              ) : (
+                <Button type="button" onClick={submit} size="lg" variant={locked && !submitting ? 'locked' : 'primary'} aria-disabled={locked || undefined} disabled={submitting}>
+                  {submitting ? <Spinner /> : locked ? <Lock className="size-4" aria-hidden /> : <Check className="size-4" aria-hidden />}
+                  {submitting ? 'Submitting…' : 'Submit application'}
+                </Button>
+              )}
+            </div>
+          </div>
+          <StepStatus missing={missing} className="mt-3 justify-end sm:hidden" />
         </div>
       </div>
     </div>
+  )
+}
+
+/** Under each step: what's still missing (Continue is locked), or that the step is complete. */
+function StepStatus({ missing, className }: { missing: string[]; className?: string }) {
+  if (!missing.length) {
+    return (
+      <p className={cx('flex items-center gap-1.5 text-[13px] font-semibold text-emerald-700', className)}>
+        <CheckCircle2 className="size-4 shrink-0" aria-hidden /> All set
+      </p>
+    )
+  }
+  return (
+    <p className={cx('flex items-center gap-1.5 text-[13px] text-muted', className)}>
+      <Lock className="size-3.5 shrink-0" aria-hidden />
+      <span>Still needed: {new Intl.ListFormat('en', { type: 'conjunction' }).format(missing)}</span>
+    </p>
   )
 }
 

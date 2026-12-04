@@ -11,7 +11,7 @@ export function cx(...parts: (string | false | null | undefined)[]) {
 /* Buttons                                                             */
 /* ------------------------------------------------------------------ */
 
-type Variant = 'primary' | 'secondary' | 'ghost' | 'danger' | 'dark' | 'success'
+type Variant = 'primary' | 'secondary' | 'ghost' | 'danger' | 'dark' | 'success' | 'locked'
 type Size = 'sm' | 'md' | 'lg'
 
 const VARIANTS: Record<Variant, string> = {
@@ -22,6 +22,8 @@ const VARIANTS: Record<Variant, string> = {
   danger: 'bg-red-600 text-white shadow-sm hover:bg-red-700 active:bg-red-800 disabled:bg-red-300',
   dark: 'bg-navy-900 text-white hover:bg-navy-800 active:bg-navy-950 disabled:bg-navy-500',
   success: 'bg-emerald-600 text-white shadow-sm hover:bg-emerald-700 disabled:bg-emerald-300',
+  // A primary action that isn't available yet but still takes clicks (to point at what's missing): use with aria-disabled.
+  locked: 'cursor-not-allowed bg-slate-200 text-slate-500',
 }
 const SIZES: Record<Size, string> = {
   sm: 'h-8 gap-1.5 rounded-lg px-3 text-[13px]',
