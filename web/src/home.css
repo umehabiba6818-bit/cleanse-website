@@ -140,9 +140,6 @@ html.v2-pre .hero-copy>*{opacity:0}
 .trust{display:flex;flex-wrap:wrap;gap:10px 26px;margin-top:34px;padding-top:22px;border-top:1px solid rgba(255,255,255,.16);max-width:760px;font:500 .78rem/1.2 var(--f-mono);letter-spacing:.02em;color:rgba(255,255,255,.78)}
 .trust span{display:inline-flex;align-items:center;gap:8px}
 .trust svg{width:15px;height:15px;fill:none;stroke:var(--glow-aqua);stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
-.film-toggle{position:absolute;right:clamp(16px,4vw,56px);bottom:96px;z-index:4;min-height:36px;padding:0 14px;border:1px solid rgba(255,255,255,.22);border-radius:999px;background:rgba(11,13,14,.25);color:rgba(255,255,255,.85);
-  -webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px);font:500 .72rem/1 var(--f-mono);letter-spacing:.06em;text-transform:uppercase;transition:transform .16s var(--ease),background-color .2s}
-.film-toggle:active{transform:scale(.96)}
 .scroll-hint{position:absolute;left:50%;bottom:20px;z-index:4;width:1px;height:44px;margin-left:-.5px;background:rgba(255,255,255,.18);overflow:hidden;opacity:calc(1 - var(--hero-p,0) * 6)}
 .scroll-hint span{position:absolute;inset:0;background:#fff;animation:v2-hint 2.2s var(--move) infinite}
 @keyframes v2-hint{0%{transform:translateY(-100%)}60%,100%{transform:translateY(100%)}}
@@ -151,7 +148,6 @@ html.v2-pre .hero-copy>*{opacity:0}
   .hero-sticky{min-height:640px}
   .trust{font-size:.72rem;gap:8px 18px}
   .scroll-hint{display:none}
-  .film-toggle{bottom:auto;top:88px}
   .hero-copy{padding-bottom:44px}
 }
 
@@ -445,13 +441,7 @@ html.v2-ready .step:not(.is-on){opacity:.28}
   .nav .brand{padding:8px;margin:-8px}
 }
 
-/* ================================================================ bubbles switch, chat */
-.visual-controls{position:fixed;left:16px;bottom:16px;z-index:60}
-.visual-toggle{display:inline-flex;align-items:center;gap:8px;min-height:40px;padding:0 14px 0 11px;border:1px solid var(--line);border-radius:999px;background:color-mix(in srgb,var(--bg) 82%,transparent);color:var(--fg);
-  -webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);font:500 .72rem/1 var(--f-mono);letter-spacing:.02em;transition:transform .16s var(--ease)}
-.visual-toggle:active{transform:scale(.96)}
-.visual-toggle svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:1.6}
-.visual-toggle[aria-pressed="false"]{color:var(--muted)}
+/* ================================================================ chat */
 .chatbot{position:fixed;right:16px;bottom:16px;z-index:80;display:grid;justify-items:end;gap:12px}
 .chat-toggle{display:inline-flex;align-items:center;gap:10px;min-height:52px;padding:0 20px 0 16px;border:0;border-radius:999px;background:var(--fg);color:var(--bg);font:600 .92rem/1 var(--f-body);box-shadow:0 0 0 1px color-mix(in srgb,var(--bg) 22%,transparent),var(--shadow-lg);transition:transform .16s var(--ease)}
 .chat-toggle:active{transform:scale(.96)}
@@ -519,8 +509,6 @@ ol.chat-list li::marker{font-weight:600} /* so a message's offsetTop is measured
 @media (max-width:560px){
   .chat-toggle span{display:none}
   .chat-toggle{width:52px;padding:0;justify-content:center}
-  .visual-toggle span{display:none}
-  .visual-toggle{width:40px;padding:0;justify-content:center}
 }
 
 /* ================================================================ reduced motion: everything at rest and visible */

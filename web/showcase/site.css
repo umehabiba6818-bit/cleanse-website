@@ -197,13 +197,8 @@ html.lenis, html.lenis body { scroll-behavior: auto !important; }
   /* the two buttons share the row on every phone: their type scales with the width (360px phones included) */
   .hero-cta .btn { flex: 1 1 auto; min-height: 50px; padding-inline: clamp(10px, 3.1vw, 12px); font-size: clamp(.8rem, 3.65vw, .92rem); justify-content: center; white-space: nowrap; }
   .trust { margin-top: 20px; padding-top: 14px; gap: 6px 14px; font-size: .7rem; }
-  /* the film switch sits at the film's top corner, under the bar: the headline block below grows with narrow screens
-     and longer words, so a switch at the film's foot ran into the reviews badge */
-  .film-toggle { top: 86px; right: 16px; }
 }
 @media (max-width: 760px) and (orientation: portrait) and (max-height: 700px) {
   .hero-frame { height: 46svh; }
   .trust span:nth-child(3) { display: none; }
 }
-/* the bubbles are decoration and already off: on phones the switch goes, so it never sits over content */
-@media (max-width: 760px) { #bubble-toggle { display: none; } }

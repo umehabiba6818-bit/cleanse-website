@@ -2,7 +2,7 @@
  *
  * Every behaviour of the original homepage is here: the silent hero film playlist, the chat assistant
  * (/api/chat), the app walkthrough, the theme and menu toggles, the scroll progress, the marquee, the rotating
- * hero word, the counters and the bubble background with its on/off switch. The original platform scripts
+ * hero word, the counters and the bubble background (always on). The original platform scripts
  * render the service cards, the GTA map and the before/after gallery into this page unchanged.
  *
  * Motion: Framer Motion (animate, scroll, inView, stagger) and four React Bits components (RotatingText,
@@ -91,11 +91,11 @@ function hero(startAt) {
   const videos = [$('#hero-video'), $('#hero-video-next'), $('#hero-video-supplies')];
   const narrowHero = matchMedia('(max-width: 760px) and (orientation: portrait)').matches; // LAB: the phone hero has its own film window
 
-  /* the silent film playlist (original logic), plus a pause control */
-  let active = 0; let busy = false; let filmPaused = false;
+  /* the silent film playlist (original logic). It always plays; there is no pause control (owner's choice, 2026-12-04). */
+  let busy = false;
   videos.forEach((video, index) => {
     video.addEventListener('ended', async () => {
-      if (busy || filmPaused) return;
+      if (busy) return;
       busy = true;
       const nextIndex = (index + 1) % videos.length; const next = videos[nextIndex];
       next.currentTime = 0;
@@ -103,7 +103,6 @@ function hero(startAt) {
         await next.play();
         next.classList.add('is-active');
         video.classList.remove('is-active');
-        active = nextIndex;
         setTimeout(() => { video.pause(); video.currentTime = 0; busy = false; }, 950);
       } catch (error) {
         busy = false;
@@ -111,17 +110,16 @@ function hero(startAt) {
       }
     });
   });
-  // reduced motion: the film starts paused (the visitor can play it); otherwise it plays as before
-  if (!still) videos[0].play().catch((error) => console.error('Hero background video could not autoplay:', error));
-  const filmBtn = $('#film-toggle');
-  filmBtn.addEventListener('click', () => {
-    filmPaused = !filmPaused;
-    const v = videos[active];
-    if (filmPaused) v.pause(); else v.play().catch(() => {});
-    filmBtn.setAttribute('aria-pressed', String(filmPaused));
-    filmBtn.textContent = filmPaused ? 'Play film' : 'Pause film';
-  });
-  if (still) { videos[0].pause(); filmPaused = true; filmBtn.setAttribute('aria-pressed', 'true'); filmBtn.textContent = 'Play film'; }
+  // reduced motion (a device setting): the film stays still; otherwise it plays as before
+  if (still) videos[0].pause();
+  else {
+    videos[0].play().catch((error) => console.error('Hero background video could not autoplay:', error));
+    // Some phones block autoplay (iPhone Low Power Mode, for one). With no play button, start the film on the first touch.
+    addEventListener('pointerdown', () => {
+      const v = videos.find((x) => x.classList.contains('is-active')) || videos[0];
+      if (v.paused && $('.hero').getBoundingClientRect().bottom > 0) v.play().catch(() => {});
+    }, { once: true, passive: true });
+  }
 
   /* clip changes: the next clip is wiped across the glass, left to right, like a squeegee pass */
   if (!still) {
@@ -802,20 +800,11 @@ function chat() {
 
 /* ================================================================== bubbles (original feature, refined): glass rings that pop */
 function bubbles() {
-  const cv = $('#fx'); const ctx = cv.getContext('2d'); const btn = $('#bubble-toggle');
-  let W = 0; let H = 0; let list = []; let rings = []; let sparks = []; let rgb = '13,127,133'; let tick = 0; let paused = false; let frame = 0;
-  try { paused = localStorage.getItem('v2-bubbles') !== 'on'; /* LAB: off unless the visitor turns them on */ } catch { /* storage blocked */ }
+  const cv = $('#fx'); const ctx = cv.getContext('2d');
+  let W = 0; let H = 0; let list = []; let rings = []; let sparks = []; let rgb = '13,127,133'; let tick = 0; let frame = 0;
+  // Always on, with no switch (owner's choice, 2026-12-04). Only a device set to reduce motion keeps them still.
+  const paused = still;
   const schedule = () => { if (!paused && !document.hidden && !frame) frame = requestAnimationFrame(draw); };
-  const setPaused = (p) => {
-    paused = p;
-    btn.setAttribute('aria-pressed', String(!p));
-    btn.setAttribute('aria-label', p ? 'Resume background bubble animation' : 'Pause background bubble animation');
-    btn.title = p ? 'Resume background bubbles' : 'Pause background bubbles';
-    $('#bubble-toggle-label').textContent = p ? 'Bubbles off' : 'Bubbles on';
-    try { localStorage.setItem('v2-bubbles', p ? 'off' : 'on'); } catch { /* storage blocked */ }
-    if (p) { cancelAnimationFrame(frame); frame = 0; rings = []; sparks = []; ctx.clearRect(0, 0, W, H); } else schedule();
-  };
-  btn.addEventListener('click', () => setPaused(!paused));
   document.addEventListener('visibilitychange', () => { if (document.hidden) { cancelAnimationFrame(frame); frame = 0; } else schedule(); });
   const mk = (init) => { const r = 4 + Math.random() ** 2 * 30; return { x: Math.random() * W, y: init ? Math.random() * H : H + r + 10, r, vy: 0.15 + (40 - r) / 90 + Math.random() * 0.3, ph: Math.random() * 6.28, amp: 6 + Math.random() * 20 }; };
   const size = () => {
@@ -861,7 +850,7 @@ function bubbles() {
   });
   addEventListener('resize', size);
   size();
-  setPaused(paused || still); // reduced motion: the bubbles start paused; the switch still turns them on
+  schedule();
 }
 
 /* ================================================================== start */

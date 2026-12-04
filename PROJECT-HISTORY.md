@@ -152,6 +152,14 @@ After booking, customers, cleaners and the admin each have their own private pag
 - **Database:** new `requested_at` column on `admin_users` (migration `0002_team_signup.sql`, applied automatically).
 - **Backup:** `backups/careers-team-signup-2026-12-04/`.
 
+**2026-12-04 (late night): homepage film and bubbles always on.** The owner asked for this.
+- **Removed:** the "Pause film" button on the hero, and the "Bubbles on/off" switch at the bottom left.
+- **Bubbles:** now on for every visitor, phones too. Before, they were off unless a visitor switched them on. An old "off" choice saved in a browser is ignored.
+- **Film:** always plays. If a phone blocks autoplay (for example, iPhone Low Power Mode), it starts on the first tap.
+- **Reduced motion:** devices set to reduce motion still see both at rest.
+- **Code:** `web/src/home.jsx`, `home.css`, `web/showcase/site.css`, `public/index.html`.
+- **Backup:** `backups/homepage-always-on-2026-12-04/`.
+
 ## Where things are
 
 | Folder or file | What it is |
