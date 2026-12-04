@@ -135,6 +135,16 @@ After booking, customers, cleaners and the admin each have their own private pag
 - **Earnings slider:** it copies the original's numbers ($22/hr, 4.33 weeks a month), although its note says "$24/hr avg". The owner was told about the mismatch.
 - **Backup:** `backups/careers-cleaner-page-2026-12-04/`.
 
+**2026-12-04 (late night): the cleaner page became interactive.** The owner asked for it to be "very interactive and fun". The copy, links and numbers are unchanged:
+- **Hero:** a foggy window over the photo. Visitors wipe it with the mouse or a finger, or tap "Or clean it for me". Then it shows "Spotless in X seconds" and "Now imagine getting paid $20–$30/hr for it."
+- **How it works:** a phone acts out each of the 5 steps. On wide screens it follows the scroll; on phones it plays on its own until tapped.
+- **Why Cleanse:** each reason card has a small live demo. The schedule card has days you can tap.
+- **Earnings:** presets (Side gig, Part-time, Full-time), rolling totals, and "What a month could cover" example bills, with confetti at full-time.
+- **Career path:** drag or play "jobs done" (0–20) and the 7 services unlock with their real rules. The top rate climbs to $30/hr.
+- **Closing section:** soap bubbles you can pop, with a counter.
+- **Code:** `Training portal/src/app/cleaner/` (one file per piece, plus `cleaner.module.css`). It respects reduced motion.
+- **Backup:** `backups/careers-cleaner-interactive-2026-12-04/`.
+
 ## Where things are
 
 | Folder or file | What it is |
