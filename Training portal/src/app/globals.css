@@ -1,0 +1,152 @@
+@import 'tailwindcss';
+
+/* Cleanse Co brand tokens: dark navy + the blues from the logo. */
+@theme {
+  --font-sans: var(--font-jakarta), ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif;
+
+  --color-navy-950: #050d1f;
+  --color-navy-900: #0a1730;
+  --color-navy-800: #0f2148;
+  --color-navy-700: #17305f;
+  --color-navy-600: #24427a;
+  --color-navy-500: #3a5a94;
+
+  --color-brand-50: #eef7fe;
+  --color-brand-100: #d7ecfd;
+  --color-brand-200: #b2dcfb;
+  --color-brand-300: #7cc4f7;
+  --color-brand-400: #42a8f1;
+  --color-brand-500: #1f8fe5;
+  --color-brand-600: #1474c4;
+  --color-brand-700: #115d9e;
+  --color-brand-800: #134f80;
+
+  --color-cyan-glow: #22c3ee;
+
+  --color-ink: #0f1d36;
+  --color-muted: #5b6b86;
+  --color-line: #e3e8f1;
+  --color-canvas: #f4f7fb;
+
+  --radius-card: 16px;
+
+  --shadow-card: 0 1px 2px rgb(15 29 54 / 0.04), 0 4px 16px -4px rgb(15 29 54 / 0.08);
+  --shadow-lift: 0 2px 4px rgb(15 29 54 / 0.06), 0 16px 40px -12px rgb(15 29 54 / 0.22);
+  --shadow-glow: 0 0 0 1px rgb(66 168 241 / 0.25), 0 10px 40px -10px rgb(31 143 229 / 0.55);
+
+  --animate-fade-up: fade-up 0.5s cubic-bezier(0.22, 1, 0.36, 1) both;
+  --animate-fade-in: fade-in 0.3s ease-out both;
+  --animate-pulse-dot: pulse-dot 1.4s ease-in-out infinite;
+
+  @keyframes fade-up {
+    from {
+      opacity: 0;
+      transform: translateY(10px);
+    }
+    to {
+      opacity: 1;
+      transform: none;
+    }
+  }
+  @keyframes fade-in {
+    from {
+      opacity: 0;
+    }
+    to {
+      opacity: 1;
+    }
+  }
+  @keyframes pulse-dot {
+    0%,
+    100% {
+      opacity: 1;
+    }
+    50% {
+      opacity: 0.35;
+    }
+  }
+}
+
+@layer base {
+  html {
+    -webkit-text-size-adjust: 100%;
+    text-rendering: optimizeLegibility;
+  }
+  body {
+    @apply bg-canvas text-ink antialiased;
+    font-feature-settings: 'ss01', 'cv11';
+  }
+  h1,
+  h2,
+  h3,
+  h4 {
+    @apply tracking-tight text-ink;
+    text-wrap: balance;
+  }
+  p {
+    text-wrap: pretty;
+  }
+  ::selection {
+    background: rgb(66 168 241 / 0.25);
+  }
+  :focus-visible {
+    outline: 2px solid var(--color-brand-400);
+    outline-offset: 2px;
+  }
+  button,
+  [role='button'] {
+    cursor: pointer;
+  }
+  button:disabled {
+    cursor: not-allowed;
+  }
+  input[type='checkbox'],
+  input[type='radio'] {
+    accent-color: var(--color-brand-600);
+  }
+}
+
+@layer components {
+  .card {
+    @apply rounded-[var(--radius-card)] border border-line bg-white shadow-[var(--shadow-card)];
+  }
+  .input {
+    @apply block w-full rounded-xl border border-line bg-white px-3.5 py-2.5 text-[15px] text-ink shadow-[inset_0_1px_1px_rgb(15_29_54/0.04)] transition-colors outline-none placeholder:text-slate-400 hover:border-slate-300 focus:border-brand-400 focus:ring-4 focus:ring-brand-100 disabled:bg-slate-50 disabled:text-slate-500;
+  }
+  .label {
+    @apply mb-1.5 block text-sm font-semibold text-ink;
+  }
+  .hint {
+    @apply mt-1.5 text-[13px] text-muted;
+  }
+  .eyebrow {
+    @apply text-xs font-semibold tracking-[0.14em] text-brand-600 uppercase;
+  }
+  .prose-body p {
+    @apply mb-3 leading-relaxed;
+  }
+  .hero-bg {
+    background:
+      radial-gradient(60rem 30rem at 85% -10%, rgb(34 195 238 / 0.22), transparent 60%),
+      radial-gradient(50rem 30rem at -10% 20%, rgb(31 143 229 / 0.25), transparent 60%),
+      linear-gradient(180deg, var(--color-navy-950), var(--color-navy-900));
+  }
+  .grid-lines {
+    background-image:
+      linear-gradient(rgb(255 255 255 / 0.04) 1px, transparent 1px),
+      linear-gradient(90deg, rgb(255 255 255 / 0.04) 1px, transparent 1px);
+    background-size: 44px 44px;
+    mask-image: radial-gradient(ellipse at 50% 0%, black 30%, transparent 75%);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
