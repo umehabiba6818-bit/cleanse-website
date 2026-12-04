@@ -31,6 +31,8 @@ export const adminUsers = pgTable('admin_users', {
   role: text('role').$type<'owner' | 'reviewer'>().notNull().default('reviewer'),
   receivesNotifications: boolean('receives_notifications').notNull().default(true),
   isActive: boolean('is_active').notNull().default(true),
+  // Set when someone signs up on the team sign-up page. They have no access (isActive false) until an Owner approves.
+  requestedAt: ts('requested_at'),
   lastLoginAt: ts('last_login_at'),
   createdAt: createdAt(),
 })

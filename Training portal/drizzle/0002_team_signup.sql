@@ -1,0 +1,1 @@
+ALTER TABLE "admin_users" ADD COLUMN "requested_at" timestamp with time zone;
