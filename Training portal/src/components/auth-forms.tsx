@@ -2,13 +2,14 @@
 
 import { useActionState } from 'react'
 import Link from 'next/link'
-import { Alert, Field } from './ui'
+import { Alert, Field, buttonClass } from './ui'
 import { SubmitButton } from './client-ui'
 import {
   adminLogin,
   candidateLogin,
   changePassword,
   requestPasswordReset,
+  requestTeamAccess,
   setPasswordWithToken,
   setupOwner,
   type FormState,
@@ -121,6 +122,43 @@ export function SetupForm() {
       </Field>
       <SubmitButton className="w-full" pendingText="Creating…">
         Create owner account
+      </SubmitButton>
+    </form>
+  )
+}
+
+/** Team sign-up: the account waits for an Owner's approval, so on success the form gives way to what happens next. */
+export function TeamSignupForm() {
+  const [state, action] = useActionState(requestTeamAccess, null)
+  if (state?.success) {
+    return (
+      <div className="space-y-5">
+        <Alert tone="success" title="Request sent">
+          An owner will review it. Once they approve it, sign in with this email and password.
+        </Alert>
+        <Link href="/admin/login" className={buttonClass('secondary')}>
+          Back to sign in
+        </Link>
+      </div>
+    )
+  }
+  return (
+    <form action={action} className="space-y-4">
+      <Messages state={state} />
+      <Field label="Your name" htmlFor="name" required error={state?.fieldErrors?.name}>
+        <input id="name" name="name" required className="input" autoComplete="name" defaultValue={state?.values?.name} />
+      </Field>
+      <Field label="Work email" htmlFor="email" required error={state?.fieldErrors?.email}>
+        <input id="email" name="email" type="email" inputMode="email" required className="input" autoComplete="email" defaultValue={state?.values?.email} />
+      </Field>
+      <Field label="Password" htmlFor="password" required error={state?.fieldErrors?.password} hint="At least 10 characters, with letters and numbers.">
+        <input id="password" name="password" type="password" required className="input" autoComplete="new-password" />
+      </Field>
+      <Field label="Confirm password" htmlFor="confirm" required error={state?.fieldErrors?.confirm}>
+        <input id="confirm" name="confirm" type="password" required className="input" autoComplete="new-password" />
+      </Field>
+      <SubmitButton className="w-full" pendingText="Sending…">
+        Request access
       </SubmitButton>
     </form>
   )

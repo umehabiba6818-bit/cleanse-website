@@ -1,7 +1,7 @@
 'use server'
 
 import { revalidatePath } from 'next/cache'
-import { and, eq, ne } from 'drizzle-orm'
+import { and, eq, isNotNull, ne } from 'drizzle-orm'
 import { getDb } from '@/lib/db'
 import { adminUsers } from '@/lib/db/schema'
 import { requireAdmin } from '@/lib/auth/guards'
@@ -97,6 +97,35 @@ export async function setAdminActive(adminId: string, active: boolean) {
     refresh()
     return null
   }, active ? 'Access restored' : 'Access removed and signed out')
+}
+
+/** Lets in someone who signed up on the team sign-up page, with the role the owner picks. */
+export async function approveAccessRequest(adminId: string, role: string) {
+  return run(async () => {
+    const a = await requireAdmin('team.manage')
+    const next = role === 'owner' ? 'owner' : 'reviewer'
+    const db = await getDb()
+    const [row] = await db.select().from(adminUsers).where(eq(adminUsers.id, adminId))
+    if (!row || !row.requestedAt) throw new UserError('That request is no longer waiting.')
+    await db.update(adminUsers).set({ isActive: true, role: next, requestedAt: null }).where(eq(adminUsers.id, adminId))
+    await audit({ id: a.id, name: a.name }, 'team.access_approved', 'admin', adminId, { role: next })
+    refresh()
+    return null
+  }, 'Approved. They can sign in now')
+}
+
+/** Turns down a sign-up request and deletes the account it made. */
+export async function declineAccessRequest(adminId: string) {
+  return run(async () => {
+    const a = await requireAdmin('team.manage')
+    const db = await getDb()
+    const [row] = await db.select().from(adminUsers).where(eq(adminUsers.id, adminId))
+    if (!row || !row.requestedAt || row.isActive) throw new UserError('That request is no longer waiting.')
+    await db.delete(adminUsers).where(and(eq(adminUsers.id, adminId), isNotNull(adminUsers.requestedAt), eq(adminUsers.isActive, false)))
+    await audit({ id: a.id, name: a.name }, 'team.access_declined', 'admin', adminId, { name: row.name, email: row.email })
+    refresh()
+    return null
+  }, 'Request declined')
 }
 
 export async function setReceivesNotifications(adminId: string, on: boolean) {

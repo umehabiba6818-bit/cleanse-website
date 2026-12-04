@@ -101,6 +101,7 @@ Everything is managed in `/admin`. The **dashboard checklist** shows what's stil
 - **Interview times**: *Interviews* → **Add times**. Pick a date, fill a block of time (for example 10:00–16:00 in 30-minute slots) or add single times, and repeat weekly if you like.
 - **Emails**: *Emails*. Edit any message, switch it on or off, preview it with sample values and send yourself a test.
 - **Team**: *Team* → **Invite someone** as an **Owner** (full control) or **Reviewer**. Reviewers can view candidates, play recordings, add notes and ratings, score roleplays and write interview notes. They can't change settings, content or the team. Whether they can also move candidates between stages is a switch in *Settings → Privacy → Team permissions* (off by default).
+- **Team sign-up**: people can also ask to join at `/careers/admin/signup` ("Create an account" on the team login page). The account has no access until an Owner opens *Team* → **Access requests** and clicks **Approve** (choosing Reviewer or Owner) or **Decline** (which deletes it). Owners get a bell notification for each request. Until then, signing in says the request is waiting. The page only opens once the portal has an Owner, and it gives the same answer for an email that already has an account.
 - **Job page details** (pay, hours, review time) and the **privacy contact**: *Settings → Job* and *Settings → Privacy*. Anything left blank is hidden from the public page, not filled with made-up text.
 
 ## Privacy and security

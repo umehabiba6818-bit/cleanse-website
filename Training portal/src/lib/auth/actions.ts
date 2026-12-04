@@ -1,9 +1,9 @@
 'use server'
 
 import { redirect } from 'next/navigation'
-import { eq } from 'drizzle-orm'
+import { and, eq } from 'drizzle-orm'
 import { getDb } from '../db'
-import { adminUsers, candidates } from '../db/schema'
+import { adminNotifications, adminUsers, candidates } from '../db/schema'
 import { createSession, destroyAllSessionsFor, destroySession, clientIp } from './session'
 import { consumeAuthToken, createAuthToken, peekAuthToken } from './tokens'
 import { hashPassword, passwordProblem, safeEqual, verifyPassword } from '../security'
@@ -12,6 +12,7 @@ import { queueEmail } from '../email/send'
 import { appUrl, setupToken } from '../env'
 import { firstName } from '../format'
 import { audit } from '../audit'
+import { emailSchema } from '../validation'
 
 export type FormState = { error?: string; success?: string; fieldErrors?: Record<string, string>; values?: Record<string, string> } | null
 
@@ -51,7 +52,10 @@ async function adminLoginImpl(_prev: FormState, fd: FormData): Promise<FormState
   const db = await getDb()
   const [a] = await db.select().from(adminUsers).where(eq(adminUsers.email, email))
   const ok = await verifyPassword(password, a?.passwordHash)
-  if (!a || !ok || !a.isActive) return { error: "That email and password don't match." }
+  if (!a || !ok) return { error: "That email and password don't match." }
+  // Only said once the password is right, so it reveals nothing about who has signed up.
+  if (!a.isActive && a.requestedAt) return { error: 'Your request to join is waiting for an owner to approve it. Try again once they have.' }
+  if (!a.isActive) return { error: "That email and password don't match." }
   await createSession('admin', a.id)
   await db.update(adminUsers).set({ lastLoginAt: new Date() }).where(eq(adminUsers.id, a.id))
   redirect(safeNext(str(fd, 'next'), '/admin'))
@@ -173,6 +177,38 @@ async function setupOwnerImpl(_prev: FormState, fd: FormData): Promise<FormState
   redirect('/admin')
 }
 
+/**
+ * The team sign-up page. It makes an account with no access; an Owner approves it (and picks the role) or declines
+ * it on the Team page. Open only once the portal has an Owner, so nobody can sign up ahead of the first-run setup.
+ */
+async function requestTeamAccessImpl(_prev: FormState, fd: FormData): Promise<FormState> {
+  const db = await getDb()
+  const owners = await db.select({ id: adminUsers.id }).from(adminUsers).where(and(eq(adminUsers.role, 'owner'), eq(adminUsers.isActive, true)))
+  if (!owners.length) return { error: "The hiring portal isn't set up yet." }
+  const ip = await clientIp()
+  if (!(await rateLimit(`signup:a:${ip}`, 10, 3600))) return { error: 'Too many attempts. Please wait an hour and try again.' }
+  const name = str(fd, 'name').slice(0, 120)
+  const parsed = emailSchema.safeParse(str(fd, 'email'))
+  const password = (fd.get('password') as string) || ''
+  const confirm = (fd.get('confirm') as string) || ''
+  if (name.length < 2) return { fieldErrors: { name: 'Enter your name.' } }
+  if (!parsed.success) return { fieldErrors: { email: 'Enter a valid email.' } }
+  const problem = passwordProblem(password)
+  if (problem) return { fieldErrors: { password: problem } }
+  if (password !== confirm) return { fieldErrors: { confirm: "Passwords don't match." } }
+  const sent = { success: 'Request sent. An owner will review it. Once they approve it, sign in with this email and password.' }
+  // Same answer when the email already has an account, so the page can't be used to find out who works here.
+  const [exists] = await db.select({ id: adminUsers.id }).from(adminUsers).where(eq(adminUsers.email, parsed.data))
+  if (exists) return sent
+  const [a] = await db
+    .insert(adminUsers)
+    .values({ name, email: parsed.data, role: 'reviewer', passwordHash: await hashPassword(password), isActive: false, requestedAt: new Date() })
+    .returning()
+  await audit(null, 'team.access_requested', 'admin', a.id)
+  await db.insert(adminNotifications).values(owners.map((o) => ({ adminId: o.id, title: `${name} asked to join the hiring team`, body: parsed.data, link: '/admin/team' })))
+  return sent
+}
+
 /*
  * React resets a form after its action runs. On an error, send back the non-secret fields the
  * person typed (never passwords or tokens) so the form can show them again.
@@ -197,4 +233,8 @@ export async function requestPasswordReset(prev: FormState, fd: FormData): Promi
 /** First-run: creates the first Owner. Needs SETUP_TOKEN from the server's environment. */
 export async function setupOwner(prev: FormState, fd: FormData): Promise<FormState> {
   return keep(await setupOwnerImpl(prev, fd), fd, ['name', 'email'])
+}
+
+export async function requestTeamAccess(prev: FormState, fd: FormData): Promise<FormState> {
+  return keep(await requestTeamAccessImpl(prev, fd), fd, ['name', 'email'])
 }

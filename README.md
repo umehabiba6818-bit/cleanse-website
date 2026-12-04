@@ -59,6 +59,7 @@ interview booking, and an admin area for the hiring team) is its own Next.js app
   | Applicants | Apply | `/careers/sales-rep/apply` |
   | Candidates | Portal | `/careers/portal` |
   | Hiring team | Admin | `/careers/admin` |
+  | New hiring team member | Ask to join (an Owner approves) | `/careers/admin/signup` |
 
   **Careers** in the website's top menu and footer opens the careers home.
 - **The cleaner page** has the same content as cleansecleaning.ca/join-as-cleaner (copied 2026-12-04), in the Careers

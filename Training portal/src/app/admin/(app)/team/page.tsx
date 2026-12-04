@@ -23,16 +23,21 @@ export default async function TeamPage() {
         me={admin.id}
         emailOn={emailConfigured().ok}
         roles={{ owner: ROLE_DESCRIPTIONS.owner, reviewer: ROLE_DESCRIPTIONS.reviewer + (reviewersCanMove ? ' Can also move candidates (set in Settings).' : '') }}
-        rows={rows.map((r) => ({
-          id: r.id,
-          name: r.name,
-          email: r.email,
-          role: r.role,
-          isActive: r.isActive,
-          invited: !r.passwordHash,
-          notifications: r.receivesNotifications,
-          lastLogin: r.lastLoginAt ? relativeTime(r.lastLoginAt) : null,
-        }))}
+        requests={rows
+          .filter((r) => r.requestedAt && !r.isActive)
+          .map((r) => ({ id: r.id, name: r.name, email: r.email, asked: relativeTime(r.requestedAt!) }))}
+        rows={rows
+          .filter((r) => !(r.requestedAt && !r.isActive))
+          .map((r) => ({
+            id: r.id,
+            name: r.name,
+            email: r.email,
+            role: r.role,
+            isActive: r.isActive,
+            invited: !r.passwordHash,
+            notifications: r.receivesNotifications,
+            lastLogin: r.lastLoginAt ? relativeTime(r.lastLoginAt) : null,
+          }))}
       />
     </div>
   )

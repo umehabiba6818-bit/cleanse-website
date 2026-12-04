@@ -1,17 +1,32 @@
 'use client'
 
 import { useState } from 'react'
-import { BellOff, Copy, MailPlus, UserPlus } from 'lucide-react'
+import { BellOff, Check, Copy, MailPlus, UserPlus, X } from 'lucide-react'
 import { Avatar, Badge, Button, Card, cx } from '@/components/ui'
 import { Modal, Spinner } from '@/components/client-ui'
 import { toast } from '@/components/toaster'
-import { changeRole, inviteAdmin, resendInvite, setAdminActive, setReceivesNotifications } from '../_actions/team'
+import { approveAccessRequest, changeRole, declineAccessRequest, inviteAdmin, resendInvite, setAdminActive, setReceivesNotifications } from '../_actions/team'
 import { useAction } from '../_components/use-action'
 
+type Request = { id: string; name: string; email: string; asked: string }
 type Row = { id: string; name: string; email: string; role: 'owner' | 'reviewer'; isActive: boolean; invited: boolean; notifications: boolean; lastLogin: string | null }
 
-export function TeamList({ rows, me, emailOn, roles }: { rows: Row[]; me: string; emailOn: boolean; roles: Record<'owner' | 'reviewer', string> }) {
+export function TeamList({
+  requests,
+  rows,
+  me,
+  emailOn,
+  roles,
+}: {
+  requests: Request[]
+  rows: Row[]
+  me: string
+  emailOn: boolean
+  roles: Record<'owner' | 'reviewer', string>
+}) {
   const { exec, pending } = useAction()
+  // The role each request will get when approved; Reviewer unless the owner picks otherwise.
+  const [grant, setGrant] = useState<Record<string, string>>({})
   const [inviting, setInviting] = useState(false)
   const [form, setForm] = useState({ name: '', email: '', role: 'reviewer' })
   const [link, setLink] = useState<string | null>(null)
@@ -26,6 +41,47 @@ export function TeamList({ rows, me, emailOn, roles }: { rows: Row[]; me: string
           </div>
         ))}
       </div>
+      {requests.length > 0 && (
+        <Card className="mb-5 border-amber-200">
+          <div className="border-b border-amber-200 bg-amber-50/70 px-5 py-4 sm:px-6">
+            <h3 className="flex items-center gap-2 text-[15px] font-semibold">
+              Access requests <Badge tone="amber">{requests.length}</Badge>
+            </h3>
+            <p className="mt-0.5 text-sm text-muted">They signed up on the team sign-up page. They can&apos;t sign in until you approve them.</p>
+          </div>
+          <ul className="divide-y divide-line">
+            {requests.map((r) => (
+              <li key={r.id} className="flex flex-wrap items-center gap-x-4 gap-y-3 px-5 py-4 sm:px-6">
+                <Avatar name={r.name} size={38} />
+                <div className="min-w-[200px] flex-1">
+                  <div className="font-semibold">{r.name}</div>
+                  <div className="text-sm text-muted">
+                    {r.email} · asked {r.asked}
+                  </div>
+                </div>
+                <select
+                  className="input h-9 w-auto text-sm"
+                  value={grant[r.id] ?? 'reviewer'}
+                  disabled={pending}
+                  onChange={(e) => setGrant({ ...grant, [r.id]: e.target.value })}
+                  aria-label={`Role to give ${r.name}`}
+                >
+                  <option value="reviewer">Reviewer</option>
+                  <option value="owner">Owner</option>
+                </select>
+                <div className="flex gap-1">
+                  <Button size="sm" variant="success" disabled={pending} onClick={() => exec(() => approveAccessRequest(r.id, grant[r.id] ?? 'reviewer'))}>
+                    <Check className="size-4" /> Approve
+                  </Button>
+                  <Button size="sm" variant="ghost" className="text-red-600" disabled={pending} onClick={() => exec(() => declineAccessRequest(r.id))}>
+                    <X className="size-4" /> Decline
+                  </Button>
+                </div>
+              </li>
+            ))}
+          </ul>
+        </Card>
+      )}
       <Card>
         <div className="flex items-center justify-between border-b border-line px-5 py-4 sm:px-6">
           <h3 className="text-[15px] font-semibold">{rows.length} members</h3>

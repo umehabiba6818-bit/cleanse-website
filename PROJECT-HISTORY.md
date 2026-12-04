@@ -145,6 +145,13 @@ After booking, customers, cleaners and the admin each have their own private pag
 - **Code:** `Training portal/src/app/cleaner/` (one file per piece, plus `cleaner.module.css`). It respects reduced motion.
 - **Backup:** `backups/careers-cleaner-interactive-2026-12-04/`.
 
+**2026-12-04 (late night): team sign-up for Careers.** The owner asked for a sign-up option on the team login.
+- **Sign-up page:** `/careers/admin/signup`, linked as "Create an account" on the team login page.
+- **Approval:** new accounts have no access until an Owner approves them on *Team* → **Access requests** and picks Reviewer or Owner. Declining deletes the account. Owners get a bell notification.
+- **Why approval:** without it, anyone on the internet could see applicants' details and videos.
+- **Database:** new `requested_at` column on `admin_users` (migration `0002_team_signup.sql`, applied automatically).
+- **Backup:** `backups/careers-team-signup-2026-12-04/`.
+
 ## Where things are
 
 | Folder or file | What it is |

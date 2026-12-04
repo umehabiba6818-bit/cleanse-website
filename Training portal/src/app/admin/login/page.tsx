@@ -19,6 +19,12 @@ export default async function AdminLoginPage(props: { searchParams: Promise<{ ne
     <AuthShell title="Hiring team login" subtitle="For Cleanse Co owners and reviewers.">
       <LoginForm audience="admin" next={next} />
       <p className="mt-6 border-t border-line pt-5 text-sm text-muted">
+        New to the team?{' '}
+        <Link href="/admin/signup" className="font-semibold text-brand-700 hover:underline">
+          Create an account
+        </Link>
+      </p>
+      <p className="mt-2 text-sm text-muted">
         Applying for a job?{' '}
         <Link href="/login" className="font-semibold text-brand-700 hover:underline">
           Candidate login
