@@ -16,6 +16,16 @@ export function PublicHeader({ dark = false, showApply = true }: { dark?: boolea
           >
             Candidate login
           </Link>
+          {/* on phones the footer carries Team login: the header has no room for both */}
+          <Link
+            href="/admin/login"
+            className={cx(
+              'hidden h-11 items-center rounded-xl px-3 text-sm font-semibold whitespace-nowrap transition-colors sm:inline-flex',
+              dark ? 'text-white/80 hover:bg-white/10 hover:text-white' : 'text-muted hover:bg-slate-100 hover:text-ink',
+            )}
+          >
+            Team login
+          </Link>
           {showApply && (
             <span className="hidden sm:block">
               <LinkButton href="/sales-rep/apply" size="md" className="h-11">
