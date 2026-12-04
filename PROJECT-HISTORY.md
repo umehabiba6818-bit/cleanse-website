@@ -108,7 +108,8 @@ After booking, customers, cleaners and the admin each have their own private pag
 
 **2026-12-04: Cleanse Careers joined the website.**
 - **What it is:** the hiring and training portal for sales reps, built separately in `Training portal/`. It covers applying with a video intro, training modules, a quiz, roleplays, interview booking, and an admin area for the hiring team.
-- **Where:** it is now served at `/careers` on the website, and the footer link **Careers** opens it. Before, that link only opened an email.
+- **Where:** it is now served at `/careers` on the website. **Careers** is in the top menu (after FAQ) and in the footer. Before, the footer link only opened an email.
+- **Logins:** the careers header has both **Candidate login** (`/careers/login`) and **Team login** (`/careers/admin/login`). On phones, Team login is in the careers footer.
 - **How:** live mode runs it as a second server and the website forwards `/careers` to it. Details are in the "Cleanse Careers" section of `README.md`.
 - **Backups:** the files from before are in `backups/careers-on-website-2026-12-04/`.
 
