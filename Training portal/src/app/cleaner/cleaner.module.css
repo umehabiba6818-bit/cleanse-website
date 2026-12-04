@@ -388,10 +388,51 @@
   }
 }
 
-/* ---------- Bubbles ---------- */
-.bubble {
+/* A one-time sweep of light across a service that just unlocked */
+.flash {
+  background: linear-gradient(100deg, transparent 30%, rgb(52 211 153 / 0.3) 50%, transparent 70%);
+  transform: translateX(110%);
+  animation: flash 900ms cubic-bezier(0.23, 1, 0.32, 1);
+}
+@keyframes flash {
+  from {
+    transform: translateX(-110%);
+  }
+}
+
+/* ---------- Bubbles ----------
+ * Three layers so each motion stays simple: the rider rises (linear), the wobble sways (ease-in-out), the bubble pops.
+ * --rise is set by the container: its height plus room to clear the top edge. */
+.bubbleRider {
   position: absolute;
   bottom: -120px;
+  animation: rise var(--d) linear var(--delay) infinite;
+}
+@keyframes rise {
+  to {
+    transform: translateY(calc(var(--rise, 900px) * -1));
+  }
+}
+.wobble {
+  position: relative;
+  display: block;
+  animation: wobble var(--w) ease-in-out var(--delay) infinite alternate;
+}
+@keyframes wobble {
+  from {
+    transform: translateX(calc(var(--sway) * -1px));
+  }
+  to {
+    transform: translateX(calc(var(--sway) * 1px));
+  }
+}
+.bubbleRider[data-popped],
+.bubbleRider[data-popped] .wobble {
+  animation-play-state: paused;
+}
+.bubble {
+  position: relative;
+  display: block;
   border-radius: 9999px;
   background:
     radial-gradient(circle at 30% 28%, rgb(255 255 255 / 0.85) 0 7%, transparent 9%),
@@ -400,39 +441,76 @@
     radial-gradient(circle, rgb(255 255 255 / 0.04) 55%, rgb(255 255 255 / 0.35) 72%, rgb(255 255 255 / 0.06) 76%);
   box-shadow: inset 0 0 12px rgb(255 255 255 / 0.18);
   cursor: pointer;
-  animation: rise var(--d) linear var(--delay) infinite;
+  pointer-events: auto;
+  transition: transform 160ms cubic-bezier(0.23, 1, 0.32, 1);
 }
-@keyframes rise {
-  0% {
-    transform: translate(0, 0);
-  }
-  25% {
-    transform: translate(calc(var(--sway) * 1px), -32vh);
-  }
-  50% {
-    transform: translate(calc(var(--sway) * -1px), -64vh);
-  }
-  75% {
-    transform: translate(calc(var(--sway) * 1px), -96vh);
-  }
-  100% {
-    transform: translate(0, -130vh);
+@media (hover: hover) {
+  .bubble:hover {
+    transform: scale(1.08);
   }
 }
 .popped {
-  animation: popped 380ms cubic-bezier(0.23, 1, 0.32, 1) forwards;
   pointer-events: none;
+  opacity: 0;
+  animation: popped 260ms cubic-bezier(0.23, 1, 0.32, 1);
 }
 @keyframes popped {
+  from {
+    opacity: 1;
+    transform: scale(1);
+  }
   to {
     opacity: 0;
-    transform: scale(1.5);
+    transform: scale(1.35);
+  }
+}
+/* the ring and droplets of a pop */
+.burst {
+  position: absolute;
+  inset: 0;
+  border-radius: 9999px;
+  border: 2px solid rgb(255 255 255 / 0.75);
+  opacity: 0;
+  animation: burst 420ms cubic-bezier(0.23, 1, 0.32, 1);
+}
+@keyframes burst {
+  from {
+    opacity: 1;
+    transform: scale(0.7);
+  }
+  to {
+    opacity: 0;
+    transform: scale(1.8);
+  }
+}
+.droplet {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 6px;
+  height: 6px;
+  border-radius: 9999px;
+  background: rgb(255 255 255 / 0.85);
+  opacity: 0;
+  animation: droplet 520ms cubic-bezier(0.23, 1, 0.32, 1);
+}
+@keyframes droplet {
+  from {
+    opacity: 1;
+    transform: translate(-50%, -50%);
+  }
+  to {
+    opacity: 0;
+    transform: translate(calc(-50% + var(--x)), calc(-50% + var(--y))) scale(0.4);
   }
 }
 @media (prefers-reduced-motion: reduce) {
-  .bubble {
+  .bubbleRider {
     animation: none;
     bottom: auto;
     top: var(--still-top);
+  }
+  .wobble {
+    animation: none;
   }
 }
