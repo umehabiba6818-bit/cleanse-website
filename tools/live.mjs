@@ -5,12 +5,15 @@
 //   - web/src and web/showcase rebuild into public/v2 and public/v3 on save (a few seconds); everything else in public/
 //     is read from disk on every request, so it is live on the next page load
 //   - every 5 minutes, if anything changed, a snapshot is saved in the change history (git), so any change can be undone
-// `npm start` still runs the site the old way, without any of this.
+//   - Cleanse Careers (the hiring and training portal in "Training portal/") runs alongside at /careers and is rebuilt
+//     when it changes (tools/careers.mjs)
+// `npm start` still runs the site the old way, without any of this (and without /careers).
 import { spawn, execFile } from 'node:child_process';
 import { existsSync, readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { parseEnv } from 'node:util';
 import { build } from 'vite';
+import { startCareers } from './careers.mjs';
 
 const root = resolve(import.meta.dirname, '..');
 const log = (tag, msg) => console.log(`${new Date().toLocaleTimeString()} [${tag}] ${msg}`);
@@ -24,7 +27,10 @@ const env = { ...(existsSync(envFile) ? parseEnv(readFileSync(envFile, 'utf8')) 
 const server = spawn(process.execPath, [...watch.map((p) => `--watch-path=${p}`), 'src/server.js'], {
   cwd: root, stdio: 'inherit', env,
 });
-server.on('exit', (code) => { log('live', `server stopped (${code}); live mode ends`); process.exit(code ?? 1); });
+server.on('exit', (code) => { log('live', `server stopped (${code}); live mode ends`); careers.stop(); process.exit(code ?? 1); });
+
+// 1b. Cleanse Careers at /careers: its own server, which the website forwards to (tools/careers.mjs)
+const careers = startCareers({ root, env, log });
 
 // 2. the two front-end bundles, rebuilt on save. The output folders are not emptied first (as a one-off build does),
 // so visitors never meet a half-empty public/v2 or public/v3 during a rebuild.
@@ -48,7 +54,7 @@ async function snapshot() {
 }
 setInterval(snapshot, 5 * 60 * 1000);
 
-const stop = () => { server.kill(); process.exit(0); };
+const stop = () => { careers.stop(); server.kill(); process.exit(0); };
 process.on('SIGINT', stop);
 process.on('SIGTERM', stop);
 log('live', 'live mode on: saved changes go to the site by themselves');

@@ -24,7 +24,8 @@ const SHOTS = path.join(ART, 'shots')
 const PORT = 3100
 const SMTP_PORT = 2526
 // The portal is served under /careers (src/lib/base-path.ts). Addresses read from a page already carry it, so they go after ORIGIN.
-const ORIGIN = `http://localhost:${PORT}`${nl}const BASE = `ORIGIN/careers`
+const ORIGIN = `http://localhost:${PORT}`
+const BASE = `${ORIGIN}/careers`
 const SETUP_TOKEN = 'e2e-setup-token-0123456789'
 const OWNER = { name: 'Olivia Owner', email: 'owner@example.test', password: 'OwnerPass12345' }
 const REVIEWER = { name: 'Riley Reviewer', email: 'reviewer@example.test', password: 'ReviewPass12345' }

@@ -15,6 +15,9 @@ const nextConfig: NextConfig = {
   // The website's live mode builds into its own folder, so `npm run dev`, `npm run build` and the tests never touch
   // the copy the live site is running.
   distDir: process.env.NEXT_DIST_DIR || '.next',
+  // Live mode's builds skip the type check (type files left in .next from an older build would fail them);
+  // `npm run build`, `npm run typecheck` and the tests still check every type.
+  typescript: { ignoreBuildErrors: process.env.NEXT_SKIP_TYPECHECK === '1' },
   poweredByHeader: false,
   // Server-only packages that load native binaries, WASM or optional cloud SDKs.
   serverExternalPackages: [

@@ -655,12 +655,61 @@ function serveStatic(req, res, pathname) {
   else fs.createReadStream(filePath).pipe(res);
 }
 
+// Cleanse Careers: the hiring and training portal in "Training portal/" is its own Next.js server, which live mode
+// (tools/live.mjs) starts on 127.0.0.1:CAREERS_PORT. Every /careers address is passed to it as it came: the Host and
+// Origin headers stay as the visitor sent them (Next checks them on every form), and uploads and videos stream through
+// both ways. The visitor's address goes along as X-Forwarded-For, taken from Cloudflare's CF-Connecting-IP when the
+// visit came through the public link, so the portal's sign-in limits count each visitor separately.
+const careersPort = Number(process.env.CAREERS_PORT || 3123);
+const hopByHopHeaders = ['connection', 'keep-alive', 'proxy-connection', 'upgrade'];
+const careersStartingPage = `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta http-equiv="refresh" content="8"><title>Cleanse Careers</title><style>body{margin:0;min-height:100vh;display:grid;place-items:center;padding:24px;box-sizing:border-box;font:16px/1.5 system-ui,-apple-system,"Segoe UI",sans-serif;background:#f5f7fa;color:#141a22;text-align:center}main{max-width:420px}h1{font-size:22px;margin:0 0 8px}p{margin:0 0 18px;color:#556070}a{color:#141a22;font-weight:600}</style></head><body><main><h1>Cleanse Careers is starting</h1><p>The careers portal is starting or being updated. This page tries again by itself in a few seconds.</p><a href="/">Back to Cleanse Cleaning</a></main></body></html>`;
+
+function isCareersPath(pathname) {
+  return pathname === '/careers' || pathname.startsWith('/careers/');
+}
+
+function careersUnavailable(res, url) {
+  if (url.pathname.startsWith('/careers/api/')) {
+    res.setHeader('Retry-After', '10');
+    sendJson(res, 503, { error: 'The careers portal is starting. Please try again in a moment.' });
+    return;
+  }
+  res.writeHead(503, { 'Content-Type': 'text/html; charset=utf-8', 'Retry-After': '10', 'Cache-Control': 'no-store', 'X-Content-Type-Options': 'nosniff' });
+  res.end(careersStartingPage);
+}
+
+function proxyCareers(req, res, url) {
+  const headers = { ...req.headers };
+  for (const name of hopByHopHeaders) delete headers[name];
+  headers['x-forwarded-for'] = String(req.headers['cf-connecting-ip'] || req.socket.remoteAddress || '');
+  headers['x-forwarded-proto'] = String(req.headers['x-forwarded-proto'] || 'http');
+  headers['x-forwarded-host'] = String(req.headers['x-forwarded-host'] || req.headers.host || '');
+  const upstream = http.request({ host: '127.0.0.1', port: careersPort, method: req.method, path: req.url, headers }, (reply) => {
+    const replyHeaders = { ...reply.headers };
+    for (const name of hopByHopHeaders) delete replyHeaders[name];
+    res.writeHead(reply.statusCode || 502, replyHeaders);
+    reply.pipe(res);
+  });
+  upstream.on('error', () => {
+    if (res.headersSent) res.destroy();
+    else careersUnavailable(res, url);
+  });
+  res.on('close', () => {
+    if (!res.writableFinished) upstream.destroy();
+  });
+  req.pipe(upstream);
+}
+
 // the chat's estimate assistant (an ES module; loaded once, on the first chat message)
 let assistantLoading = null;
 const chatAssistant = () => (assistantLoading ||= import('./chat-assistant.mjs').then((m) => m.createAssistant(root)));
 
 async function handle(req, res) {
   const url = new URL(req.url, `http://${req.headers.host || 'localhost'}`);
+  if (isCareersPath(url.pathname)) {
+    proxyCareers(req, res, url);
+    return;
+  }
   if (url.pathname === '/api/health' && req.method === 'GET') {
     db.prepare('SELECT 1').get();
     sendJson(res, 200, { status: 'ok', database: 'connected' });
