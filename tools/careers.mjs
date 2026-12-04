@@ -130,10 +130,14 @@ export function startCareers({ root, env, log }) {
     startServer();
   });
 
-  // builds: one at a time; changes saved during a build start another one after it
+  // builds: one at a time; changes saved during a build start another one after it. A change is a file whose modified
+  // time is newer than the version built last: on Windows fs.watch also reports files being read (a build reads them all),
+  // so its events alone would start build after build.
   let builder = null;
   let building = false;
   let buildAgain = false;
+  let builtFrom = builtAt(LIVE); // the newest source time the last build (good or failed) was made from
+  const hasChanges = () => newestSource() > builtFrom;
   const runBuild = () => new Promise((done) => {
     const tail = [];
     builder = spawn(process.execPath, [nextBin, 'build'], {
@@ -154,17 +158,19 @@ export function startCareers({ root, env, log }) {
     try {
       do {
         buildAgain = false;
+        const from = newestSource();
         say(server ? 'building the latest version (about a minute); the current one stays live meanwhile' : 'building the portal (about a minute)');
         rmSync(at(BUILDING), { recursive: true, force: true });
         const result = await runBuild();
         if (stopping) return;
+        builtFrom = from;
         if (!result.ok) {
           say(`build failed; ${server ? 'the site keeps the last good version' : 'the portal stays off until a build works'}. The end of the build output:`);
           for (const line of result.tail) say(`  ${line}`);
           continue;
         }
         await swapIn();
-      } while (buildAgain && !stopping);
+      } while (buildAgain && hasChanges() && !stopping);
     } finally {
       building = false;
     }
@@ -172,10 +178,13 @@ export function startCareers({ root, env, log }) {
 
   // start: the last build at once, then a new one if the portal changed since
   startServer();
-  if (!builtAt(LIVE) || newestSource() > builtAt(LIVE)) build();
+  if (!builtAt(LIVE) || hasChanges()) build();
 
   let changeTimer = null;
-  const changed = () => { clearTimeout(changeTimer); changeTimer = setTimeout(build, 3000); };
+  const changed = () => {
+    clearTimeout(changeTimer);
+    changeTimer = setTimeout(() => { if (hasChanges()) build(); }, 3000);
+  };
   const watchers = SOURCES.filter((p) => existsSync(at(p))).map((p) => watch(at(p), { recursive: true }, changed));
 
   // a new public link: restart, so emails and invites carry the new address

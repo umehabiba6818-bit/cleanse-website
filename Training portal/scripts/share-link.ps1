@@ -53,7 +53,7 @@ if (-not $url) { Stop-Portal; throw "Cloudflare didn't return a link. See $tunne
 
 # 2. Start the portal in production mode, telling it its public address (used in emails and invites).
 $env:NODE_ENV = 'production'
-$env:APP_URL = $url
+$env:APP_URL = "$url/careers"   # the portal lives under /careers (src/lib/base-path.ts)
 $env:PORT = "$Port"
 $node = (Get-Command node).Source
 Start-Process -FilePath $node -ArgumentList @("`"$root\node_modules\next\dist\bin\next`"", 'start', '-p', "$Port") `
@@ -70,6 +70,6 @@ Set-Content -Path (Join-Path $logs 'link.txt') -Value $url -Encoding utf8
 Write-Host ''
 Write-Host "Public link:  $url"
 Write-Host "  Job page:   $url/careers/sales-rep"
-Write-Host "  Admin:      $url/admin"
+Write-Host "  Admin:      $url/careers/admin"
 Write-Host ''
 Write-Host 'To take it down: powershell -ExecutionPolicy Bypass -File scripts\share-link.ps1 -Stop'

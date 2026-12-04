@@ -2,7 +2,7 @@
 
 For anyone joining the project. It covers what the site is, what has been built and changed so far, the rules we
 work by, and how a saved change reaches the live site. The technical details of each part are in `README.md`.
-Last updated 2026-12-02.
+Last updated 2026-12-04.
 
 ## What the site is
 
@@ -45,7 +45,8 @@ After booking, customers, cleaners and the admin each have their own private pag
 
 - **Mistakes go live too.** A failed rebuild keeps the last good version. A server file that crashes keeps the site down until it is fixed and saved again.
 - **There is a change history.** A snapshot is saved every 5 minutes (git, on the owner's PC only), so any change can be undone.
-- **Some files are not shared with Live Share guests:** `.env` (passwords and keys), `data/` (customers and their photos), `backups/` and `labs/scroll-world-ba`.
+- **Cleanse Careers changes go live too:** a saved change in `Training portal/` is live after a rebuild of about a minute. A failed build keeps the last good version.
+- **Some files are not shared with Live Share guests:** `.env` and `.env.local` (passwords and keys), every `data/` folder (customers and their photos; careers candidates, résumés and recordings), `backups/` and `labs/scroll-world-ba`.
 - **The owner's conversations with Claude are not visible to you.** They are kept in Claude's own folder on the owner's PC. This document is their summary.
 
 ## The rules we work by
@@ -105,6 +106,12 @@ After booking, customers, cleaners and the admin each have their own private pag
 - **Live Share:** set up for a partner (`.vsls.json` keeps the private files out).
 - **Change history:** git, with automatic snapshots.
 
+**2026-12-04: Cleanse Careers joined the website.**
+- **What it is:** the hiring and training portal for sales reps, built separately in `Training portal/`. It covers applying with a video intro, training modules, a quiz, roleplays, interview booking, and an admin area for the hiring team.
+- **Where:** it is now served at `/careers` on the website, and the footer link **Careers** opens it. Before, that link only opened an email.
+- **How:** live mode runs it as a second server and the website forwards `/careers` to it. Details are in the "Cleanse Careers" section of `README.md`.
+- **Backups:** the files from before are in `backups/careers-on-website-2026-12-04/`.
+
 ## Where things are
 
 | Folder or file | What it is |
@@ -116,6 +123,8 @@ After booking, customers, cleaners and the admin each have their own private pag
 | `config/pricing.json` | Prices, services, rooms, add-ons, time slots, discounts, service areas |
 | `config/promo-codes.json` | Promo codes (server only, never sent to browsers) |
 | `tools/live.mjs` | Live mode |
+| `Training portal/` | Cleanse Careers, the hiring and training portal at `/careers` (its own Next.js app; see its `README.md`) |
+| `tools/careers.mjs` | Runs and rebuilds Cleanse Careers in live mode |
 | `README.md` | How every part works, in detail |
 
 **Side folders:** not part of the live site, and kept out of the change history.

@@ -28,18 +28,49 @@ The published site runs in **live mode**: `npm.cmd run live` (`tools/live.mjs`),
 | anything in `public/` (pages, booking scripts, styles) | on the next page load |
 | `web/src/` or `web/showcase/` (homepage design, app showcase) | after a rebuild of about 2 seconds |
 | `src/`, `config/pricing.json`, `config/promo-codes.json`, or `public/js/pricing-engine.js`, `room-plan.js`, `service-area.js` | after the server restarts (about a second) |
+| `Training portal/` (Cleanse Careers: `src/`, `public/`, `next.config.ts`, `package.json`, `.env.local`) | after a rebuild of about a minute |
 
 A failed rebuild keeps the last good version on the site. A server change that crashes it keeps the site down until the
 file is fixed and saved again, so save server changes with care.
 
 **A partner edits with VS Code Live Share:** click *Live Share* in the bottom bar, sign in, send the copied link, accept
-them when they join. They edit these same files, at the same time as you. `.vsls.json` keeps `.env`, `data/` (the
-customer database and photos), `backups/` and `labs/scroll-world-ba` out of their reach. Never share a terminal with
+them when they join. They edit these same files, at the same time as you. `.vsls.json` keeps `.env` and `.env.local`,
+every `data/` folder (the customer database and photos; the careers candidates, résumés and recordings), `backups/` and
+`labs/scroll-world-ba` out of their reach. Never share a terminal with
 write access; it would give them control of this PC. The session ends when VS Code here closes.
 
 **Change history:** this folder is a git repository (local only, nothing online). Live mode saves a snapshot every 5
 minutes when something changed, so any change can be undone. `.gitignore` keeps customer data, `.env`, backups and the
 side projects (marketing video, labs, studio…) out of it.
+
+## Cleanse Careers at `/careers` (since 2026-12-04)
+
+The hiring and training portal for the sales rep role (apply with a video intro, training videos, quiz, roleplays,
+interview booking, and an admin area for the hiring team) is its own Next.js app in `Training portal/`. Its
+`README.md` covers what it does and how it is set up. On the website:
+
+- **Addresses:**
+
+  | Who | Page | Address |
+  |---|---|---|
+  | Visitors | Job page | `/careers` (goes to `/careers/sales-rep`) |
+  | Applicants | Apply | `/careers/sales-rep/apply` |
+  | Candidates | Portal | `/careers/portal` |
+  | Hiring team | Admin | `/careers/admin` |
+
+  The footer link **Careers** opens the job page.
+- **Two servers, one site.** Live mode starts the portal as a second server on `127.0.0.1:3123` (`tools/careers.mjs`).
+  The website server forwards every `/careers` address to it, untouched (`proxyCareers` in `src/server.js`). If the
+  portal is not running, `/careers` shows a "Cleanse Careers is starting" page that retries by itself. `npm start` runs
+  the website without the portal.
+- **Builds.** The portal runs a production build kept in `Training portal/.next-live`. A saved change is built next to it
+  (about a minute) and swapped in only when the build succeeds, with a few seconds of the "starting" page.
+- **Its own data and settings.** The portal keeps its own database and uploads in `Training portal/data` and its
+  settings in `Training portal/.env.local`. It doesn't use the website's `.env` or booking database.
+- **Its address in emails and invites** follows the public link (`tools/cloudflared-tunnel.log`): live mode restarts the
+  portal when the link changes. Set `CAREERS_APP_URL` in `.env` once the site has a permanent address.
+- **Signing in.** With a public `https` link, the sign-in cookie is marked secure. Admins sign in through the public
+  link or `http://localhost:3122/careers/admin`, not through this PC's network address.
 
 ## What went live on 2026-11-26 (from the lab `labs/app-showcase`)
 

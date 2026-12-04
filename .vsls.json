@@ -3,7 +3,11 @@
   "gitignore": "none",
   "excludeFiles": [
     "**/.env",
+    "**/.env.local",
+    "**/.env.*.local",
     "data/**",
+    "**/data/**",
+    "Training portal/tests/.artifacts/**",
     "backups/**",
     "**/*.sqlite*",
     "labs/scroll-world-ba/**",
@@ -13,6 +17,8 @@
   ],
   "hideFiles": [
     "node_modules",
-    "**/node_modules"
+    "**/node_modules",
+    "**/.next",
+    "**/.next-live*"
   ]
 }

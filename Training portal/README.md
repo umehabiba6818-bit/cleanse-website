@@ -7,7 +7,29 @@ One web app covering the whole hiring path for the sales rep role:
 3. **Test**: a timed, randomized quiz with a pass mark and retries, plus recorded and written roleplays that the team scores.
 4. **Interview**: candidates book their own interview time and get a calendar invite. The team adds notes and records a decision.
 
-Candidates use `/careers/sales-rep` and their portal at `/portal`. The hiring team uses `/admin`.
+Candidates use `/careers/sales-rep` and their portal at `/careers/portal`. The hiring team uses `/careers/admin`.
+
+## On the Cleanse website (since 2026-12-04)
+
+The portal is **Cleanse Careers**, part of the Cleanse Cleaning website. Every address starts with `/careers`. This
+folder lives inside the website folder, and the website's footer link **Careers** opens it.
+
+- **The prefix.** Next's `basePath` is set to `/careers` in `src/lib/base-path.ts`, and `next.config.ts` reads it from
+  there. Next adds the prefix by itself to `<Link>`, `router` and `redirect()` addresses and to its own files. An address
+  written out by hand (`fetch`, `sendBeacon`, `<a href>`, `<img src>`, or an upload or media URL) goes through
+  `withBase()`. Routes are written without it: the job page is `src/app/sales-rep`, which is served at
+  `/careers/sales-rep`.
+- **How it runs on the website.** The website's live mode (`npm run live` in the website folder, `tools/careers.mjs`)
+  runs a production build of this folder as a second server on `127.0.0.1:3123`. The website server forwards every
+  `/careers` address to it. That build is kept in its own folder, `.next-live`, so `npm run dev`, `npm run build` and the
+  tests here never disturb the live copy.
+- **Saved changes go live by themselves.** When something in `src/`, `public/`, `next.config.ts`, `package.json` or
+  `.env.local` changes, live mode builds the new version next to the running one (about a minute). It swaps the new
+  version in only if the build succeeds. These builds skip the type check, so run `npm run typecheck` or `npm run build`
+  yourself to catch type errors.
+- **`APP_URL` follows the website's public link.** Live mode sets it to `<public link>/careers` and restarts the portal
+  when the link changes. Set `CAREERS_APP_URL` in the website's `.env` for a permanent address.
+- **Data.** The database and uploads are in `./data`, as before. Live Share guests can't open it or `.env.local`.
 
 ---
 
@@ -18,10 +40,10 @@ Needs Node.js 20.9 or newer.
 ```bash
 npm install
 cp .env.example .env.local     # then set SETUP_TOKEN to any long random string
-npm run dev                    # http://localhost:3000
+npm run dev                    # http://localhost:3000/careers
 ```
 
-Open `http://localhost:3000/admin`. On first run it sends you to **Set up the hiring portal**. Enter the `SETUP_TOKEN` value, your name, email and a password; that creates the first **Owner** account. The setup page closes for good once an Owner exists, so you can remove `SETUP_TOKEN` afterwards.
+Open `http://localhost:3000/careers/admin`. On first run it sends you to **Set up the hiring portal**. Enter the `SETUP_TOKEN` value, your name, email and a password; that creates the first **Owner** account. The setup page closes for good once an Owner exists, so you can remove `SETUP_TOKEN` afterwards.
 
 With no other configuration the app runs fully on one machine:
 
@@ -42,7 +64,7 @@ Any Node host that keeps a process running works (a VPS, Render, Railway, Fly.io
 
 | Variable | Why |
 |---|---|
-| `APP_URL` | Public address, e.g. `https://careers.cleansecleaning.ca`. Used in every email link and calendar invite. Must be `https://` in production, or sign-in cookies won't be marked secure. |
+| `APP_URL` | Public address including `/careers`, e.g. `https://cleansecleaning.ca/careers`. Used in every email link and calendar invite. Must be `https://` in production, or sign-in cookies won't be marked secure. |
 | `APP_SECRET` | 64+ random characters. Signs private file links. In production, pages that show files fail with an error until it is set (at least 32 characters). Generate one: `node -e "console.log(require('crypto').randomBytes(48).toString('hex'))"` |
 | `EMAIL_PROVIDER` + its key | Without it, no candidate gets any email (see below). |
 | `DATABASE_URL` | Strongly recommended: managed PostgreSQL (Neon, Supabase, RDS…). The embedded database is fine for one small server but has no backups. Tables are created automatically on start. |
@@ -117,7 +139,8 @@ It also fails if any page shows an error or the server logs one. Screenshots are
 ## Project layout
 
 ```
-src/app/careers/    public job page, application form, privacy notice
+src/app/sales-rep/  public job page and application form (served at /careers/sales-rep)
+src/app/privacy/    privacy notice (served at /careers/privacy)
 src/app/portal/     candidate portal (overview, training, tests, interview, account)
 src/app/admin/      admin area (pipeline, candidates, grading, interviews, content, emails, settings, team)
 src/app/api/        uploads, private media, training progress, calendar files, cron

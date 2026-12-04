@@ -1,6 +1,10 @@
 import type { NextConfig } from 'next'
 import { BASE_PATH } from './src/lib/base-path'
 
+// This folder sits inside the website folder, which has a package-lock.json of its own, so Next is told which
+// folder is the project (otherwise it picks the website folder and warns about two lockfiles).
+const projectRoot = typeof __dirname !== 'undefined' ? __dirname : process.cwd()
+
 const securityHeaders = [
   { key: 'X-Content-Type-Options', value: 'nosniff' },
   { key: 'X-Frame-Options', value: 'SAMEORIGIN' },
@@ -28,7 +32,9 @@ const nextConfig: NextConfig = {
     '@aws-sdk/client-s3',
     '@aws-sdk/s3-request-presigner',
   ],
+  outputFileTracingRoot: projectRoot,
   turbopack: {
+    root: projectRoot,
     rules: {
       '*.css': {
         loaders: ['@tailwindcss/turbopack'],
