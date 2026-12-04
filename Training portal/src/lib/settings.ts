@@ -76,15 +76,16 @@ export const SETTINGS_DEFAULTS = {
   quiz_retry_wait_hours: 24,
 
   // Recordings
-  intro_min_seconds: 60,
+  // One video of up to 3 minutes, with no minimum (since 2026-12-04; it was 1 to 3 minutes).
+  intro_min_seconds: 0,
   intro_max_seconds: 180,
-  // Questions shown on the job page and on screen while candidates record their intro video.
+  // Questions shown on the job page and, one at a time, on screen while candidates record their intro video.
   intro_prompts: [
-    'Where are you from?',
-    "What's your education?",
-    "What's your work history?",
-    'Are you interested in other areas too, like marketing or web development? What piques your interest?',
-    'Why do you want to join Cleanse Co in this role?',
+    'Tell us about yourself.',
+    'What is your education?',
+    'What is your previous work experience?',
+    'What other areas interest you, like marketing, web development or app testing?',
+    'Why would you like to join Cleanse Co?',
   ] as string[],
   recording_max_mb: 200,
 

@@ -13,7 +13,7 @@ import { createAuthToken } from '@/lib/auth/tokens'
 import { queueAdminEmail, queueEmail } from '@/lib/email/send'
 import { notifyAdmins } from '@/lib/audit'
 import { appUrl } from '@/lib/env'
-import { firstName } from '@/lib/format'
+import { firstName, fmtLength } from '@/lib/format'
 import { queueTranscription } from '@/lib/jobs'
 
 export type ApplyResult = { ok: true; firstName: string } | { ok: false; error: string; fieldErrors?: Record<string, string> }
@@ -38,7 +38,8 @@ export async function submitApplication(input: ApplicationInput): Promise<ApplyR
   if (!phone) errors.phone = 'Enter a valid phone number, like +1 416 555 0123.'
   if (!s.experience_options.includes(data.experience)) errors.experience = 'Choose your experience from the list.'
   const languages = data.languages.filter((l) => s.language_options.includes(l))
-  if (data.source && !s.source_options.includes(data.source)) errors.source = 'Choose an option from the list.'
+  if (!languages.length) errors.languages = 'Choose at least one language from the list.'
+  if (!s.source_options.includes(data.source)) errors.source = 'Choose an option from the list.'
   if (data.linkedinUrl && !isLinkedInUrl(data.linkedinUrl)) errors.linkedinUrl = 'Enter a LinkedIn profile link (linkedin.com/in/…).'
   if (Object.keys(errors).length) return { ok: false, error: 'Please check the highlighted fields.', fieldErrors: errors }
 
@@ -68,22 +69,21 @@ export async function submitApplication(input: ApplicationInput): Promise<ApplyR
     return { ok: false, error: 'Your intro needs to be a video. Please record it with your camera.', fieldErrors: { intro: 'Record your intro video with your camera.' } }
   }
   const duration = intro.durationSec ?? data.intro.durationSec
-  if (duration && (duration < Number(s.intro_min_seconds) - 2 || duration > Number(s.intro_max_seconds) + 3)) {
+  const minIntro = Number(s.intro_min_seconds)
+  const maxIntro = Number(s.intro_max_seconds)
+  if (duration && (duration < minIntro - 2 || duration > maxIntro + 3)) {
     return {
       ok: false,
-      error: `Your intro needs to be between ${Math.round(Number(s.intro_min_seconds) / 60)} and ${Math.round(Number(s.intro_max_seconds) / 60)} minutes.`,
+      error: minIntro > 0 ? `Your intro needs to be between ${fmtLength(minIntro)} and ${fmtLength(maxIntro)}.` : `Your intro can be up to ${fmtLength(maxIntro)}.`,
       fieldErrors: { intro: 'Recording length is outside the allowed range.' },
     }
   }
 
-  let resumeId: string | null = null
-  if (data.resume) {
-    const [r] = await db.select().from(media).where(eq(media.id, data.resume.mediaId))
-    if (!r || r.purpose !== 'resume' || r.status !== 'ready' || r.candidateId || !r.uploadTokenHash || !safeEqual(sha256(data.resume.uploadToken), r.uploadTokenHash)) {
-      return { ok: false, error: 'Your résumé upload could not be found. Please upload it again.', fieldErrors: { resume: 'Please upload your résumé again.' } }
-    }
-    resumeId = r.id
+  const [r] = await db.select().from(media).where(eq(media.id, data.resume.mediaId))
+  if (!r || r.purpose !== 'resume' || r.status !== 'ready' || r.candidateId || !r.uploadTokenHash || !safeEqual(sha256(data.resume.uploadToken), r.uploadTokenHash)) {
+    return { ok: false, error: 'Your résumé upload could not be found. Please upload it again.', fieldErrors: { resume: 'Please upload your résumé again.' } }
   }
+  const resumeId = r.id
 
   let created: { candidateId: string; recordingId: string }
   try {

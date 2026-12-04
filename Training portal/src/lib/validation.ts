@@ -22,9 +22,9 @@ export const ApplicationSchema = z.object({
   phone: z.string().trim().min(7, 'Enter your phone number.').max(30),
   availability: z.array(z.enum(['mornings', 'afternoons', 'evenings', 'weekends'])).min(1, 'Choose at least one shift time.'),
   experience: z.string().trim().min(1, 'Choose your experience.').max(80),
-  languages: z.array(z.string().max(40)).max(25).default([]),
+  languages: z.array(z.string().max(40)).min(1, 'Choose at least one language.').max(25),
   linkedinUrl: z.string().trim().max(300).optional().default(''),
-  source: z.string().trim().max(80).optional().default(''),
+  source: z.string().trim().min(1, 'Tell us how you heard about us.').max(80),
   consent: z.literal(true, { message: 'Please confirm your consent to continue.' }),
   intro: z.object({
     mediaId: z.string().uuid(),
@@ -33,13 +33,14 @@ export const ApplicationSchema = z.object({
     durationSec: z.number().min(0).max(4000),
     source: z.enum(['recorded', 'uploaded']),
   }),
-  resume: z
-    .object({
+  // Required since 2026-12-04, like languages and source. Only LinkedIn stays optional.
+  resume: z.object(
+    {
       mediaId: z.string().uuid(),
       uploadToken: z.string().min(10).max(100),
-    })
-    .nullable()
-    .optional(),
+    },
+    { message: 'Upload your résumé.' },
+  ),
 })
 
 export type ApplicationInput = z.input<typeof ApplicationSchema>

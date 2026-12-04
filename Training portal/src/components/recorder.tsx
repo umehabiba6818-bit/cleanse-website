@@ -17,7 +17,6 @@ export type RecordingResult = {
 
 export type RecordingMode = 'video' | 'audio'
 type Mode = RecordingMode
-type Phase = 'choose' | 'requesting' | 'ready' | 'countdown' | 'recording' | 'review' | 'uploading' | 'done' | 'error'
 
 const VIDEO_TYPES = ['video/webm;codecs=vp9,opus', 'video/webm;codecs=vp8,opus', 'video/webm', 'video/mp4;codecs=avc1,mp4a.40.2', 'video/mp4']
 const AUDIO_TYPES = ['audio/webm;codecs=opus', 'audio/webm', 'audio/mp4', 'audio/ogg;codecs=opus']
@@ -41,37 +40,34 @@ function extFor(mime: string, mode: Mode) {
   return mode === 'audio' ? 'webm' : 'webm'
 }
 
-function clock(s: number) {
+export function clock(s: number) {
   const v = Math.max(0, Math.floor(s))
   return `${Math.floor(v / 60)}:${String(v % 60).padStart(2, '0')}`
 }
 
+export type RecorderPhase = 'choose' | 'requesting' | 'ready' | 'countdown' | 'recording' | 'review' | 'uploading' | 'done' | 'error'
+
 /**
- * Records a video or voice answer in the browser and uploads it. There is deliberately no way to
- * pick a file from the device: answers must be recorded here. `modes` sets what's offered.
+ * The recording itself, shared by the Recorder below and the intro video studio: camera or
+ * microphone access, a 3-2-1 countdown, recording up to maxSeconds, then upload. There is
+ * deliberately no way to pick a file from the device: answers must be recorded here.
  */
-export function Recorder({
+export function useRecorder({
   purpose,
-  modes = ['video', 'audio'],
-  minSeconds,
+  modes,
   maxSeconds,
   maxBytes,
-  prompts,
-  promptTitle = 'Talk about',
   onChange,
   initial,
 }: {
   purpose: 'intro' | 'roleplay'
-  modes?: RecordingMode[]
-  minSeconds: number
+  modes: RecordingMode[]
   maxSeconds: number
   maxBytes: number
-  prompts: string[]
-  promptTitle?: string
   onChange: (r: RecordingResult | null) => void
   initial?: RecordingResult | null
 }) {
-  const [phase, setPhase] = useState<Phase>(initial ? 'done' : 'choose')
+  const [phase, setPhase] = useState<RecorderPhase>(initial ? 'done' : 'choose')
   const [mode, setMode] = useState<Mode>(initial?.mediaType ?? modes[0] ?? 'video')
   const [error, setError] = useState<string | null>(null)
   const [elapsed, setElapsed] = useState(0)
@@ -87,11 +83,11 @@ export function Recorder({
   const chunksRef = useRef<Blob[]>([])
   const startRef = useRef(0)
   const tickRef = useRef<number | null>(null)
+  const countdownRef = useRef<number | null>(null)
   const previewRef = useRef<HTMLVideoElement>(null)
   const audioCtxRef = useRef<AudioContext | null>(null)
   const rafRef = useRef<number | null>(null)
   const abortRef = useRef<AbortController | null>(null)
-  const videoOnly = modes.length === 1 && modes[0] === 'video'
 
   const supported = typeof window !== 'undefined' && !!navigator.mediaDevices?.getUserMedia && typeof MediaRecorder !== 'undefined'
 
@@ -108,6 +104,7 @@ export function Recorder({
     return () => {
       stopStream()
       if (tickRef.current) window.clearInterval(tickRef.current)
+      if (countdownRef.current) window.clearInterval(countdownRef.current)
       abortRef.current?.abort()
     }
   }, [stopStream])
@@ -186,10 +183,11 @@ export function Recorder({
     setPhase('countdown')
     setCountdown(3)
     let n = 3
-    const id = window.setInterval(() => {
+    countdownRef.current = window.setInterval(() => {
       n -= 1
       if (n <= 0) {
-        window.clearInterval(id)
+        if (countdownRef.current) window.clearInterval(countdownRef.current)
+        countdownRef.current = null
         startRecording()
       } else setCountdown(n)
     }, 800)
@@ -243,6 +241,8 @@ export function Recorder({
 
   function reset() {
     abortRef.current?.abort()
+    if (countdownRef.current) window.clearInterval(countdownRef.current)
+    countdownRef.current = null
     stopStream()
     setBlob(null)
     setDuration(0)
@@ -253,7 +253,7 @@ export function Recorder({
     onChange(null)
   }
 
-  async function useRecording() {
+  async function accept() {
     if (!blob) return
     if (blob.size > maxBytes) {
       setError(`This recording is larger than ${Math.round(maxBytes / 1024 / 1024)} MB. Please record a shorter one.`)
@@ -280,6 +280,35 @@ export function Recorder({
       setPhase('review')
     }
   }
+
+  return { phase, mode, error, elapsed, countdown, blob, blobUrl, duration, progress, level, previewRef, supported, openDevices, beginCountdown, stopRecording, reset, accept }
+}
+
+/** The recorder used for roleplay answers: video or voice, `modes` sets what's offered. */
+export function Recorder({
+  purpose,
+  modes = ['video', 'audio'],
+  minSeconds,
+  maxSeconds,
+  maxBytes,
+  prompts,
+  promptTitle = 'Talk about',
+  onChange,
+  initial,
+}: {
+  purpose: 'intro' | 'roleplay'
+  modes?: RecordingMode[]
+  minSeconds: number
+  maxSeconds: number
+  maxBytes: number
+  prompts: string[]
+  promptTitle?: string
+  onChange: (r: RecordingResult | null) => void
+  initial?: RecordingResult | null
+}) {
+  const { phase, mode, error, elapsed, countdown, blob, blobUrl, duration, progress, level, previewRef, supported, openDevices, beginCountdown, stopRecording, reset, accept } =
+    useRecorder({ purpose, modes, maxSeconds, maxBytes, onChange, initial })
+  const videoOnly = modes.length === 1 && modes[0] === 'video'
 
   const tooShort = minSeconds > 0 && duration > 0 && duration < minSeconds - 0.5
   const remaining = maxSeconds - elapsed
@@ -457,7 +486,7 @@ export function Recorder({
               <Button type="button" variant="secondary" onClick={reset}>
                 <RotateCcw className="size-4" /> Record again
               </Button>
-              <Button type="button" onClick={useRecording} disabled={tooShort}>
+              <Button type="button" onClick={accept} disabled={tooShort}>
                 <CheckCircle2 className="size-4" /> Use this recording
               </Button>
             </div>
