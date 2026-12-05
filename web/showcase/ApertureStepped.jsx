@@ -43,6 +43,7 @@ import Counter from './bits/Counter.jsx';
 import { focus as focusSound, shutter as shutterSound } from './shutter.js';
 import LiveApp, { L } from './LiveApp.jsx';
 import LiveStage from './LiveStage.jsx';
+import { markNear, useNear } from './near.js';
 import './live.css';
 
 const EASE = [0.23, 1, 0.32, 1];
@@ -206,6 +207,7 @@ const leave = (k) => (k < 1 ? { opacity: 0, y: -14, transition: { duration: 0.2 
 
 /* ---------- a library photo: fans out of the phone, then (photo 1) becomes the print ---------- */
 const LibraryCard = memo(function LibraryCard({ i, sp, gRef, g: _g }) { // g: re-render when the stage is resized
+  const near = useNear(); // the photo loads once the visitor heads this way (near.js)
   const calc = (v) => {
     const g = gRef.current; if (!g) return { x: 0, y: 0, scale: 0, rotate: 0, opacity: 0 };
     const { card } = g;
@@ -238,7 +240,7 @@ const LibraryCard = memo(function LibraryCard({ i, sp, gRef, g: _g }) { // g: re
   const g = gRef.current;
   return (
     <motion.figure className="ap-card" style={{ x, y, scale, rotate, opacity, width: g?.card.w, height: g?.card.h, zIndex: 10 - i }}>
-      <img src={LIBRARY[i].src} alt={LIBRARY[i].alt} draggable="false" loading="lazy" />
+      {near && <img src={LIBRARY[i].src} alt={LIBRARY[i].alt} draggable="false" />}
     </motion.figure>
   );
 });
@@ -366,13 +368,13 @@ function Stage({ sp, p, still, mobile, ch, lsp, q, mode, par, pad = 0 }) {
     const obs = new IntersectionObserver(([e]) => setSeen(e.isIntersecting));
     obs.observe(el); return () => obs.disconnect();
   }, []);
-  // the camera's film (here and in the phone) loads once the visitor heads this way, from about a screen and a half
-  // before the stage, not with the page: on a slow connection the hero film above gets the bandwidth first. The poster
-  // covers any wait (2026-12-05, speed).
-  const [near, setNear] = useState(false);
+  // the camera's film (here and in the phone) and the showcase's photos load once the visitor heads this way, from about
+  // a screen and a half before the stage, not with the page: on a slow connection the hero film above gets the
+  // bandwidth first. The poster covers any wait (2026-12-05, speed; see near.js).
+  const near = useNear();
   useEffect(() => {
     const el = ref.current; if (!el || near) return undefined;
-    const obs = new IntersectionObserver(([e]) => { if (e.isIntersecting) setNear(true); }, { rootMargin: '150% 0px' });
+    const obs = new IntersectionObserver(([e]) => { if (e.isIntersecting) markNear(); }, { rootMargin: '150% 0px' });
     obs.observe(el); return () => obs.disconnect();
   }, [near]);
   const camLive = p < T.shot;
@@ -502,8 +504,8 @@ function Stage({ sp, p, still, mobile, ch, lsp, q, mode, par, pad = 0 }) {
         <>
           {/* proof: before → after, the whole stage */}
           <motion.div className="ap-proof" style={{ opacity: proofOp, x: bgX, y: bgY, scale: 1.04 }} aria-hidden="true">
-            <img src={IMG('bathroom-before')} alt="" loading="lazy" />
-            <motion.img src={IMG('bathroom-after')} alt="" loading="lazy" style={{ clipPath: wipeClip }} />
+            {near && <img src={IMG('bathroom-before')} alt="" />}
+            {near && <motion.img src={IMG('bathroom-after')} alt="" style={{ clipPath: wipeClip }} />}
             <motion.i className="ap-proof-edge" style={{ left: wipeLeft, opacity: wipeLine }} />
             <motion.span className="ap-proof-tag" style={{ opacity: beforeOp }}>Before</motion.span>
             <motion.span className="ap-proof-tag is-a" style={{ opacity: afterOp }}>After ✦</motion.span>

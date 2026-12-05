@@ -7,6 +7,7 @@
  */
 import { motion, useTransform } from 'framer-motion';
 import { FIX, L, MARK_D, ROOMS } from './LiveApp.jsx';
+import { useNear } from './near.js';
 
 const clamp01 = (v) => (v < 0 ? 0 : v > 1 ? 1 : v);
 const seg = (v, [a, b]) => clamp01((v - a) / (b - a));
@@ -33,9 +34,10 @@ function FeedCard({ i, lsp, g, from }) {
   const x = useTransform(lsp, (v) => calc(v).x), y = useTransform(lsp, (v) => calc(v).y);
   const scale = useTransform(lsp, (v) => calc(v).s), opacity = useTransform(lsp, (v) => calc(v).o), rotate = useTransform(lsp, (v) => calc(v).r);
   const live = useTransform(lsp, (v) => (v >= e && (i === FEED.length - 1 || v < L.events[i + 1]) ? 1 : 0));
+  const near = useNear(); // the photo loads once the visitor heads for the showcase (near.js)
   return (
     <motion.figure className="ap-card ap-feed" style={{ x, y, scale, opacity, rotate, width: g.card.w, height: g.card.h, zIndex: 10 + i }}>
-      <img src={FEED[i].src} alt="" draggable="false" />
+      {near && <img src={FEED[i].src} alt="" draggable="false" />}
       <figcaption><motion.i style={{ opacity: live }} />{FEED[i].label}</figcaption>
     </motion.figure>
   );
@@ -59,6 +61,7 @@ export default function LiveStage({ lsp, q, g, cover, still }) {
   const ring = useTransform(lsp, (v) => 1 - seg(v, [L.swap[0] + 0.006, L.swap[1] - 0.004]));
   const noteOp = useTransform(lsp, (v) => seg(v, [L.card + 0.03, L.card + 0.05]) * (1 - leave(v)));
   const fixed = q >= L.updated;
+  const near = useNear(); // the fix photos load once the visitor heads for the showcase (near.js)
 
   return (
     <>
@@ -67,9 +70,9 @@ export default function LiveStage({ lsp, q, g, cover, still }) {
         <div aria-hidden="true">
           {FEED.map((_, i) => <FeedCard key={i} i={i} lsp={lsp} g={g} from={from} />)}
           <motion.figure className="ap-card ap-fixprint" style={{ x: px, y: py, scale: ps, rotate: pr, opacity: pOp, width: pw, height: ph }}>
-            <img src={FIX.src} alt="" draggable="false" />
+            {near && <img src={FIX.src} alt="" draggable="false" />}
             <svg viewBox={`0 0 ${FIX.w} ${FIX.h}`} preserveAspectRatio="none"><motion.path d={MARK_D} style={{ opacity: ring }} /></svg>
-            <motion.img className="ap-fix-dev" src={FIX.retake} alt="" draggable="false" style={{ clipPath: dev }} />
+            {near && <motion.img className="ap-fix-dev" src={FIX.retake} alt="" draggable="false" style={{ clipPath: dev }} />}
             {!still && <motion.i className="ap-fix-edge" style={{ top: devEdge, opacity: devEdgeOp }} />}
             <figcaption className={fixed ? 'is-ok' : ''}><i />{fixed ? 'Photo updated' : 'Fix requested'}</figcaption>
           </motion.figure>
