@@ -2,7 +2,7 @@
 
 For anyone joining the project. It covers what the site is, what has been built and changed so far, the rules we
 work by, and how a saved change reaches the live site. The technical details of each part are in `README.md`.
-Last updated 2026-12-04.
+Last updated 2026-12-05.
 
 ## What the site is
 
@@ -159,6 +159,28 @@ After booking, customers, cleaners and the admin each have their own private pag
 - **Reduced motion:** devices set to reduce motion still see both at rest.
 - **Code:** `web/src/home.jsx`, `home.css`, `web/showcase/site.css`, `public/index.html`.
 - **Backup:** `backups/homepage-always-on-2026-12-04/`.
+
+**2026-12-05: the website is faster on the public link.** The owner said the site was slow.
+- **Why it was slow:** every byte reaches visitors over the laptop's home upload, about 0.5 MB/s, and Cloudflare's quick tunnel caches nothing. The server also sent scripts uncompressed and without cache headers, so every visit re-downloaded everything. On top of that, the page fetched 2 hero clips, the showcase camera video and 1.3 MB of showcase photos at the same time as the first clip.
+- **Server (`src/server.js`):**
+  - Pages, scripts and styles now leave compressed (brotli or gzip, kept in memory per file version). `home.js` goes from 476 KB to 133 KB.
+  - Every file carries an ETag and `Cache-Control: no-cache`, so a returning browser gets a tiny "unchanged" (304), and a saved change still shows on the next load.
+- **Homepage (`public/index.html`, `web/src/home.jsx`):** hero clips 2 and 3 now load while the previous clip plays, not with the page.
+- **App showcase (`web/showcase/near.js`, `ApertureStepped.jsx`, `LiveStage.jsx`, `PhoneApp.jsx`):** its camera film and photos load once the visitor scrolls within about a screen and a half of it.
+- **Result on the public link:**
+
+  | | Before | After |
+  |---|---|---|
+  | Page ready | 6.3 s | 2.5–3 s |
+  | Fully loaded | 12.4 s | 5 s |
+  | Hero film moving | 5.3–7.5 s | about 4.8 s, as the intro lifts |
+  | Returning visit | everything again | about 7 KB |
+
+  Nothing looks different.
+- **Not done (the owner's call):**
+  - Hero clip 1 and the showcase's `messy-home.mp4` each carry about 1 MB of empty padding next to a Google C2PA content credential (the "made with Google AI" label inside the file). Removing the padding starts the film about 0.7 s sooner. It would leave the picture untouched, but the label would no longer verify.
+  - Re-encoding the videos smaller, and a permanent address on the company's own domain (Cloudflare could then cache files near visitors), would help more.
+- **Backup:** `backups/site-speed-2026-12-05/`.
 
 ## Where things are
 
