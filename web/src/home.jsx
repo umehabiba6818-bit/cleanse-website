@@ -110,6 +110,19 @@ function hero(startAt) {
       }
     });
   });
+  // clips 2 and 3 are not fetched with the page (index.html marks them preload="none"), so the page and the first clip get
+  // the connection to themselves. Each clip starts loading once the one before it has finished loading or is half-way
+  // through, well before the switch (2026-12-05, speed).
+  videos.forEach((video, index) => {
+    const next = videos[(index + 1) % videos.length];
+    const warm = () => {
+      const loadedTo = video.buffered.length ? video.buffered.end(video.buffered.length - 1) : 0;
+      if (!video.duration || (loadedTo < video.duration - 0.5 && video.currentTime < video.duration / 2)) return;
+      video.removeEventListener('timeupdate', warm);
+      if (next.preload !== 'auto') next.preload = 'auto';
+    };
+    video.addEventListener('timeupdate', warm);
+  });
   // reduced motion (a device setting): the film stays still; otherwise it plays as before
   if (still) videos[0].pause();
   else {

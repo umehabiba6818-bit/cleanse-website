@@ -2,6 +2,7 @@ const http = require('node:http');
 const fs = require('node:fs');
 const path = require('node:path');
 const crypto = require('node:crypto');
+const zlib = require('node:zlib');
 const { DatabaseSync } = require('node:sqlite');
 const { createMarkup, imageSize } = require('./markup');
 
@@ -587,6 +588,58 @@ function authorized(req) {
     && crypto.timingSafeEqual(expectedBuffer, suppliedBuffer);
 }
 
+/* Speed (2026-12-05). The public link reaches this server over the laptop's home internet, so every byte counts:
+ *  - text files (pages, scripts, styles) leave compressed: brotli, or gzip for a browser without it. Each file is
+ *    compressed once per version and kept in memory; a quick pass answers the first request, and a smaller one made in
+ *    the background takes its place.
+ *  - every file carries an ETag and Last-Modified with "Cache-Control: no-cache": a returning browser asks "changed?"
+ *    and gets a tiny 304 when it hasn't, while a saved change still shows on the very next page load (live mode). */
+const COMPRESSIBLE = new Set(['.html', '.js', '.mjs', '.css', '.json', '.svg', '.txt', '.xml', '.webmanifest', '.map']);
+const packed = new Map(); // file path -> { version, br, gzip }
+
+function pickEncoding(header) {
+  const offered = String(header || '').toLowerCase().split(',')
+    .map((part) => part.trim().split(/\s*;\s*q\s*=\s*/))
+    .filter(([, q]) => q === undefined || Number(q) > 0)
+    .map(([name]) => name);
+  if (offered.includes('br')) return 'br';
+  if (offered.includes('gzip')) return 'gzip';
+  return null;
+}
+
+function packedBody(filePath, stat, encoding) {
+  const version = `${stat.size}-${stat.mtimeMs}`;
+  let entry = packed.get(filePath);
+  if (!entry || entry.version !== version) {
+    if (packed.size >= 400) packed.clear();
+    entry = { version };
+    packed.set(filePath, entry);
+  }
+  if (!entry[encoding]) {
+    const raw = fs.readFileSync(filePath);
+    if (encoding === 'br') {
+      const params = (quality) => ({ params: { [zlib.constants.BROTLI_PARAM_QUALITY]: quality, [zlib.constants.BROTLI_PARAM_SIZE_HINT]: raw.length } });
+      entry.br = zlib.brotliCompressSync(raw, params(5));
+      zlib.brotliCompress(raw, params(11), (error, best) => {
+        if (!error && packed.get(filePath) === entry && best.length < entry.br.length) entry.br = best;
+      });
+    } else {
+      entry.gzip = zlib.gzipSync(raw, { level: 9 });
+    }
+  }
+  return entry[encoding];
+}
+
+function notModified(req, etag, stat) {
+  const ifNoneMatch = req.headers['if-none-match'];
+  if (ifNoneMatch) {
+    const bare = (tag) => tag.trim().replace(/^W\//, '');
+    return ifNoneMatch.trim() === '*' || ifNoneMatch.split(',').some((tag) => bare(tag) === bare(etag));
+  }
+  const since = Date.parse(req.headers['if-modified-since'] || '');
+  return Number.isFinite(since) && Math.floor(stat.mtimeMs / 1000) * 1000 <= since;
+}
+
 function serveStatic(req, res, pathname) {
   let decoded;
   try {
@@ -626,13 +679,44 @@ function serveStatic(req, res, pathname) {
     '.webp': 'image/webp',
   };
   const contentType = types[path.extname(filePath)] || 'application/octet-stream';
+  const compressible = COMPRESSIBLE.has(path.extname(filePath).toLowerCase());
+  const encoding = compressible && stat.size >= 1024 && stat.size <= 8 * 1024 * 1024 && !req.headers.range
+    ? pickEncoding(req.headers['accept-encoding'])
+    : null;
+  const etag = `"${stat.size.toString(36)}-${Math.floor(stat.mtimeMs).toString(36)}${encoding ? `-${encoding}` : ''}"`;
+  const validators = {
+    'Cache-Control': 'no-cache',
+    ETag: etag,
+    'Last-Modified': stat.mtime.toUTCString(),
+    ...(compressible ? { Vary: 'Accept-Encoding' } : {}),
+  };
+  if (notModified(req, etag, stat)) {
+    res.writeHead(304, validators);
+    res.end();
+    return;
+  }
   const headers = {
     'Content-Type': contentType,
     'Accept-Ranges': 'bytes',
+    ...validators,
     'X-Content-Type-Options': 'nosniff',
     'Referrer-Policy': 'strict-origin-when-cross-origin',
     'X-Frame-Options': 'SAMEORIGIN',
   };
+  if (encoding) {
+    let body = null;
+    try {
+      body = packedBody(filePath, stat, encoding);
+    } catch (error) {
+      console.error(`Could not compress ${pathname}; sending it as is:`, error.message);
+    }
+    if (body) {
+      res.writeHead(200, { ...headers, 'Content-Encoding': encoding, 'Content-Length': body.length });
+      res.end(req.method === 'HEAD' ? undefined : body);
+      return;
+    }
+    headers.ETag = `"${stat.size.toString(36)}-${Math.floor(stat.mtimeMs).toString(36)}"`;
+  }
   // byte ranges: iPhone Safari only plays a video (the hero films, the showcase clips) when the server answers them,
   // and every browser uses them to seek and to load a video in pieces
   const range = /^bytes=(\d*)-(\d*)$/.exec(String(req.headers.range || '').trim());
