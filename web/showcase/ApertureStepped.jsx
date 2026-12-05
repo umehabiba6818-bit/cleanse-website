@@ -238,7 +238,7 @@ const LibraryCard = memo(function LibraryCard({ i, sp, gRef, g: _g }) { // g: re
   const g = gRef.current;
   return (
     <motion.figure className="ap-card" style={{ x, y, scale, rotate, opacity, width: g?.card.w, height: g?.card.h, zIndex: 10 - i }}>
-      <img src={LIBRARY[i].src} alt={LIBRARY[i].alt} draggable="false" />
+      <img src={LIBRARY[i].src} alt={LIBRARY[i].alt} draggable="false" loading="lazy" />
     </motion.figure>
   );
 });
@@ -366,6 +366,15 @@ function Stage({ sp, p, still, mobile, ch, lsp, q, mode, par, pad = 0 }) {
     const obs = new IntersectionObserver(([e]) => setSeen(e.isIntersecting));
     obs.observe(el); return () => obs.disconnect();
   }, []);
+  // the camera's film (here and in the phone) loads once the visitor heads this way, from about a screen and a half
+  // before the stage, not with the page: on a slow connection the hero film above gets the bandwidth first. The poster
+  // covers any wait (2026-12-05, speed).
+  const [near, setNear] = useState(false);
+  useEffect(() => {
+    const el = ref.current; if (!el || near) return undefined;
+    const obs = new IntersectionObserver(([e]) => { if (e.isIntersecting) setNear(true); }, { rootMargin: '150% 0px' });
+    obs.observe(el); return () => obs.disconnect();
+  }, [near]);
   const camLive = p < T.shot;
   const wasLive = useRef(true);
   const hasG = !!g;
@@ -493,8 +502,8 @@ function Stage({ sp, p, still, mobile, ch, lsp, q, mode, par, pad = 0 }) {
         <>
           {/* proof: before → after, the whole stage */}
           <motion.div className="ap-proof" style={{ opacity: proofOp, x: bgX, y: bgY, scale: 1.04 }} aria-hidden="true">
-            <img src={IMG('bathroom-before')} alt="" />
-            <motion.img src={IMG('bathroom-after')} alt="" style={{ clipPath: wipeClip }} />
+            <img src={IMG('bathroom-before')} alt="" loading="lazy" />
+            <motion.img src={IMG('bathroom-after')} alt="" loading="lazy" style={{ clipPath: wipeClip }} />
             <motion.i className="ap-proof-edge" style={{ left: wipeLeft, opacity: wipeLine }} />
             <motion.span className="ap-proof-tag" style={{ opacity: beforeOp }}>Before</motion.span>
             <motion.span className="ap-proof-tag is-a" style={{ opacity: afterOp }}>After ✦</motion.span>
@@ -529,7 +538,7 @@ function Stage({ sp, p, still, mobile, ch, lsp, q, mode, par, pad = 0 }) {
                       <motion.div style={live ? (tap ? { x: oldX } : { x: oldX, filter: oldDim }) : undefined}>
                         {/* the camera box: the messy-rooms video (held while the full-screen view covers it or the photo
                             just taken shows, then carrying on from that moment); the laundry clip at the instruction */}
-                        <PhoneApp {...app} camSrc={LIBRARY[0].src} camVideo={app.at === 'special' ? LAUNDRY : MESSY}
+                        <PhoneApp {...app} camSrc={LIBRARY[0].src} camVideo={!near ? undefined : app.at === 'special' ? LAUNDRY : MESSY}
                           camFrom={app.at === 'special' ? undefined : shotAt} camHold={app.at === 'special' ? undefined : p < T.fan[0] || live || still} camRate={app.at === 'special' ? undefined : MESSY_RATE}
                           camShotRef={shotRef} still={still} />
                         {/* touch: the same dimming as a plain dark layer (a filter on the whole screen repaints it every frame) */}
@@ -571,7 +580,7 @@ function Stage({ sp, p, still, mobile, ch, lsp, q, mode, par, pad = 0 }) {
 
           {/* the opening: a dark veil, the crisp camera view, the viewfinder and the line */}
           <motion.div className="ap-crisp" style={{ left: cX, top: cY, width: cW, height: cH, borderRadius: cR, opacity: cOp, x: cDX, y: cDY }} aria-hidden="true">
-            <video ref={camRef} className="ap-crisp-vid" src={MESSY} poster={MESSY_POSTER} muted loop playsInline preload="auto"
+            <video ref={camRef} className="ap-crisp-vid" src={MESSY} poster={MESSY_POSTER} muted loop playsInline preload={near ? 'auto' : 'none'}
               disablePictureInPicture disableRemotePlayback tabIndex={-1} />
           </motion.div>
           <motion.div className="ap-veil" style={{ opacity: veil }} aria-hidden="true" />

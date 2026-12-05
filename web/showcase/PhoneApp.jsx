@@ -155,7 +155,7 @@ export default function PhoneApp({ photosOn, at, shot, frozen, bare, libraryPres
                     <CamVideo src={camVideo} from={camFrom} hold={camHold} rate={camRate} />
                   </motion.div>
                 ) : (
-                  <motion.img key={camSrc} src={camSrc} alt="" className={`pa-cam-img${still ? '' : ' is-live'}`}
+                  <motion.img key={camSrc} src={camSrc} alt="" loading="lazy" className={`pa-cam-img${still ? '' : ' is-live'}`}
                     initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration: 0.5 }} />
                 )}
               </AnimatePresence>

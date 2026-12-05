@@ -167,17 +167,9 @@
     await Promise.all(tasks);
   }
 
-  // each frame fetches its photos when it comes within about two screens of view, not with the page, so the top of the
-  // page loads first on a slow connection (2026-12-05, speed)
   root.querySelectorAll('.bag-cat .bag-ba').forEach((ba) => {
     attachCompare(ba);
-    let started = false;
-    const start = () => { if (!started) { started = true; show(ba, ba.dataset.cat, state[ba.dataset.cat]); } };
-    new IntersectionObserver((entries, o) => {
-      if (!entries.some((e) => e.isIntersecting)) return;
-      o.disconnect();
-      start();
-    }, { rootMargin: '200% 0px' }).observe(ba);
+    show(ba, ba.dataset.cat, 0);
   });
 
   /* ---------- lightbox: the same comparison, larger ---------- */
