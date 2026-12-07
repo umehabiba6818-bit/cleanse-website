@@ -88,6 +88,183 @@
   </div>
 </section>
 
+<section class="ax" id="personalize" aria-labelledby="app-title">
+  <!-- The Cleanse app (2026-12-07): the four main features as tiles with small live demos (web/showcase/features.js and
+       features.css), then the iPhone showcase that acts them out (ApertureStepped.jsx, mounted on #ax-root), then the
+       app's other features. Only features shown in the owner's app recordings or the App Store listing are named. -->
+  <div class="axf">
+    <div class="wrap">
+      <div class="axf-head" data-reveal>
+        <p class="eyebrow">The Cleanse app · iOS &amp; Android</p>
+        <h2 class="h2" id="app-title">More control. More clarity. <em>A better clean.</em></h2>
+        <p class="lead">Your cleaning experience, all in one app. Show us what matters, stay connected with your cleaner, and follow your cleaning journey from start to finish.</p>
+      </div>
+      <ol class="axf-grid" aria-label="Four things you can do in the Cleanse app">
+        <li class="axf-card">
+          <div class="axd axd-cam" data-demo="cam" aria-hidden="true">
+            <div class="axd-view">
+              <img class="axd-photo" data-src="/images/app-features/stovetop.jpg" alt="">
+              <span class="axd-corners"><i></i><i></i><i></i><i></i></span>
+              <span class="axd-hint">Point at the area to show us</span>
+              <span class="axd-shutter"><i></i></span>
+              <span class="axd-flash"></span>
+              <span class="axd-stack"><img data-src="/images/app-features/stovetop.jpg" alt=""><img data-src="/images/app-features/oven-thumb.jpg" alt=""><img data-src="/images/app-features/shower-thumb.jpg" alt=""></span>
+              <span class="axd-count"><b data-count>0</b> reference photos</span>
+            </div>
+            <span class="axd-lib"><svg viewBox="0 0 24 24"><rect x="6" y="3.5" width="14.5" height="12.5" rx="2"/><path d="M3.5 7.5v10a3 3 0 0 0 3 3h10"/><path d="m8.5 13.5 3.2-3.4 2.3 2.2 1.6-1.4 2.6 2.6"/></svg>Choose from photo library</span>
+          </div>
+          <div class="axf-text">
+            <p class="axf-num"><b>01</b> Photos</p>
+            <h3 class="axf-title">Show us what needs attention</h3>
+            <p class="axf-strong">Capture photos and highlight exactly what needs cleaning.</p>
+            <p class="axf-body">Take a photo of the spot or choose one from your library. Add as many as you need, and your cleaner knows exactly where to focus.</p>
+            <a class="axf-btn" href="#ax-root" data-app-demo="1"><span class="axf-play" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M9 6.8v10.4l8.2-5.2z"/></svg></span>Watch the demo<span class="sr-only">: show us what needs attention</span></a>
+          </div>
+        </li>
+        <li class="axf-card">
+          <div class="axd axd-note" data-demo="note" aria-hidden="true">
+            <img class="axd-bg" data-src="/images/app-features/laundry.jpg" alt="">
+            <div class="axd-sheet">
+              <p class="axd-label">Special instructions</p>
+              <div class="axd-row">
+                <div class="axd-field"><span class="axd-ph">e.g., Pay special attention to the kitchen</span><span class="axd-typed" data-typed="Cleaning supplies are in the cupboard above the washing machine."></span><i class="axd-caret"></i></div>
+                <span class="axd-add">Add</span>
+              </div>
+              <div class="axd-item"><div class="axd-item-in"><div><b>Cleaning supplies are in the cupboard above the washing machine.</b><span>Optional</span></div><em><svg viewBox="0 0 24 24"><path d="M7 7l10 10M17 7 7 17"/></svg></em></div></div>
+            </div>
+          </div>
+          <div class="axf-text">
+            <p class="axf-num"><b>02</b> Notes</p>
+            <h3 class="axf-title">Add notes &amp; special instructions</h3>
+            <p class="axf-strong">Give your cleaner the details that matter.</p>
+            <p class="axf-body">Add a note to any photo, explain what needs special care, and say where the supplies are, all before the clean begins.</p>
+            <a class="axf-btn" href="#ax-root" data-app-demo="2"><span class="axf-play" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M9 6.8v10.4l8.2-5.2z"/></svg></span>Watch the demo<span class="sr-only">: notes and special instructions</span></a>
+          </div>
+        </li>
+        <li class="axf-card">
+          <div class="axd axd-ba" data-demo="ba" aria-hidden="true">
+            <img class="axd-before" data-src="/images/app-features/bathroom-before.jpg" alt="">
+            <img class="axd-after" data-src="/images/app-features/bathroom-after.jpg" alt="">
+            <span class="axd-edge"></span>
+            <span class="axd-tag">Before</span><span class="axd-tag is-a">After</span>
+            <div class="axd-req"><span class="axd-req-ico">📸</span><div class="axd-req-t"><b>Require Before &amp; After Photos</b><span class="axd-badge"><span>Optional</span><span>Required</span></span></div><span class="axd-switch"><i></i></span></div>
+          </div>
+          <div class="axf-text">
+            <p class="axf-num"><b>03</b> Before &amp; after</p>
+            <h3 class="axf-title">Before &amp; after photos</h3>
+            <p class="axf-strong">See the difference your clean makes.</p>
+            <p class="axf-body">Require before &amp; after photos and your cleaner documents every room, before and after the work.</p>
+            <a class="axf-btn" href="#ax-root" data-app-demo="3"><span class="axf-play" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M9 6.8v10.4l8.2-5.2z"/></svg></span>Watch the demo<span class="sr-only">: before and after photos</span></a>
+          </div>
+        </li>
+        <li class="axf-card">
+          <div class="axd axd-fix" data-demo="fix" aria-hidden="true">
+            <span class="axd-frame">
+              <img class="axd-orig" data-src="/images/before-after/kitchen-sink-before.jpg" alt="">
+              <img class="axd-retake" data-src="/images/before-after/kitchen-sink-after.jpg" alt="">
+              <svg class="axd-mark" viewBox="0 0 309 418" preserveAspectRatio="none"><path pathLength="1" d="M88 223L99 216L112 210L126 206L140 204L155 203L169 204L182 206L195 209L206 213L217 218L228 223L237 230L245 237L251 245L256 255L258 264L257 274L254 284L247 294L239 303L229 310L217 317L204 322L191 326L177 329L163 331L149 333L135 333L121 332L107 330L94 326L81 320L71 314L62 305L56 296L53 286L52 276L54 266L59 256L65 247L72 238L81 230L91 222L102 215L114 209L127 204L142 200L157 197"/></svg>
+            </span>
+            <span class="axd-bubble"><span class="axd-who">You</span><span class="axd-typed" data-typed="Could you clean this area again?"></span><i class="axd-caret"></i></span>
+            <span class="axd-sent"><svg viewBox="0 0 24 24"><path d="M22 2 11 13M22 2l-7 20-4-9-9-4z"/></svg>In your cleaner's app</span>
+            <span class="axd-done"><svg viewBox="0 0 24 24"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg>Photo updated</span>
+          </div>
+          <div class="axf-text">
+            <p class="axf-num"><b>04</b> Fixes</p>
+            <h3 class="axf-title">Live photo markup &amp; corrections</h3>
+            <p class="axf-strong">Point it out. Get it corrected.</p>
+            <p class="axf-body">During the clean, circle a spot on any photo and add a note. Your cleaner gets it right away and sends back an updated photo.</p>
+            <a class="axf-btn" href="#ax-root" data-app-demo="4"><span class="axf-play" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M9 6.8v10.4l8.2-5.2z"/></svg></span>Watch the demo<span class="sr-only">: live photo markup and corrections</span></a>
+          </div>
+        </li>
+      </ol>
+      <div class="axf-dots" aria-hidden="true"><i class="is-on"></i><i></i><i></i><i></i></div>
+    </div>
+  </div>
+
+  <div id="ax-root"></div>
+  <noscript><div class="wrap"><p class="lead">The step-by-step app demo needs JavaScript. In the Cleanse app you can add reference photos with notes, leave special instructions, require before &amp; after photos, and mark a photo during the clean to ask for a fix.</p></div></noscript>
+
+  <div class="axs" aria-labelledby="axs-title">
+    <div class="wrap">
+      <div class="axs-head" data-reveal>
+        <p class="eyebrow">Also in the app</p>
+        <h2 class="h2" id="axs-title">Stay connected, <em>start to finish.</em></h2>
+        <p class="lead">Everything else that keeps you and your cleaner on the same page, from booking to the final photo.</p>
+      </div>
+      <ul class="axs-grid">
+        <li class="axs-card">
+          <div class="axv axv-map" aria-hidden="true">
+            <svg class="axv-streets" viewBox="0 0 200 96" preserveAspectRatio="none"><path d="M0 78H200M0 30H200M0 54H60M72 0V96M150 0V96M110 30V96"/></svg>
+            <svg class="axv-route" viewBox="0 0 200 96" preserveAspectRatio="none"><path d="M24 78H72V30H150V18"/></svg>
+            <span class="axv-mover"><i class="axv-car"></i></span>
+            <span class="axv-home"><svg viewBox="0 0 24 24"><path d="M3.5 11 12 4l8.5 7M6 9.5V20h12V9.5"/></svg></span>
+            <span class="axv-eta"><i></i>On the way</span>
+          </div>
+          <h3 class="axs-t">Live cleaner tracking</h3>
+          <p class="axs-d">Follow your cleaner's arrival in real time on the day of your clean.</p>
+        </li>
+        <li class="axs-card">
+          <div class="axv axv-chat" aria-hidden="true">
+            <span class="axv-msg is-them">Hi! I'm on my way.</span>
+            <span class="axv-msg is-me">Great, see you soon!</span>
+            <span class="axv-typing"><i></i><i></i><i></i></span>
+          </div>
+          <h3 class="axs-t">In-app chat</h3>
+          <p class="axs-d">Message your assigned cleaner directly in the app.</p>
+        </li>
+        <li class="axs-card">
+          <div class="axv axv-rec" aria-hidden="true">
+            <span class="axv-thumb"><img data-src="/images/app-features/bedroom-before-thumb.jpg" alt=""><em>Before</em></span>
+            <span class="axv-thumb is-a"><img data-src="/images/app-features/bedroom-after-thumb.jpg" alt=""><em>After</em></span>
+          </div>
+          <h3 class="axs-t">Before &amp; after records</h3>
+          <p class="axs-d">Your before &amp; after photos stay with the booking, kept for your records.</p>
+        </li>
+        <li class="axs-card">
+          <div class="axv axv-instr" aria-hidden="true">
+            <span class="axv-line"><b>Pay special attention to the kitchen.</b><span class="axv-state"><span>Optional</span><span>Required</span></span></span>
+            <span class="axv-req"><i class="axv-box"><svg viewBox="0 0 24 24"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg></i>Mark as required</span>
+          </div>
+          <h3 class="axs-t">Special instructions</h3>
+          <p class="axs-d">Leave notes for the whole visit and mark the important ones as required.</p>
+        </li>
+        <li class="axs-card">
+          <div class="axv axv-rooms" aria-hidden="true">
+            <span class="axv-room"><b>Kitchen</b><i></i><i></i></span>
+            <span class="axv-room"><b>Bathroom</b><i></i><i></i></span>
+            <span class="axv-room"><b>Bedroom</b><i></i><i></i></span>
+          </div>
+          <h3 class="axs-t">Live photo gallery</h3>
+          <p class="axs-d">Room-by-room before &amp; after photos arrive while the clean is happening.</p>
+        </li>
+        <li class="axs-card">
+          <div class="axv axv-freq" aria-hidden="true">
+            <span class="axv-seg"><i class="axv-seg-on"></i><span>One time</span><span>Weekly</span><span>Bi-weekly</span><span>Monthly</span></span>
+          </div>
+          <h3 class="axs-t">One-time or recurring</h3>
+          <p class="axs-d">Book once, or repeat your clean weekly, bi-weekly or monthly.</p>
+        </li>
+        <li class="axs-card">
+          <div class="axv axv-homes" aria-hidden="true">
+            <span class="axv-home-card"><svg viewBox="0 0 24 24"><path d="M3.5 11 12 4l8.5 7M6 9.5V20h12V9.5"/><path d="M10 20v-5.5h4V20"/></svg>Home</span>
+            <span class="axv-home-card is-b"><svg viewBox="0 0 24 24"><rect x="5" y="3.5" width="14" height="17" rx="1.5"/><path d="M9 8h2M13 8h2M9 12h2M13 12h2M10.5 20.5v-4h3v4"/></svg>Condo</span>
+          </div>
+          <h3 class="axs-t">Multiple properties</h3>
+          <p class="axs-d">Manage more than one property from the same app.</p>
+        </li>
+        <li class="axs-card">
+          <div class="axv axv-addons" aria-hidden="true">
+            <span class="axv-addon"><i class="axv-box"><svg viewBox="0 0 24 24"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg></i>Inside fridge</span>
+            <span class="axv-addon"><i class="axv-box"><svg viewBox="0 0 24 24"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg></i>Inside microwave</span>
+          </div>
+          <h3 class="axs-t">Add-on services</h3>
+          <p class="axs-d">Add extras like inside the fridge or microwave and see your estimated total as you go.</p>
+        </li>
+      </ul>
+    </div>
+  </div>
+</section>
+
 <section class="appbar" aria-label="Download the Cleanse app">
   <div class="wrap appbar-in">
     <div class="appbar-text">
@@ -124,9 +301,6 @@
 </section>
 
 <div class="marq-clip"><div class="marq" aria-hidden="true"><div id="marq"><span>Kitchens</span><span>Bathrooms</span><span>Baseboards</span><span>Windows</span><span>Move-out cleans</span><span>Offices</span><span>Short-term rentals</span><span>Post-renovation</span></div></div></div>
-
-<section class="ax" id="personalize" aria-labelledby="ax-title"><div id="ax-root"></div>
-<noscript><div class="wrap"><h2 class="h2" id="ax-title">Show us what needs attention.</h2><p class="lead">In the Cleanse app you can require before &amp; after photos, add reference photos with notes, and leave special instructions for your cleaner.</p></div></noscript></section>
 
 <div class="lab-seam"><section class="ink stats-band lab-sheet" aria-label="Cleanse Cleaning in numbers">
   <div class="wrap">
