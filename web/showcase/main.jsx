@@ -10,9 +10,7 @@ import './aperture.css';
 import './stepped.css';
 import './reveal.css';
 import './site.css';
-import './features.css'; // the app section's intro, feature tiles and "Also in the app" (2026-12-07)
 import './site.js';
-import './features.js';
 import './touch-perf.js'; // touch devices: nothing animates off screen
 
 const mount = document.getElementById('ax-root');

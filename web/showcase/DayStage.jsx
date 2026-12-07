@@ -37,7 +37,7 @@ export default function DayStage({ dsp, d, g, lsp, still }) {
   const msgOp = (at) => (v) => seg(v, [at, at + 0.012]);
   const m0 = useTransform(dsp, msgOp(MSGS[0].at)), m1 = useTransform(dsp, msgOp(MSGS[1].at)), m2 = useTransform(dsp, msgOp(MSGS[2].at));
   const mOps = [m0, m1, m2];
-  const msgDim = useTransform(dsp, (v) => 1 - 0.6 * Math.min(seg(v, D.callIn), 1 - seg(v, D.callOut)));
+  const msgDim = useTransform(dsp, (v) => 1 - 0.78 * Math.min(seg(v, D.callIn), 1 - seg(v, D.callOut)));
   const callOp = useTransform(dsp, (v) => Math.min(seg(v, [D.callIn[0] + 0.01, D.callIn[1]]), 1 - seg(v, D.callOut)));
   const callY = useTransform(callOp, (o) => (still ? 0 : (1 - o) * 16));
   const secs = 1 + Math.floor(6 * seg(d, D.tick));
@@ -77,7 +77,8 @@ export default function DayStage({ dsp, d, g, lsp, still }) {
             <span className="ap-dcall-ico">{Ti.phone(20)}</span>
             <div><b>Private call · 00:0{secs}</b><span>{Ti.lock(12)}Connected through Cleanse. Neither number is shown.</span></div>
           </motion.div>
-          <motion.div className="ap-dequip" style={{ left: X(HOME[0]) - 150, top: Y(HOME[1]) + 46, opacity: eqOp }}>
+          {/* right of the route's last climb, under home, one chip a line */}
+          <motion.div className="ap-dequip" style={{ left: X(HOME[0] - 12), top: Y(HOME[1]) + 44, maxWidth: g.W - X(HOME[0] - 12) - 20, opacity: eqOp }}>
             <p className="ap-kick"><span className="ap-dot" />Equipment verified</p>
             <div>{EQUIP.map((e) => <em key={e}>{Ti.check(12)}{e}</em>)}</div>
           </motion.div>

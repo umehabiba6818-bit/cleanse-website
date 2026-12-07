@@ -78,9 +78,9 @@
 .aps-back:focus-visible, .aps-next:focus-visible { outline: 2px solid var(--aqua); outline-offset: 3px; }
 .aps-ring { position: absolute; inset: -1px; border-radius: inherit; border: 1.5px solid var(--aqua); pointer-events: none; animation: aps-ring 2.6s cubic-bezier(.23, 1, .32, 1) infinite; }
 @keyframes aps-ring { 0% { opacity: .8; transform: scale(1); } 70%, 100% { opacity: 0; transform: scale(1.04, 1.3); } }
-/* phones: the features as four equal buttons above Back / Next */
+/* phones: the features as five equal buttons above Back / Next */
 @media (max-width: 899px) {
-  .aps.is-tap .ap-hud { left: 16px; right: 16px; bottom: calc(80px + env(safe-area-inset-bottom)); transform: none; display: grid; grid-template-columns: repeat(4, 1fr); gap: 3px; padding: 3px;
+  .aps.is-tap .ap-hud { left: 16px; right: 16px; bottom: calc(80px + env(safe-area-inset-bottom)); transform: none; display: grid; grid-template-columns: repeat(5, 1fr); gap: 2px; padding: 3px;
     -webkit-backdrop-filter: none; backdrop-filter: none; background: rgb(12 18 20 / .88); }
   .aps.is-tap .ap-hud-b { justify-content: center; gap: 6px; height: 38px; padding: 0 4px; font-size: .78rem; }
   .aps.is-tap .ap-hud-b .is-long { display: none; }
@@ -89,8 +89,9 @@
 }
 /* the chat button carries its label from 561px: keep clear of it */
 @media (min-width: 561px) and (max-width: 899px) { .aps-tap { right: 168px; } }
-/* very narrow phones: the feature numbers only on the bar */
-@media (max-width: 359px) { .aps.is-tap .ap-hud-b .is-short { display: none; } }
+/* phones: the short names only (five fit across); very narrow phones: the feature numbers only */
+@media (max-width: 479px) { .aps.is-tap .ap-hud-b b { display: none; } .aps.is-tap .ap-hud-b { padding: 0 2px; font-size: .74rem; } }
+@media (max-width: 339px) { .aps.is-tap .ap-hud-b b { display: inline; } .aps.is-tap .ap-hud-b .is-short { display: none; } }
 /* a tablet or a touch laptop: one row at the bottom (features left, Back / Next right, clear of the chat button) */
 @media (min-width: 900px) {
   .aps.is-tap .ap-hud { left: 5.5vw; transform: none; }
