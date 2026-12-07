@@ -684,11 +684,15 @@ function useScenes(still, tap) {
   const at = useRef(0); const busy = useRef(false); const queue = useRef(0); const runs = useRef([]);
   const playing = useRef({ t0: 0, ms: 1 }); // when the current scene started and how long it plays
   const stopAll = () => { runs.current.forEach((a) => a.stop()); runs.current = []; };
-  const go = useCallback((to, { jump = false } = {}) => {
+  // the black cut of a jump (cue) runs on its own, so a scene starting never freezes it half way
+  const cutRun = useRef(null); const cueTok = useRef(0);
+  const clearCut = () => { cueTok.current++; cutRun.current?.stop(); cutRun.current = cut.get() > 0 ? animate(cut, 0, { duration: 0.3, ease: 'easeOut' }) : null; };
+  const go = useCallback((to, { jump = false, fromCue = false } = {}) => {
     to = Math.max(0, Math.min(LAST, to));
     const from = at.current;
     if (to === from && !busy.current) return;
     stopAll();
+    if (!fromCue) clearCut(); // anything else that moves the story cancels a jump in progress
     at.current = to; setScene(to);
     if (still) {
       // reduced motion: the scene changes at once, then holds for a moment so one gesture is still one scene
@@ -720,7 +724,7 @@ function useScenes(still, tap) {
     if (tap) { runs.current = [run]; return; } // touch: no camera breath (it scales the whole stage on every frame)
     const breath = animate(pulse, [0, 1, 0], { duration: Math.max(0.9, ms / 1000), delay: lead / 1000, ease: 'easeInOut', times: [0, 0.35, 1] });
     runs.current = [run, breath];
-  }, [rv, pulse, still, tap]);
+  }, [rv, pulse, cut, still, tap]);
   // a step forward or back; returns false at either end (then the page is free to scroll on).
   // While a scene plays, one more step can be queued once `queueAfter` (0–1) of it has played; it plays after this one
   // has landed and held for DWELL. Nothing is ever skipped or sped up.
@@ -741,17 +745,19 @@ function useScenes(still, tap) {
     to = Math.max(0, Math.min(LAST, to));
     stopAll(); queue.current = 0;
     if (still || to === 0) { go(to, { jump: true }); return; }
+    const tok = ++cueTok.current;
     busy.current = true;
     playing.current = { t0: performance.now(), ms: (CUT.out + CUT.in) * 1000 + SCENES[to].ms };
-    const fadeOut = animate(cut, 1, { duration: CUT.out, ease: 'easeIn', onComplete: () => {
+    cutRun.current?.stop();
+    cutRun.current = animate(cut, 1, { duration: CUT.out, ease: 'easeIn', onComplete: () => {
+      if (tok !== cueTok.current) return; // cancelled while the stage went dark
       at.current = to - 1; setScene(to - 1); rv.set(SCENES[to - 1].r);
-      const fadeIn = animate(cut, 0, { duration: CUT.in, ease: 'easeOut', delay: 0.12 });
-      const wait = setTimeout(() => { busy.current = false; go(to); }, 260);
-      runs.current = [fadeIn, { stop: () => clearTimeout(wait) }];
+      cutRun.current = animate(cut, 0, { duration: CUT.in, ease: 'easeOut', delay: 0.12 });
+      const wait = setTimeout(() => { if (tok !== cueTok.current) return; busy.current = false; go(to, { fromCue: true }); }, 260);
+      runs.current = [{ stop: () => clearTimeout(wait) }];
     } });
-    runs.current = [fadeOut];
   }, [cut, go, rv, still]);
-  const reset = useCallback(() => { stopAll(); queue.current = 0; busy.current = false; at.current = 0; setScene(0); rv.set(0); cut.set(0); }, [rv, cut]);
+  const reset = useCallback(() => { stopAll(); cueTok.current++; cutRun.current?.stop(); cutRun.current = null; queue.current = 0; busy.current = false; at.current = 0; setScene(0); rv.set(0); cut.set(0); }, [rv, cut]);
   const isBusy = useCallback(() => busy.current, []);
   return useMemo(() => ({ rv, pulse, cut, scene, go, step, cue, reset, isBusy, at }), [rv, pulse, cut, scene, go, step, cue, reset, isBusy]);
 }
@@ -825,7 +831,8 @@ function useWheelDriver({ enabled, track, sec, player, still }) {
     const skipOut = () => {
       setActive(false);
       const s = sec.current; if (!s) return;
-      const y = s.getBoundingClientRect().bottom + scrollY;
+      // to the top of "Also in the app", which rises over the last screen of this section
+      const y = Math.round(s.getBoundingClientRect().bottom + scrollY - innerHeight);
       pl.current.go(LAST, { jump: true });
       const l = lenis(); if (l && !still) l.scrollTo(y, { duration: 1.4 }); else scrollTo({ top: y, behavior: still ? 'auto' : 'smooth' });
     };

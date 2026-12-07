@@ -78,6 +78,9 @@
   background: rgb(255 255 255 / .94); color: #0b0d0e; font: 600 .68rem/1 var(--f-body); opacity: 0; transform: translateY(-6px); transition: opacity .4s, transform .5s var(--ease); }
 .axd-count b { font: 700 .86rem/1 var(--f-display); }
 .axd-cam:not([data-n="0"]) .axd-count { opacity: 1; transform: none; }
+/* once photos are counted, the hint steps aside (both sit at the top of the small frame) */
+.axd-hint { transition: opacity .35s ease, transform .35s var(--ease); }
+.axd-cam:not([data-n="0"]) .axd-hint { opacity: 0; transform: translateY(-4px); }
 .axd-lib { display: flex; align-items: center; justify-content: center; gap: 8px; height: 38px; margin: 8px; border-radius: 12px; background: #fff; color: #0b6e73;
   box-shadow: 0 0 0 1px #dfe3e8; font: 600 .76rem/1 var(--f-body); transition: transform .18s var(--ease), background-color .2s; }
 .axd-lib svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
