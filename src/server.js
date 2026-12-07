@@ -562,9 +562,23 @@ async function handleUploads(req, res, url) {
   return true;
 }
 
+// The visitor's address. Behind a proxy on this same machine (Caddy on the server, cloudflared on the laptop) every
+// request arrives from 127.0.0.1, so the proxy's X-Forwarded-For is used then: its last entry is the address the proxy
+// itself saw (Caddy sets it, Cloudflare appends it). Anything else is the connection's own address, so a visitor can't
+// choose their own key by sending the header. Without this, every visitor shared one booking limit (2026-12-07).
+function clientIp(req) {
+  const peer = req.socket.remoteAddress || '';
+  if (peer === '127.0.0.1' || peer === '::1' || peer === '::ffff:127.0.0.1') {
+    const forwarded = String(req.headers['x-forwarded-for'] || '').split(',').map((s) => s.trim()).filter(Boolean);
+    if (forwarded.length) return forwarded[forwarded.length - 1];
+    if (req.headers['cf-connecting-ip']) return String(req.headers['cf-connecting-ip']).trim();
+  }
+  return peer || 'unknown';
+}
+
 function limitRequest(req, scope = 'booking', limit = requestLimit) {
   const now = Date.now();
-  const key = `${scope}:${req.socket.remoteAddress || 'unknown'}`;
+  const key = `${scope}:${clientIp(req)}`;
   const recent = (ipRequests.get(key) || []).filter((time) => now - time < requestWindow);
   if (recent.length >= limit) return false;
   recent.push(now);
@@ -766,7 +780,7 @@ function careersUnavailable(res, url) {
 function proxyCareers(req, res, url) {
   const headers = { ...req.headers };
   for (const name of hopByHopHeaders) delete headers[name];
-  headers['x-forwarded-for'] = String(req.headers['cf-connecting-ip'] || req.socket.remoteAddress || '');
+  headers['x-forwarded-for'] = clientIp(req);
   headers['x-forwarded-proto'] = String(req.headers['x-forwarded-proto'] || 'http');
   headers['x-forwarded-host'] = String(req.headers['x-forwarded-host'] || req.headers.host || '');
   const upstream = http.request({ host: '127.0.0.1', port: careersPort, method: req.method, path: req.url, headers }, (reply) => {

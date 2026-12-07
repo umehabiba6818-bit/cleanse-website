@@ -235,6 +235,14 @@ After booking, customers, cleaners and the admin each have their own private pag
   - On the running site: the container loads on every page, and the Ads tag loads once, from the container.
 - **Backup:** `backups/google-tag-manager-2026-12-07/` (with `RESTORE.md`).
 
+**2026-12-07: getting ready to publish on DigitalOcean.**
+- **`deploy/`:** the server setup (Ubuntu 24.04 in Toronto, Node 26.13.0 like the laptop, Caddy with automatic HTTPS, two services, nightly backups, firewall). How it works is in `deploy/README.md`.
+- **`tools/publish.mjs`:** publishes from this computer with a git push. It can also show the status or roll back. Only the website's files are sent; customer data on the server is never touched.
+- **SSH key:** `~/.ssh/cleanse_do`, made for the server.
+- **Fixed in `src/server.js`:** the booking limit (8 per window) used the address of whatever connected. Behind a proxy (Cloudflare's tunnel now, Caddy later), every visitor looked like one, so a busy day could block real bookings. `clientIp()` now reads the proxy's X-Forwarded-For, and only when the connection comes from this machine.
+  - Tested on a separate test copy: each visitor gets their own limit, and a faked header doesn't get around it.
+- **Found:** the website's `.env` has no `ADMIN_TOKEN` and no Stripe keys, so the admin page and card payments are off. That's for the owner to decide.
+
 ## Where things are
 
 | Folder or file | What it is |

@@ -1,0 +1,22 @@
+# The Cleanse Cleaning website (src/server.js). Caddy in front sends it the visitors; only Caddy can reach it.
+[Unit]
+Description=Cleanse Cleaning website
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+User=cleanse
+Group=cleanse
+WorkingDirectory=/srv/cleanse/app
+# these win over the same names in web.env (the laptop's .env, copied once)
+Environment=HOST=127.0.0.1 PORT=3122 CAREERS_PORT=3123
+Environment=CLEANSE_DB_PATH=/srv/cleanse/data/cleanse.sqlite CLEANSE_UPLOADS_DIR=/srv/cleanse/data/uploads
+ExecStart=/usr/local/bin/node --env-file-if-exists=/srv/cleanse/env/web.env src/server.js
+Restart=always
+RestartSec=3
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=full
+
+[Install]
+WantedBy=multi-user.target

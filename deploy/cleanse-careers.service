@@ -1,0 +1,23 @@
+# Cleanse Careers ("Training portal/", Next.js), which the website shows at /careers. Its own settings are in its
+# .env.local (copied once from the laptop); its data (database, videos) is in /srv/cleanse/careers-data.
+[Unit]
+Description=Cleanse Careers portal
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+User=cleanse
+Group=cleanse
+WorkingDirectory=/srv/cleanse/careers
+Environment=NODE_ENV=production NEXT_TELEMETRY_DISABLED=1 PORT=3123 NEXT_DIST_DIR=.next-prod DATA_DIR=/srv/cleanse/careers-data
+# APP_URL: the portal's full address, written into its emails (https://new.cleansecleaning.ca/careers until the switch)
+EnvironmentFile=/srv/cleanse/env/careers.env
+ExecStart=/usr/local/bin/node node_modules/next/dist/bin/next start -p 3123 -H 127.0.0.1
+Restart=always
+RestartSec=3
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=full
+
+[Install]
+WantedBy=multi-user.target

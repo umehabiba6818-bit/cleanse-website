@@ -1,0 +1,63 @@
+#!/usr/bin/env bash
+# Publishing, on the server: runs after `node tools/publish.mjs` pushes the site from the laptop (deploy/README.md).
+#   1. puts the pushed version in /srv/cleanse/app (customer data lives in /srv/cleanse/data and is never touched)
+#   2. rebuilds the careers portal only if its files changed; the running portal keeps serving until the new build works
+#   3. restarts the website and checks it answers; if it does not, the previous version goes back automatically
+set -euo pipefail
+GIT_DIR=/srv/cleanse/repo.git; APP=/srv/cleanse/app; PORTAL="$APP/Training portal"
+DEPLOYED=/srv/cleanse/deployed; LOG=/srv/cleanse/deploys.log
+export GIT_DIR
+
+new=""
+while read -r _old rev ref; do [ "$ref" = "refs/heads/main" ] && new="$rev"; done
+[ -n "$new" ] || { echo "Nothing to publish (only the main branch is published)."; exit 0; }
+prev="$(cat "$DEPLOYED" 2>/dev/null || true)"
+echo "Publishing ${new:0:7} ..."
+git --work-tree="$APP" checkout -q -f "$new"
+
+wait_for() { # url, seconds
+  for _ in $(seq 1 "$2"); do curl -fsS -o /dev/null --max-time 3 "$1" && return 0; sleep 1; done; return 1
+}
+
+# the careers portal
+portal_changed=1
+if [ -n "$prev" ] && [ -d "$PORTAL/.next-prod" ] && git diff --quiet "$prev" "$new" -- "Training portal"; then portal_changed=0; fi
+if [ "$portal_changed" = 1 ]; then
+  cd "$PORTAL"
+  if [ ! -d node_modules ] || [ -z "$prev" ] || ! git diff --quiet "$prev" "$new" -- "Training portal/package-lock.json"; then
+    echo "Careers: installing packages (a few minutes the first time) ..."
+    npm ci --no-audit --no-fund --loglevel=error
+  fi
+  echo "Careers: building (about a minute) ..."
+  rm -rf .next-build
+  if NODE_ENV=production NEXT_TELEMETRY_DISABLED=1 NEXT_SKIP_TYPECHECK=1 NEXT_DIST_DIR=.next-build \
+     DATA_DIR=/tmp/cleanse-careers-build node node_modules/next/dist/bin/next build > /tmp/cleanse-careers-build.log 2>&1; then
+    rm -rf .next-old; [ -d .next-prod ] && mv .next-prod .next-old; mv .next-build .next-prod
+    sudo /usr/bin/systemctl restart cleanse-careers
+    if wait_for http://127.0.0.1:3123/careers 60; then echo "Careers: running the new version."
+    else echo "WARNING: careers did not answer after the update; see: journalctl -u cleanse-careers"; fi
+  else
+    echo "WARNING: the careers build failed, so careers keeps running the previous version."
+    tail -n 25 /tmp/cleanse-careers-build.log
+  fi
+  cd /
+else
+  echo "Careers: unchanged."
+fi
+
+# the website
+sudo /usr/bin/systemctl restart cleanse-web
+if wait_for http://127.0.0.1:3122/ 20; then
+  echo "$new" > "$DEPLOYED"
+  echo "$(date -Is) $new" >> "$LOG"
+  echo "Published ${new:0:7}. The website is running the new version."
+else
+  echo "PUBLISH FAILED: the website did not start with this version."
+  if [ -n "$prev" ]; then
+    git --work-tree="$APP" checkout -q -f "$prev"
+    sudo /usr/bin/systemctl restart cleanse-web
+    wait_for http://127.0.0.1:3122/ 20 && echo "The previous version (${prev:0:7}) is back and running."
+  fi
+  echo "Details: journalctl -u cleanse-web -n 50"
+  exit 1
+fi
