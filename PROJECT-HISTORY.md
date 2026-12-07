@@ -204,6 +204,23 @@ After booking, customers, cleaners and the admin each have their own private pag
 - **Code:** `public/index.html`, `web/showcase/features.css` and `features.js` (new), `ApertureStepped.jsx`, `LiveApp.jsx`, `stepped.css`, `aperture.css`, `live.css`, `site.css`, `main.jsx`, `public/images/app-features/` (new).
 - **Backup:** `backups/app-showcase-overhaul-2026-12-07/` (with `RESTORE.md`).
 
+**2026-12-07 (later the same day): one showcase, with live tracking, chat and calls inside it.** The owner did not want separate sections: the hero first, then the app as the one scrollable iPhone showcase, with live tracking and the other features shown inside it the same way as "Show us what needs attention".
+- **Removed:** the four feature tiles and the "Also in the app" cards. `features.css` and `features.js` moved to `backups/app-showcase-overhaul-2026-12-07/removed/`. `public/images/app-features/` is no longer used (left in place).
+- **Homepage order:** hero, then the showcase (`#personalize`). The app store bar and Services now rise over the showcase's last frame as one sheet (`.ax-sheet` in `web/showcase/site.css`).
+- **The showcase now has 18 scenes in five features:** 01 Photos, 02 Notes, 03 Before & after, **04 Live tracking & updates (new)**, 05 Fixes. The new part runs between "See the difference" and the live room gallery:
+  - **Your cleaner, confirmed:** a "Booking confirmed" notification and the cleaner card on a new "Today's clean" screen.
+  - **Watch them arrive:** the cleaner's marker drives along the route on the phone's map, with an arrival time that counts down. A large night map behind the phone follows the same route.
+  - **Message, without sharing numbers:** the in-app chat opens and three messages arrive ("Private chat · your number stays hidden").
+  - **Or call them, anonymously:** a private call through Cleanse ("Your number is hidden").
+  - **Arrived, equipment checked:** an arrival notification, home lights up, and the equipment is verified (Vacuum, Mop, Supplies).
+  - The room-by-room live gallery then counts in feature 04, and the markup and fixes are feature 05.
+- **Screens are illustrations in the app's style.** No recordings or screenshots of these screens existed, so the cleaner is "Your cleaner" with no name or photo. The screens can be matched to the real app once the owner sends screenshots.
+- **Code:** `web/showcase/TrackApp.jsx` (new: the phone screen), `DayStage.jsx` (new: the stage around the phone), `day.css` (new), `ApertureStepped.jsx` (timeline: old story 0–0.47, the day 0.47–0.65, the live part 0.65–0.87, finale), `stepped.css` (five feature buttons on phones), `site.css`, `main.jsx`, `public/index.html`.
+- **Tested** at 1440, 1280 and 1024 px wide; on tablets (1024, 768) and phones (390, 360); with reduced motion and the dark theme; and with a mouse wheel from the hero through every scene:
+  - no sideways overflow and no script errors;
+  - feature buttons, Next, Back and Skip all work;
+  - Skip lands with the sheet at the top of the screen.
+
 ## Where things are
 
 | Folder or file | What it is |
