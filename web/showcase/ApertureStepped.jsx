@@ -677,8 +677,9 @@ const SCENES = [
     copy: { title: 'Watch them arrive.', body: "Follow your cleaner's live location on the map, with an arrival time that updates as they go." } },
   { r: rawOfDay(0.7), label: 'Private chat', f: 3, ms: 4800, who: 'you',
     copy: { title: 'Message, without sharing numbers.', body: 'Chat with your cleaner right in the app. Your phone number stays private.' } },
-  { r: rawOfDay(0.82), label: 'Private call', f: 3, ms: 3600, who: 'you',
-    copy: { title: 'Or call them, anonymously.', body: "Calls connect through Cleanse, so neither of you ever sees the other's number." } },
+  // cleaners and clients never call each other: the call goes to the Cleanse team, who let the cleaner know
+  { r: rawOfDay(0.82), label: 'Call our team', f: 3, ms: 3600, who: 'you',
+    copy: { title: 'Or call our team.', body: "Call Cleanse and we'll let your cleaner know. We stay in the middle, so your number is never shared." } },
   { r: rawOfDay(0.97), label: 'Arrived', f: 3, ms: 4600, who: 'you',
     copy: { title: 'Arrived, equipment checked.', body: "You're told the moment your cleaner arrives, with their cleaning equipment verified and ready." } },
   { r: rawOfLive(0.33), label: 'Room by room', f: 3, ms: 5600, live: true, who: 'shared',
@@ -1118,7 +1119,7 @@ export default function ApertureStepped() {
         <p>A demo of the Cleanse app in five parts. One: show us what needs attention. Take reference photos with your camera or choose them from your photo library, as many as you need.
           Two: notes and special instructions. Add a note to each photo, and special instructions for the whole visit, such as where the supplies are.
           Three: before and after photos. Require before and after photos, and your cleaner documents every room.
-          Four: live tracking and updates. Booking updates arrive as they happen, with your cleaner's details. Follow your cleaner's live location on the map with an updating arrival time, message them in the in-app chat or call them through Cleanse without either of you seeing the other's phone number, and you are told when they arrive, with their cleaning equipment verified. During the clean, before and after photos arrive room by room in a shared live gallery.
+          Four: live tracking and updates. Booking updates arrive as they happen, with your cleaner's details. Follow your cleaner's live location on the map with an updating arrival time, message them in the in-app chat, or call the Cleanse team, who let your cleaner know (your number is never shared), and you are told when they arrive, with their cleaning equipment verified. During the clean, before and after photos arrive room by room in a shared live gallery.
           Five: live markup and corrections. Circle a spot on any photo and add a note such as "Could you clean this area again?". It appears in your cleaner's app right away, and their updated photo goes live in the room gallery.</p>
         <p><a href={APP_STORE}>Download the Cleanse app on the App Store</a> <a href={PLAY_STORE}>Get it on Google Play</a> <a href="/book.html">Book a clean</a></p>
       </div>

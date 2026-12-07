@@ -2,12 +2,13 @@
  * "Today's clean" screen, in the app's own light theme (the same type, colours and step dots as Personalize):
  *   - booking updates as notifications (confirmed, on the way, arrived) and a four-step status: Confirmed, On the way,
  *     Arrived, Cleaning;
- *   - the cleaner's card (chat and call buttons);
+ *   - the cleaner's card (with a chat button);
  *   - live location on a map: the route, the cleaner's marker moving along it, the arrival time counting down;
  *   - the private chat (messages go through the app; phone numbers are never shown);
- *   - the private call (connected through Cleanse, numbers hidden);
+ *   - a call to the Cleanse team, who let the cleaner know (2026-12-07, the owner: cleaners and clients have no direct
+ *     link and never call each other; Cleanse is always in the middle);
  *   - arrival, with the cleaning equipment verified.
- * The owner listed these features (live location tracking, in-app chat, anonymous calling and messaging, verified
+ * The owner listed these features (live location tracking, in-app chat, calling and messaging, verified
  * equipment, cleaner information and booking updates); there are no screenshots of these screens yet, so they follow
  * the style of the screens we do have. Swap in the real layout when screenshots arrive.
  *
@@ -148,7 +149,6 @@ export default function TrackApp({ d, dsp, still }) {
             <span>{arrived ? 'Arrived at your home' : onway ? `On the way · ${eta} min away` : 'Assigned to your booking · Today, 10:00 AM'}</span>
           </div>
           <span className="ta-round">{Ti.chat(19)}</span>
-          <span className="ta-round is-call">{Ti.phone(18)}</span>
         </div>
         <AnimatePresence mode="wait" initial={false}>
           {d >= D.equip[0] ? (
@@ -158,7 +158,7 @@ export default function TrackApp({ d, dsp, still }) {
             </motion.div>
           ) : (
             <motion.div key="up" className="ta-row" exit={{ opacity: 0 }} transition={{ duration: 0.25 }}>
-              <span className="ta-live-dot" /><span>Booking updates are on. Calls and messages stay private.</span>
+              <span className="ta-live-dot" /><span>Booking updates are on. Your number always stays private.</span>
             </motion.div>
           )}
         </AnimatePresence>
@@ -179,7 +179,8 @@ export default function TrackApp({ d, dsp, still }) {
         <div className="ta-chat-h">
           <span className="ta-av is-sm">{Ti.person(20)}</span>
           <div><b>Your cleaner</b><span>{Ti.lock(11)}Private chat · your number stays hidden</span></div>
-          <motion.span className="ta-round is-call" animate={{ scale: callPress ? 0.86 : 1 }} transition={{ duration: 0.16 }}>{Ti.phone(18)}</motion.span>
+          {/* calls go to the Cleanse team, never to the cleaner */}
+          <motion.span className="ta-callpill" animate={{ scale: callPress ? 0.9 : 1 }} transition={{ duration: 0.16 }}>{Ti.phone(14)}Call Cleanse</motion.span>
         </div>
         <div className="ta-msgs">
           <p className="ta-day">Today</p>
@@ -196,13 +197,13 @@ export default function TrackApp({ d, dsp, still }) {
         </div>
       </motion.div>
 
-      {/* the private call */}
+      {/* the call: to the Cleanse team, who pass it on to the cleaner */}
       <motion.div className="ta-call" style={{ y: callY, visibility: callOpen ? 'visible' : 'hidden' }}>
-        <p className="ta-call-k">{Ti.lock(12)}Private call · through Cleanse</p>
-        <span className="ta-call-av">{Ti.person(54)}<i /><i /></span>
-        <b className="ta-call-n">Your cleaner</b>
+        <p className="ta-call-k">{Ti.phone(12)}Calling Cleanse</p>
+        <span className="ta-call-av is-brand">C<i /><i /></span>
+        <b className="ta-call-n">Cleanse team</b>
         <span className="ta-call-t">00:0{secs}</span>
-        <span className="ta-call-chip">{Ti.lock(12)}Your number is hidden</span>
+        <span className="ta-call-chip">{Ti.check(12)}We'll let your cleaner know</span>
         <div className="ta-call-btns">
           <span><i>{Ti.mute}</i>Mute</span>
           <span><i>{Ti.speaker}</i>Speaker</span>

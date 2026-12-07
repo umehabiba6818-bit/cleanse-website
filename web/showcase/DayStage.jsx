@@ -1,7 +1,7 @@
 /* The "On the day" scenes, outside the phone (website illustration, not an app screen), 2026-12-07:
  *   - a night map fills the stage behind the phone: the streets, the cleaner's route drawing itself, their marker
  *     moving along it in step with the phone's map, and home, which lights up on arrival;
- *   - computers and tablets: the chat's messages, the private call and the verified equipment, set large beside the
+ *   - computers and tablets: the chat's messages, the call to the Cleanse team and the verified equipment, set large beside the
  *     phone. On a phone the screen itself tells it.
  */
 import { motion, useTransform } from 'framer-motion';
@@ -75,7 +75,7 @@ export default function DayStage({ dsp, d, g, lsp, still }) {
           </motion.div>
           <motion.div className="ap-dcall" style={{ left: side.left, width: side.width, top: g.H * 0.38, opacity: callOp, y: callY }}>
             <span className="ap-dcall-ico">{Ti.phone(20)}</span>
-            <div><b>Private call · 00:0{secs}</b><span>{Ti.lock(12)}Connected through Cleanse. Neither number is shown.</span></div>
+            <div><b>Cleanse team · 00:0{secs}</b><span>{Ti.check(12)}We pass it on to your cleaner. Your number is never shared.</span></div>
           </motion.div>
           {/* right of the route's last climb, under home, one chip a line */}
           <motion.div className="ap-dequip" style={{ left: X(HOME[0] - 12), top: Y(HOME[1]) + 44, maxWidth: g.W - X(HOME[0] - 12) - 20, opacity: eqOp }}>
