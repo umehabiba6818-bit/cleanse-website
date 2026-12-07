@@ -2,9 +2,9 @@
  * "Today's clean" screen, in the app's own light theme (the same type, colours and step dots as Personalize):
  *   - booking updates as notifications (confirmed, on the way, arrived) and a four-step status: Confirmed, On the way,
  *     Arrived, Cleaning;
- *   - the cleaner's card (with a chat button);
+ *   - the cleaner's card, with a "Message our team" button;
  *   - live location on a map: the route, the cleaner's marker moving along it, the arrival time counting down;
- *   - the private chat (messages go through the app; phone numbers are never shown);
+ *   - the chat, with the Cleanse team, who pass messages on to the cleaner;
  *   - a call to the Cleanse team, who let the cleaner know (2026-12-07, the owner: cleaners and clients have no direct
  *     link and never call each other; Cleanse is always in the middle);
  *   - arrival, with the cleaning equipment verified.
@@ -31,10 +31,11 @@ export const D = {
   callTap: [0.703, 0.713], callIn: [0.715, 0.75], tick: [0.75, 0.81], // the private call
   callOut: [0.835, 0.86], chatOut: [0.852, 0.885], drive2: [0.875, 0.93], arrived: 0.93, equip: [0.94, 0.965],
 };
+// the chat is with the Cleanse team, never the cleaner (the owner, 2026-12-07: cleaners cannot message clients)
 export const MSGS = [
-  { at: D.m1, me: false, text: "Hi! I'm about 4 minutes away." },
-  { at: D.m2, me: true, text: 'Great, thanks! You can park in the driveway.' },
-  { at: D.m3, me: false, text: 'Perfect, see you soon!' },
+  { at: D.m1, me: false, text: 'Hi! Your cleaner is about 4 minutes away. Anything we can pass on?' },
+  { at: D.m2, me: true, text: 'Yes please, they can park in the driveway.' },
+  { at: D.m3, me: false, text: "Done! We've let your cleaner know." },
 ];
 export const EQUIP = ['Vacuum', 'Mop', 'Supplies'];
 
@@ -101,7 +102,8 @@ export default function TrackApp({ d, dsp, still }) {
   const note = NOTES.find((n) => d >= n.from && d < n.to);
   const chars = Math.round(MSGS[1].text.length * seg(d, D.type));
   const typing = d >= D.type[0] && d < D.m2;
-  const cleanerTyping = d >= D.m2 + 0.012 && d < D.m3;
+  const teamTyping = d >= D.m2 + 0.012 && d < D.m3;
+  const teamPress = d >= D.chatIn[0] - 0.014 && d < D.chatIn[0];
   const secs = 1 + Math.floor(6 * seg(d, D.tick));
   const callPress = d >= D.callTap[0] && d < D.callTap[1];
   const chatOpen = d >= D.chatIn[0] && d < D.chatOut[1];
@@ -148,7 +150,6 @@ export default function TrackApp({ d, dsp, still }) {
             <b>Your cleaner</b>
             <span>{arrived ? 'Arrived at your home' : onway ? `On the way · ${eta} min away` : 'Assigned to your booking · Today, 10:00 AM'}</span>
           </div>
-          <span className="ta-round">{Ti.chat(19)}</span>
         </div>
         <AnimatePresence mode="wait" initial={false}>
           {d >= D.equip[0] ? (
@@ -158,7 +159,9 @@ export default function TrackApp({ d, dsp, still }) {
             </motion.div>
           ) : (
             <motion.div key="up" className="ta-row" exit={{ opacity: 0 }} transition={{ duration: 0.25 }}>
-              <span className="ta-live-dot" /><span>Booking updates are on. Your number always stays private.</span>
+              <span className="ta-live-dot" /><span className="ta-row-t">Booking updates are on.</span>
+              {/* messages go to the Cleanse team, who pass them on to the cleaner */}
+              <motion.span className="ta-teambtn" animate={{ scale: teamPress ? 0.92 : 1 }} transition={{ duration: 0.16 }}>{Ti.chat(15)}Message our team</motion.span>
             </motion.div>
           )}
         </AnimatePresence>
@@ -177,10 +180,10 @@ export default function TrackApp({ d, dsp, still }) {
       {/* the private chat */}
       <motion.div className="ta-chat" style={{ y: chatY, visibility: chatOpen ? 'visible' : 'hidden' }}>
         <div className="ta-chat-h">
-          <span className="ta-av is-sm">{Ti.person(20)}</span>
-          <div><b>Your cleaner</b><span>{Ti.lock(11)}Private chat · number hidden</span></div>
-          {/* calls go to the Cleanse team, never to the cleaner */}
-          <motion.span className="ta-callpill" animate={{ scale: callPress ? 0.9 : 1 }} transition={{ duration: 0.16 }}>{Ti.phone(14)}Call Cleanse</motion.span>
+          <span className="ta-av is-sm is-brand">C</span>
+          <div><b>Cleanse team</b><span>{Ti.lock(11)}We pass it on to your cleaner</span></div>
+          {/* calls go to the Cleanse team too, never to the cleaner */}
+          <motion.span className="ta-round is-call" animate={{ scale: callPress ? 0.86 : 1 }} transition={{ duration: 0.16 }}>{Ti.phone(18)}</motion.span>
         </div>
         <div className="ta-msgs">
           <p className="ta-day">Today</p>
@@ -188,7 +191,7 @@ export default function TrackApp({ d, dsp, still }) {
             {MSGS.filter((m) => d >= m.at).map((m) => (
               <motion.p key={m.text} className={`ta-msg${m.me ? ' is-me' : ''}`} initial={{ opacity: 0, y: 12, scale: 0.96 }} animate={{ opacity: 1, y: 0, scale: 1 }} transition={{ duration: still ? 0 : 0.4, ease: EASE }}>{m.text}</motion.p>
             ))}
-            {cleanerTyping && <motion.p key="dots" className="ta-msg ta-dots" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration: 0.2 }}><i /><i /><i /></motion.p>}
+            {teamTyping && <motion.p key="dots" className="ta-msg ta-dots" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration: 0.2 }}><i /><i /><i /></motion.p>}
           </AnimatePresence>
         </div>
         <div className="ta-input">

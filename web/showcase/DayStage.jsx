@@ -68,7 +68,7 @@ export default function DayStage({ dsp, d, g, lsp, still }) {
       {!g.mobile && (
         <>
           <motion.div className="ap-dchat" style={{ ...side, top: g.H * 0.5, opacity: chatOp }}>
-            <p className="ap-kick"><span className="ap-dot" />Private chat · in the app</p>
+            <p className="ap-kick"><span className="ap-dot" />Message our team · in the app</p>
             <motion.div style={{ opacity: msgDim }}>
               {MSGS.map((m, i) => <motion.p key={m.text} className={`ap-dmsg${m.me ? ' is-me' : ''}`} style={{ opacity: mOps[i] }}>{m.text}</motion.p>)}
             </motion.div>

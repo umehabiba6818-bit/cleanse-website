@@ -210,7 +210,7 @@ After booking, customers, cleaners and the admin each have their own private pag
 - **The showcase now has 18 scenes in five features:** 01 Photos, 02 Notes, 03 Before & after, **04 Live tracking & updates (new)**, 05 Fixes. The new part runs between "See the difference" and the live room gallery:
   - **Your cleaner, confirmed:** a "Booking confirmed" notification and the cleaner card on a new "Today's clean" screen.
   - **Watch them arrive:** the cleaner's marker drives along the route on the phone's map, with an arrival time that counts down. A large night map behind the phone follows the same route.
-  - **Message, without sharing numbers:** the in-app chat opens and three messages arrive ("Private chat · your number stays hidden").
+  - **Message our team:** you tap "Message our team" on the cleaner's card. A chat with the "Cleanse team" opens, and they pass your message on ("Done! We've let your cleaner know."). This changed the same day: the owner explained that cleaners cannot message clients. The cleaner's card no longer has a chat button either.
   - **Or call our team:** you call the Cleanse team and they let your cleaner know. This changed the same day: the owner explained that cleaners and clients never contact each other directly, and Cleanse is always in the middle. A "Call Cleanse" button in the chat opens a call with "Cleanse team". The cleaner's card no longer has a call button.
   - **Arrived, equipment checked:** an arrival notification, home lights up, and the equipment is verified (Vacuum, Mop, Supplies).
   - The room-by-room live gallery then counts in feature 04, and the markup and fixes are feature 05.

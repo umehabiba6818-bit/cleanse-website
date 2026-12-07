@@ -52,9 +52,11 @@
 .ta-who-t span { display: block; margin-top: 3px; font-size: 12.5px; color: #4b5563; }
 .ta-round { flex: none; width: 44px; height: 44px; border-radius: 50%; display: grid; place-items: center; background: #f1f2f4; color: #111827; }
 .ta-round.is-call { background: #12b886; color: #fff; }
-/* the chat's call button: it calls the Cleanse team, so it says so */
-.ta-callpill { flex: none; display: inline-flex; align-items: center; gap: 6px; height: 36px; padding: 0 13px; border-radius: 999px; background: #12b886; color: #fff; font-size: 12.5px; font-weight: 600; white-space: nowrap; }
-.ta-row { display: flex; align-items: center; gap: 10px; margin-top: 18px; padding: 13px 14px; border-radius: 14px; background: #f7f7f9; border: 1px solid #ebecef; font-size: 12.5px; color: #4b5563; line-height: 1.4; }
+/* the Cleanse team: their mark as the avatar, and the button that opens the chat with them */
+.ta-av.is-brand { background: #111827; color: #5fe0e0; font: 700 21px/1 Georgia, serif; }
+.ta-row-t { flex: 1; min-width: 0; }
+.ta-teambtn { flex: none; display: inline-flex; align-items: center; gap: 6px; height: 34px; padding: 0 13px; border-radius: 999px; background: #111827; color: #fff; font-size: 12.5px; font-weight: 600; white-space: nowrap; }
+.ta-row { display: flex; align-items: center; gap: 10px; margin-top: 18px; padding: 10px 10px 10px 14px; border-radius: 14px; background: #f7f7f9; border: 1px solid #ebecef; font-size: 12.5px; color: #4b5563; line-height: 1.4; }
 .ta-live-dot { flex: none; width: 8px; height: 8px; border-radius: 50%; background: #12b886; box-shadow: 0 0 0 4px rgb(18 184 134 / .18); }
 .ta-row.is-equip { flex-direction: column; align-items: flex-start; gap: 10px; background: #effaf5; border-color: #bfe8d6; }
 .ta-row.is-equip b { font-size: 13.5px; color: #0b7a59; }
@@ -79,7 +81,7 @@
 .ta-chat-h { flex: none; display: flex; align-items: center; gap: 11px; padding: 16px 16px 14px; border-bottom: 1px solid #ebecef; }
 .ta-chat-h > div { flex: 1; min-width: 0; }
 .ta-chat-h b { display: block; font-size: 15.5px; font-weight: 700; }
-.ta-chat-h span:not(.ta-av):not(.ta-round):not(.ta-callpill) { display: inline-flex; align-items: center; gap: 5px; margin-top: 3px; font-size: 11px; color: #0b7a59; }
+.ta-chat-h span:not(.ta-av):not(.ta-round) { display: inline-flex; align-items: center; gap: 5px; margin-top: 3px; font-size: 11px; color: #0b7a59; }
 .ta-msgs { flex: 1; display: flex; flex-direction: column; justify-content: flex-end; gap: 9px; padding: 14px 14px 12px; background: #f7f7f9; overflow: hidden; }
 .ta-day { align-self: center; margin: 0 0 auto; padding: 5px 10px; border-radius: 999px; background: #eceef1; font-size: 10.5px; color: #6b7280; }
 .ta-msg { max-width: 78%; margin: 0; padding: 11px 14px; border-radius: 18px 18px 18px 6px; background: #fff; border: 1px solid #ebecef; font-size: 14px; line-height: 1.38; color: #111827; transform-origin: 0 100%; }
