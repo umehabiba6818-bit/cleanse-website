@@ -13,7 +13,7 @@
 
 /* ------------------------------------------------------------------ the four tiles */
 .axf-grid { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 18px; }
-.axf-card { display: flex; flex-direction: column; min-width: 0; padding: 8px; border-radius: 28px; background: var(--card);
+.axf-card { position: relative; /* keeps the buttons' screen-reader text inside the swipe row (it would stretch the page on phones) */ display: flex; flex-direction: column; min-width: 0; padding: 8px; border-radius: 28px; background: var(--card);
   box-shadow: 0 0 0 1px var(--line), var(--shadow); }
 .axf-text { display: flex; flex: 1; flex-direction: column; padding: 20px 14px 14px; }
 .axf-num { display: flex; align-items: center; gap: 10px; margin: 0 0 14px; font: 500 .7rem/1 var(--f-mono); letter-spacing: .14em; text-transform: uppercase; color: var(--muted); }
