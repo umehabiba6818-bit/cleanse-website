@@ -2,7 +2,7 @@
 
 For anyone joining the project. It covers what the site is, what has been built and changed so far, the rules we
 work by, and how a saved change reaches the live site. The technical details of each part are in `README.md`.
-Last updated 2026-12-05.
+Last updated 2026-12-07.
 
 ## What the site is
 
@@ -181,6 +181,28 @@ After booking, customers, cleaners and the admin each have their own private pag
   - Hero clip 1 and the showcase's `messy-home.mp4` each carry about 1 MB of empty padding next to a Google C2PA content credential (the "made with Google AI" label inside the file). Removing the padding starts the film about 0.7 s sooner. It would leave the picture untouched, but the label would no longer verify.
   - Re-encoding the videos smaller, and a permanent address on the company's own domain (Cloudflare could then cache files near visitors), would help more.
 - **Backup:** `backups/site-speed-2026-12-05/`.
+
+**2026-12-07: the app section moved up, with four feature tiles, and the iPhone showcase got slower and easier to follow.** The owner's brief: put the app directly under the hero video, show four key features, make every button look and act like a button, and slow the transitions down, especially on phones.
+- **Homepage order (`public/index.html`):** hero video, then the app section (`#personalize`), then the app store bar, then Services (`#estimate`) and the rest, as before.
+- **The app section, top to bottom:**
+  - **Intro:** "More control. More clarity. A better clean."
+  - **Four feature tiles:** 01 Photos, 02 Notes & special instructions, 03 Before & after, 04 Live markup & corrections. Each has a small looping demo made from the real app screens and the project's own photos, which plays only while on screen. Each also has a "Watch the demo" button that scrolls to the iPhone showcase and plays that feature. On phones the tiles become one row you swipe through.
+  - **The iPhone showcase (`ApertureStepped.jsx`):**
+    - Now 13 scenes grouped into the same four features, and each scene shows one thing.
+    - The words arrive first and the motion follows.
+    - Phones play at the same pace as computers.
+    - New buttons: Back, Next (it names the next scene), the four features (each with its own progress line), "Skip the demo" and Replay.
+    - In feature 04 a label says whose app is on screen (yours or your cleaner's). The fix note now reads "Could you clean this area again?".
+  - **"Also in the app":** eight smaller cards: live cleaner tracking, in-app chat, before & after records, special instructions, live photo gallery, one-time or recurring, multiple properties, add-on services.
+- **Left out on purpose:** anonymous calling, anonymous messaging, verified cleaning equipment, and cleaner information or booking updates were in the brief, but nothing in the app, its App Store listing or its screenshots shows them. They can be added once the owner confirms they exist.
+- **Fixed along the way:**
+  - The nav's Services and How it works links (now past the showcase) were caught by it. The showcase now only takes hold of the visitor's own scrolling.
+  - "Skip the demo" now lands on the "Also in the app" heading.
+- **Tested** in Chrome at 1440, 1280 and 1024 px wide; on tablets (1024 and 768) and phones (390 and 360); and with reduced motion:
+  - no sideways overflow and no script errors;
+  - every button works.
+- **Code:** `public/index.html`, `web/showcase/features.css` and `features.js` (new), `ApertureStepped.jsx`, `LiveApp.jsx`, `stepped.css`, `aperture.css`, `live.css`, `site.css`, `main.jsx`, `public/images/app-features/` (new).
+- **Backup:** `backups/app-showcase-overhaul-2026-12-07/` (with `RESTORE.md`).
 
 ## Where things are
 
