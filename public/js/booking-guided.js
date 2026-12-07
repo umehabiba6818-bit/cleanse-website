@@ -29,6 +29,10 @@
   const STEPS = ['Property', 'Personalize', 'Schedule', 'Review & Pay'];
   const READY_STEPS = 4;
   const DONE = 'cleanse-wizard-done';
+  // After a booking, the confirmation opens as a new page load at this address: Google Ads counts a conversion when an
+  // address containing "booking-confirmed" loads (Tag Manager, 2026-12-07). Keep it a full page load, not an in-page change.
+  const CONFIRMED_PATH = '/booking-confirmed';
+  const ON_CONFIRMED = location.pathname.replace(/\/$/, '') === CONFIRMED_PATH;
   const PAY = { depositCents: 3000, cancellationHours: 24, ...(W.payments || {}) };
   let payCfg = { enabled: false, publishableKey: null, loaded: false };
   const S = W.schedule || { maxDates: 7, timeSlots: [], routines: [], returning: { tiers: [] } };
@@ -136,8 +140,10 @@
   }());
   (function restoreDone() {
     const done = store.get(DONE);
-    if (done && typeof done.reference === 'string' && location.hash === '#done') { state.done = done; state.view = 'done'; }
+    if (done && typeof done.reference === 'string' && (location.hash === '#done' || ON_CONFIRMED)) { state.done = done; state.view = 'done'; }
   }());
+  // the confirmation address with nothing to confirm on this device (opened directly): start a booking instead
+  if (ON_CONFIRMED && !state.done) { location.replace('/book.html'); return; }
   let saveTimer = 0;
   function save() {
     clearTimeout(saveTimer);
@@ -1402,6 +1408,13 @@
     elements = null;
     state.done = done;
     state.view = 'done';
+    // the confirmation page: a fresh page load at /booking-confirmed, which reopens on the confirmation saved above.
+    // replace(): Back from it skips the finished form. If this device cannot save, it shows in place as before.
+    if (store.get(DONE)?.reference === done.reference) {
+      clearTimeout(saveTimer);
+      location.replace(`${CONFIRMED_PATH}?type=${done.requestType === 'quote' ? 'quote' : 'booking'}`);
+      return;
+    }
     render();
     history.pushState({ view: 'done' }, '', '#done');
     window.scrollTo(0, 0);
@@ -1965,6 +1978,7 @@
       case 'book-another': {
         state.done = null;
         try { localStorage.removeItem(DONE); } catch { /* storage blocked */ }
+        if (ON_CONFIRMED) { location.assign('/book.html'); break; } // a new booking starts on the booking page
         qi = 0;
         history.replaceState({ q: 0 }, '', `${location.pathname}#rooms`);
         show('guided');
@@ -2181,7 +2195,7 @@
   // a question in the address (#when …) opens there, e.g. after a refresh or a card check
   const fromHash = qIndex(location.hash.slice(1));
   qi = fromHash >= 0 ? fromHash : 0;
-  if (state.view === 'done') history.replaceState({ view: 'done' }, '', '#done');
+  if (state.view === 'done') history.replaceState({ view: 'done' }, '', ON_CONFIRMED ? `${location.pathname}${location.search}` : '#done');
   else history.replaceState({ q: qi }, '', `${location.pathname}${params.toString() ? `?${params}` : ''}#${QS[qi].id}`);
   render();
   restorePhotos();

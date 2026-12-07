@@ -640,7 +640,7 @@ function notModified(req, etag, stat) {
   return Number.isFinite(since) && Math.floor(stat.mtimeMs / 1000) * 1000 <= since;
 }
 
-function serveStatic(req, res, pathname) {
+function serveStatic(req, res, pathname, extraHeaders = {}) {
   let decoded;
   try {
     decoded = decodeURIComponent(pathname);
@@ -702,6 +702,7 @@ function serveStatic(req, res, pathname) {
     'X-Content-Type-Options': 'nosniff',
     'Referrer-Policy': 'strict-origin-when-cross-origin',
     'X-Frame-Options': 'SAMEORIGIN',
+    ...extraHeaders,
   };
   if (encoding) {
     let body = null;
@@ -1063,6 +1064,13 @@ async function handle(req, res) {
   }
   if (req.method !== 'GET' && req.method !== 'HEAD') {
     sendJson(res, 405, { error: 'Method not allowed.' });
+    return;
+  }
+  // The booking confirmation (2026-12-07): the booking page, loaded fresh at an address containing "booking-confirmed",
+  // which is what the Google Ads conversion (through Tag Manager) looks for. The page shows the confirmation of the
+  // booking just made on this device (public/js/booking-guided.js). Kept out of search results.
+  if (url.pathname === '/booking-confirmed' || url.pathname === '/booking-confirmed/') {
+    serveStatic(req, res, '/book.html', { 'X-Robots-Tag': 'noindex' });
     return;
   }
   serveStatic(req, res, url.pathname);

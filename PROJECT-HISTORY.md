@@ -221,6 +221,20 @@ After booking, customers, cleaners and the admin each have their own private pag
   - feature buttons, Next, Back and Skip all work;
   - Skip lands with the sheet at the top of the screen.
 
+**2026-12-07: Google Ads tracking through Google Tag Manager.** These are the ads manager's instructions.
+- **Tag Manager container `GTM-P46W4W45`:** on every customer page (`index.html`, `book.html`, `my-booking.html`, `privacy.html`, `terms.html`). It uses Google's current one-part snippet, placed at the top of `<head>`.
+- **Left out on purpose:** the staff pages (`admin.html`, `crew.html`), the lab copy (`experimental/`) and the Careers portal.
+- **The Google Ads tag (`AW-11112771236`) loads only from the container.** The old site's hard-coded Ads snippets were not copied over. Never hard-code a Google Ads or gtag snippet on a page.
+- **The conversion:**
+  - After a booking or quote request is created, the booking page opens a new page load at `/booking-confirmed?type=booking` (or `?type=quote`). Google Ads counts a conversion when an address containing "booking-confirmed" loads.
+  - The server sends that address the booking page, marked noindex (`src/server.js`). The page shows the confirmation saved on that device (`public/js/booking-guided.js`).
+  - Refreshing shows the confirmation again. Back skips the finished form. Opening the address with nothing to confirm goes to `/book.html`.
+  - If a browser blocks storage, the confirmation shows in place as before, with no new page load.
+- **Tested:**
+  - On a separate test copy with a throwaway database, no payments, and Google blocked so no test conversions were sent: a booking on desktop and a quote on a phone.
+  - On the running site: the container loads on every page, and the Ads tag loads once, from the container.
+- **Backup:** `backups/google-tag-manager-2026-12-07/` (with `RESTORE.md`).
+
 ## Where things are
 
 | Folder or file | What it is |
