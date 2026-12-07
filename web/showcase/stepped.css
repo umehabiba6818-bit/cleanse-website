@@ -106,7 +106,7 @@
 .ap-who.is-cleaner { border-color: rgb(23 180 138 / .55); }
 .ap-who.is-cleaner i { background: #17b48a; box-shadow: 0 0 0 4px rgb(23 180 138 / .2); }
 .ap-who.is-you { border-color: rgb(95 224 224 / .5); }
-@media (max-width: 899px) { .ap-who-row { top: -8px; transform: translateY(-100%); } .ap-who { padding: 7px 12px 7px 9px; font-size: .6rem; } }
+@media (max-width: 899px) { .ap-who-row { top: -36px; } .ap-who { padding: 7px 12px 7px 9px; font-size: .6rem; } }
 /* the cut between features (cue) */
 .ap-cut { position: absolute; inset: 0; z-index: 35; background: #030809; pointer-events: none; opacity: 0; }
 
@@ -150,3 +150,11 @@
   .aps .ap-count { margin-top: 8px; font-size: 1.85rem; }
   .aps .ap-note-t { font-size: 1.16rem; }
 }
+
+/* the camera's corner brackets and the Before / After tags stay clear of the controls at the bottom */
+.aps.is-scroll .ap-brackets { bottom: max(12vh, 140px); }
+@media (max-width: 899px) {
+  .aps.is-tap .ap-brackets { bottom: calc(140px + env(safe-area-inset-bottom)); }
+  .aps.is-tap .ap-proof-tag { bottom: calc(142px + env(safe-area-inset-bottom)); }
+}
+@media (min-width: 900px) { .aps .ap-proof-tag { bottom: 104px; } }

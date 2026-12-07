@@ -515,18 +515,18 @@ function Stage({ sp, p, still, mobile, copyScene, finaleOn, who, lsp, q, mode, p
 
           {/* the iPhone: dolly (scroll) > pose (scroll) > device */}
           <motion.div className="ap-dolly" style={{ left: g.cx - g.dw / 2, top: g.cy - g.dh / 2, width: g.dw, height: g.dh, scale: dScale, x: phX, y: phY, transformOrigin: `${g.dw / 2}px ${g.dh / 2 + g.vf.dy}px` }} aria-hidden="true">
-            {/* whose app is on screen (2026-12-07): the owner asked that the fix be seen arriving in the cleaner's app */}
-            <motion.div className="ap-who-row" style={{ x: lx }}>
-              <AnimatePresence mode="wait" initial={false}>
-                {who && (
-                  <motion.span key={who} className={`ap-who is-${who}`} initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -6 }} transition={{ duration: 0.4, ease: REVEAL }}>
-                    <i />{WHO[who]}
-                  </motion.span>
-                )}
-              </AnimatePresence>
-            </motion.div>
             <motion.div className="ap-pose" style={{ x: px, y: py, scale: ps, opacity: po, rotateX: prx, rotateY: pry, transformPerspective: 1900 }}>
               <motion.div className="ap-livepose" style={{ x: lx, y: ly, scale: ls, rotateX: lrx, rotateY: lry, transformPerspective: 1900 }}>
+                {/* whose app is on screen (2026-12-07): the owner asked that the fix be seen arriving in the cleaner's app */}
+                <div className="ap-who-row">
+                  <AnimatePresence mode="wait" initial={false}>
+                    {who && (
+                      <motion.span key={who} className={`ap-who is-${who}`} initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -6 }} transition={{ duration: 0.4, ease: REVEAL }}>
+                        <i />{WHO[who]}
+                      </motion.span>
+                    )}
+                  </AnimatePresence>
+                </div>
               <div className="ax-device" style={{ borderRadius: g.r + g.b }}>
                 <i className="ax-key is-action" style={{ top: 0.19 * g.dh, height: 0.04 * g.dh }} />
                 <i className="ax-key is-up" style={{ top: 0.26 * g.dh, height: 0.075 * g.dh }} />
