@@ -268,7 +268,7 @@ const SceneCopy = memo(function SceneCopy({ s, count, rooms, tap }) {
     <AnimatePresence mode="wait" initial={false}>
       {c && (
         <motion.div key={s} exit={leave(tap)}>
-          <Fade className="ap-kick">{S.live && <span className="ap-dot is-live" />}<b>{FEATURES[S.f].n}</b> / 04 · {FEATURES[S.f].name}</Fade>
+          <Fade className="ap-kick">{S.live && <span className="ap-dot is-live" />}<span><b>{FEATURES[S.f].n}</b> / 04 · {FEATURES[S.f].name}</span></Fade>
           <Rise as="h3" className="ap-title" text={c.title} delay={0.1} />
           <Fade className="ap-body" delay={0.45}>{c.body}</Fade>
           {c.count === 'photos' && (
@@ -480,7 +480,7 @@ function Stage({ sp, p, still, mobile, copyScene, finaleOn, who, lsp, q, mode, p
         <div className="ap-copy is-top aps-sizer" ref={sizer} aria-hidden="true">
           {SCENES.map((S, i) => S.copy && (
             <div key={i}>
-              <p className="ap-kick">{S.live && <span className="ap-dot" />}<b>{FEATURES[S.f].n}</b> / 04 · {FEATURES[S.f].name}</p>
+              <p className="ap-kick">{S.live && <span className="ap-dot" />}<span><b>{FEATURES[S.f].n}</b> / 04 · {FEATURES[S.f].name}</span></p>
               <h3 className="ap-title">{S.copy.title}</h3>
               <p className="ap-body">{S.copy.body}</p>
               {S.copy.count && <div className="ap-count"><span>03</span><em>of 03 rooms<br />fully documented</em></div>}

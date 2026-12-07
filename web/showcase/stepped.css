@@ -158,3 +158,8 @@
   .aps.is-tap .ap-proof-tag { bottom: calc(142px + env(safe-area-inset-bottom)); }
 }
 @media (min-width: 900px) { .aps .ap-proof-tag { bottom: 104px; } }
+/* the stage clips with overflow: clip, so focusing or clicking a control can never scroll its contents sideways
+   (overflow: hidden still lets the browser scroll a box to show a focused element) */
+.aps .ap-stage { overflow: clip; }
+/* a scene's kicker wraps as one line of text in a narrow column */
+.aps .ap-kick > span:not(.ap-dot) { min-width: 0; line-height: 1.45; }
