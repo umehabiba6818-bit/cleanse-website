@@ -211,7 +211,7 @@ After booking, customers, cleaners and the admin each have their own private pag
   - **Your cleaner, confirmed:** a "Booking confirmed" notification and the cleaner card on a new "Today's clean" screen.
   - **Watch them arrive:** the cleaner's marker drives along the route on the phone's map, with an arrival time that counts down. A large night map behind the phone follows the same route.
   - **Message, without sharing numbers:** the in-app chat opens and three messages arrive ("Private chat · your number stays hidden").
-  - **Or call them, anonymously:** a private call through Cleanse ("Your number is hidden").
+  - **Or call our team:** you call the Cleanse team and they let your cleaner know. This changed the same day: the owner explained that cleaners and clients never contact each other directly, and Cleanse is always in the middle. A "Call Cleanse" button in the chat opens a call with "Cleanse team". The cleaner's card no longer has a call button.
   - **Arrived, equipment checked:** an arrival notification, home lights up, and the equipment is verified (Vacuum, Mop, Supplies).
   - The room-by-room live gallery then counts in feature 04, and the markup and fixes are feature 05.
 - **Screens are illustrations in the app's style.** No recordings or screenshots of these screens existed, so the cleaner is "Your cleaner" with no name or photo. The screens can be matched to the real app once the owner sends screenshots.

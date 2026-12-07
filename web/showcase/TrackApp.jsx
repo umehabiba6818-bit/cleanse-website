@@ -178,7 +178,7 @@ export default function TrackApp({ d, dsp, still }) {
       <motion.div className="ta-chat" style={{ y: chatY, visibility: chatOpen ? 'visible' : 'hidden' }}>
         <div className="ta-chat-h">
           <span className="ta-av is-sm">{Ti.person(20)}</span>
-          <div><b>Your cleaner</b><span>{Ti.lock(11)}Private chat · your number stays hidden</span></div>
+          <div><b>Your cleaner</b><span>{Ti.lock(11)}Private chat · number hidden</span></div>
           {/* calls go to the Cleanse team, never to the cleaner */}
           <motion.span className="ta-callpill" animate={{ scale: callPress ? 0.9 : 1 }} transition={{ duration: 0.16 }}>{Ti.phone(14)}Call Cleanse</motion.span>
         </div>
