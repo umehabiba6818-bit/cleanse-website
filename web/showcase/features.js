@@ -91,6 +91,7 @@ if (root) {
     const go = window.__apDemo;
     if (typeof go !== 'function') return; // the showcase is still loading: the link scrolls to it
     e.preventDefault();
+    e.stopPropagation(); // Lenis's own anchor scrolling (on window) would take over the scroll to the stage
     go(Number(a.dataset.appDemo) - 1);
   });
 

@@ -776,12 +776,23 @@ function useWheelDriver({ enabled, track, sec, player, still }) {
     let engagedAt = 0;
     const setActive = (v) => { active.current = v; setEngaged(v); if (v) engagedAt = performance.now(); };
     let prevTop = geom()?.top ?? 1;
+    // the stage only catches the page on the visitor's own scrolling (the wheel, the scroll keys) or after "Watch the
+    // demo" (arm). A jump from a link, the scrollbar or a script passes over it (2026-12-07: since the app section moved
+    // up under the hero, the nav's Services and How it works lie past the stage, and their jumps were caught in it).
+    let lastInput = -1e9, armedUntil = 0;
+    const byVisitor = () => {
+      const now = performance.now();
+      if (now < armedUntil) return true;
+      const l = lenis();
+      const scripted = !!l && l.isScrolling === 'smooth' && Math.abs(l.targetScroll - l.animatedScroll) < 0.5; // a Lenis scrollTo: its target follows the animation
+      return !scripted && now - lastInput < 1600;
+    };
 
     const onScroll = () => {
       const z = geom(); if (!z) return;
       const P = pl.current;
       const crossedDown = prevTop > 2 && z.top <= 2; // arrived from above (or overshot past the pin in one frame)
-      if (!active.current && crossedDown && P.at.current < LAST) {
+      if (!active.current && crossedDown && P.at.current < LAST && byVisitor()) {
         setActive(true);
         // hold the page inside the pinned span (stop any glide in flight, pull back an overshoot)
         const minY = z.docTop, maxY = z.docTop + z.h - innerHeight - 2;
@@ -794,6 +805,7 @@ function useWheelDriver({ enabled, track, sec, player, still }) {
 
     let gst = { last: 0, start: 0, acc: 0, fired: false, prev: 0 };
     const onWheel = (e) => {
+      lastInput = performance.now();
       if (!active.current || typingIn(e.target) || e.ctrlKey) return;
       const dy = e.deltaY * (e.deltaMode === 1 ? 16 : e.deltaMode === 2 ? innerHeight : 1);
       if (Math.abs(e.deltaX) > Math.abs(dy)) return;
@@ -818,8 +830,9 @@ function useWheelDriver({ enabled, track, sec, player, still }) {
       const l = lenis(); if (l && !still) l.scrollTo(y, { duration: 1.4 }); else scrollTo({ top: y, behavior: still ? 'auto' : 'smooth' });
     };
     const onKey = (e) => {
-      if (!active.current || typingIn(e.target) || e.altKey || e.ctrlKey || e.metaKey) return;
       const k = e.key;
+      if (/^(Arrow(Down|Up)|Page(Down|Up)| )$/.test(k)) lastInput = performance.now();
+      if (!active.current || typingIn(e.target) || e.altKey || e.ctrlKey || e.metaKey) return;
       if (k === 'Escape') { e.preventDefault(); skipOut(); return; }
       const dir = k === 'ArrowDown' || k === 'ArrowRight' || k === 'PageDown' || (k === ' ' && !e.shiftKey) ? 1 : k === 'ArrowUp' || k === 'ArrowLeft' || k === 'PageUp' || (k === ' ' && e.shiftKey) ? -1 : 0;
       if (!dir) return;
@@ -827,13 +840,15 @@ function useWheelDriver({ enabled, track, sec, player, still }) {
       if (pl.current.step(dir, { queueAfter: 0.6 })) e.preventDefault(); else setActive(false);
     };
     window.__apSkip = skipOut;
+    // "Watch the demo": the scroll that brings the stage in may take hold of it; already there, it takes hold now
+    window.__apArm = () => { armedUntil = performance.now() + 2600; const z = geom(); if (z && Math.abs(z.top) <= 4 && !active.current) setActive(true); };
     addEventListener('scroll', onScroll, { passive: true });
     addEventListener('wheel', onWheel, { passive: false, capture: true });
     addEventListener('keydown', onKey);
     onScroll();
     return () => {
       removeEventListener('scroll', onScroll); removeEventListener('wheel', onWheel, { capture: true }); removeEventListener('keydown', onKey);
-      delete window.__apSkip; active.current = false;
+      delete window.__apSkip; delete window.__apArm; active.current = false;
     };
   }, [enabled, track, sec, still]);
   return engaged;
@@ -981,6 +996,7 @@ export default function ApertureStepped() {
       clearInterval(poll);
       const y = Math.round(el.getBoundingClientRect().top + scrollY);
       const l = window.__lenis;
+      window.__apArm?.(); // computers: the stage takes hold of the wheel once it arrives
       if (Math.abs(el.getBoundingClientRect().top) > 4) {
         if (l && !still) l.scrollTo(y, { duration: 1.3, easing: (t) => 1 - Math.pow(1 - t, 4), force: true });
         else scrollTo({ top: y, behavior: still ? 'auto' : 'smooth' });
