@@ -58,8 +58,11 @@ import Counter from './bits/Counter.jsx';
 import { focus as focusSound, shutter as shutterSound } from './shutter.js';
 import LiveApp, { L } from './LiveApp.jsx';
 import LiveStage from './LiveStage.jsx';
+import TrackApp from './TrackApp.jsx';
+import DayStage from './DayStage.jsx';
 import { markNear, useNear } from './near.js';
 import './live.css';
+import './day.css';
 
 const EASE = [0.23, 1, 0.32, 1];
 const APP_STORE = 'https://apps.apple.com/ca/app/cleanse-co/id6759755289';
@@ -91,18 +94,24 @@ const CH = [0, 0.17, 0.335, 0.505, 0.645, 0.81]; // chapter starts (chapter 1's 
    (`raw`) is split into three parts: the original story up to the end of Before & after (its own timeline `p`, 0–0.79,
    unchanged), the live part (`q`, 0–1, timings in LiveApp.jsx), and the finale (`p` 0.79–1 again). */
 const OLD_CUT = 0.79;
-const A = 0.5725, B = 0.848; // raw positions where the live part starts and ends
+// 2026-12-07: "the day" (the cleaner confirmed, live tracking, private chat and call, arrival; TrackApp.jsx) runs
+// between the original story and the live part: A–M is the day (its own timeline `d`), M–B the live part
+const A = 0.47, M = 0.65, B = 0.87;
 const oldOf = (r) => (r < A ? (r / A) * OLD_CUT : r < B ? OLD_CUT : OLD_CUT + ((r - B) / (1 - B)) * (1 - OLD_CUT));
 const rawOfOld = (p) => (p <= OLD_CUT ? (p / OLD_CUT) * A : B + ((p - OLD_CUT) / (1 - OLD_CUT)) * (1 - B));
-const liveOf = (r) => (r <= A ? 0 : r >= B ? 1 : (r - A) / (B - A));
-const rawOfLive = (q) => A + q * (B - A);
-/* the four features (the same four as the tiles above the showcase); `first` is the scene each one opens with */
+const dayOf = (r) => (r <= A ? 0 : r >= M ? 1 : (r - A) / (M - A));
+const rawOfDay = (d) => A + d * (M - A);
+const liveOf = (r) => (r <= M ? 0 : r >= B ? 1 : (r - M) / (B - M));
+const rawOfLive = (q) => M + q * (B - M);
+/* the app's features, in the order the app is used; `first` is the scene each one opens with */
 const FEATURES = [
   { n: '01', name: 'Show us what needs attention', label: 'Photos', short: 'Photos', first: 1 },
   { n: '02', name: 'Notes & special instructions', label: 'Notes', short: 'Notes', first: 3 },
   { n: '03', name: 'Before & after photos', label: 'Before & after', short: 'Proof', first: 5 },
-  { n: '04', name: 'Live markup & corrections', label: 'Fixes', short: 'Fixes', first: 8 },
+  { n: '04', name: 'Live tracking & updates', label: 'Live tracking', short: 'Live', first: 7 },
+  { n: '05', name: 'Live markup & corrections', label: 'Fixes', short: 'Fixes', first: 13 },
 ];
+const OF = ' / 0' + FEATURES.length + ' · ';
 
 /* the phone's pose during the live part, on top of its (neutral) pose at the end of Before & after */
 const LPOSE_AT = [0, 0.08, 0.13, 0.35, 0.41, 0.6, 0.66, 0.88, 0.97, 1];
@@ -114,6 +123,15 @@ function livePose(v, g, still) {
     x: kf(v, LPOSE_AT, d.x) * g.W, y: kf(v, LPOSE_AT, d.y) * g.H, scale: kf(v, LPOSE_AT, d.sc),
     rotateY: still ? 0 : kf(v, LPOSE_AT, d.ry), rotateX: still ? 0 : kf(v, LPOSE_AT, d.rx),
   };
+}
+
+/* the phone's pose during the day: a slight turn while the cleaner drives, square to you while you chat and call */
+const DPOSE_AT = [0, 0.1, 0.3, 0.52, 0.56, 0.86, 0.9, 0.97, 1];
+function dayPose(v, g, still) {
+  const d = g.mobile
+    ? { x: [0, 0, 0, 0, 0, 0, 0, 0, 0], sc: [1, 1, 0.97, 0.97, 1, 1, 0.97, 0.97, 1], ry: [0, 0, 0, 0, 0, 0, 0, 0, 0], rx: [0, 0, 3, 3, 0, 0, 3, 3, 0] }
+    : { x: [0, 0, 0.02, 0.02, 0, 0, 0.02, 0.02, 0], sc: [1, 1, 0.98, 0.98, 1.02, 1.02, 0.98, 0.98, 1], ry: [0, 0, -8, -8, 0, 0, -6, -6, 0], rx: [0, 0, 2, 2, 0, 0, 2, 2, 0] };
+  return { x: kf(v, DPOSE_AT, d.x) * g.W, scale: kf(v, DPOSE_AT, d.sc), rotateY: still ? 0 : kf(v, DPOSE_AT, d.ry), rotateX: still ? 0 : kf(v, DPOSE_AT, d.rx) };
 }
 
 const clamp01 = (v) => (v < 0 ? 0 : v > 1 ? 1 : v);
@@ -268,7 +286,7 @@ const SceneCopy = memo(function SceneCopy({ s, count, rooms, tap }) {
     <AnimatePresence mode="wait" initial={false}>
       {c && (
         <motion.div key={s} exit={leave(tap)}>
-          <Fade className="ap-kick">{S.live && <span className="ap-dot is-live" />}<span><b>{FEATURES[S.f].n}</b> / 04 · {FEATURES[S.f].name}</span></Fade>
+          <Fade className="ap-kick">{S.live && <span className="ap-dot is-live" />}<span><b>{FEATURES[S.f].n}</b>{OF}{FEATURES[S.f].name}</span></Fade>
           <Rise as="h3" className="ap-title" text={c.title} delay={0.1} />
           <Fade className="ap-body" delay={0.45}>{c.body}</Fade>
           {c.count === 'photos' && (
@@ -320,7 +338,7 @@ const FinaleCopy = memo(function FinaleCopy({ on, k }) {
 });
 
 /* ---------- the stage ---------- */
-function Stage({ sp, p, still, mobile, copyScene, finaleOn, who, lsp, q, mode, par, pad = 0 }) {
+function Stage({ sp, p, still, mobile, copyScene, finaleOn, who, dsp, d, lsp, q, mode, par, pad = 0 }) {
   const tap = mode === 'tap';
   const k = tap ? TAP.tempo : 1;
   const ref = useRef(null);
@@ -457,7 +475,12 @@ function Stage({ sp, p, still, mobile, copyScene, finaleOn, who, lsp, q, mode, p
 
   /* the live part: its ground covers the before/after photo, then gives it back (dimmed) for the finale */
   const cover = useTransform([lsp, sp], ([l, o]) => Math.min(seg(l, [0, 0.04]), 1 - seg(o, [0.815, 0.835])));
-  const loupeOp = useTransform([loupeIn, lsp], ([a, l]) => Math.min(a, 1 - seg(l, [0, 0.018])));
+  const loupeOp = useTransform([loupeIn, dsp], ([a, dd]) => Math.min(a, 1 - seg(dd, [0, 0.03])));
+  // the day: the phone turns a little while the cleaner drives
+  const dpx = useTransform(dsp, (v) => (gRef.current ? dayPose(v, gRef.current, still).x : 0));
+  const dps = useTransform(dsp, (v) => (gRef.current ? dayPose(v, gRef.current, still).scale : 1));
+  const dprx = useTransform(dsp, (v) => (gRef.current ? dayPose(v, gRef.current, still).rotateX : 0));
+  const dpry = useTransform(dsp, (v) => (gRef.current ? dayPose(v, gRef.current, still).rotateY : 0));
   const lx = useTransform(lsp, (v) => (gRef.current ? livePose(v, gRef.current, still).x : 0));
   const ly = useTransform(lsp, (v) => (gRef.current ? livePose(v, gRef.current, still).y : 0));
   const ls = useTransform(lsp, (v) => (gRef.current ? livePose(v, gRef.current, still).scale : 1));
@@ -468,6 +491,7 @@ function Stage({ sp, p, still, mobile, copyScene, finaleOn, who, lsp, q, mode, p
   const oldDim = useTransform(lsp, (v) => `brightness(${1 - 0.5 * seg(v, L.push)})`);
   const oldShade = useTransform(lsp, (v) => 0.5 * seg(v, L.push)); // the same, as a black layer's opacity (touch)
   const live = q > 0;
+  const day = d > 0;
   const roomsDone = Math.floor(L.events.filter((e) => q >= e).length / 2);
 
   const loupe = g && (g.mobile ? { x: g.W * 0.73, y: g.cy - g.ph * 0.3, r: Math.min(82, g.W * 0.21) } : { x: g.W * 0.8, y: g.H * 0.4, r: Math.min(176, g.W * 0.12) });
@@ -480,7 +504,7 @@ function Stage({ sp, p, still, mobile, copyScene, finaleOn, who, lsp, q, mode, p
         <div className="ap-copy is-top aps-sizer" ref={sizer} aria-hidden="true">
           {SCENES.map((S, i) => S.copy && (
             <div key={i}>
-              <p className="ap-kick">{S.live && <span className="ap-dot" />}<span><b>{FEATURES[S.f].n}</b> / 04 · {FEATURES[S.f].name}</span></p>
+              <p className="ap-kick">{S.live && <span className="ap-dot" />}<span><b>{FEATURES[S.f].n}</b>{OF}{FEATURES[S.f].name}</span></p>
               <h3 className="ap-title">{S.copy.title}</h3>
               <p className="ap-body">{S.copy.body}</p>
               {S.copy.count && <div className="ap-count"><span>03</span><em>of 03 rooms<br />fully documented</em></div>}
@@ -500,11 +524,13 @@ function Stage({ sp, p, still, mobile, copyScene, finaleOn, who, lsp, q, mode, p
           </motion.div>
 
           {/* the live chapters: their ground, the live feed and the fix print (LiveStage.jsx) */}
+          {/* the day: the night map, the route and the cleaner's marker; the chat and the call set large (DayStage.jsx) */}
+          {day && q < 0.2 && <DayStage dsp={dsp} d={d} g={g} lsp={lsp} still={still} />}
           <LiveStage lsp={lsp} q={q} g={g} cover={cover} still={still} />
 
           {/* the giant instruction (chapter 3) */}
           <motion.div className="ap-instr" style={{ opacity: instrOp, y: instrY, x: cpX, ...(g.mobile ? { top: 74, left: 0, right: 0 } : { left: g.W * 0.055, width: g.W * 0.53 }) }} aria-hidden="true">
-            <p className="ap-kick"><b>02</b> / 04 · Special instructions</p>
+            <p className="ap-kick"><b>02</b>{OF}Special instructions</p>
             <p className="ap-instr-t">
               <span className="ap-q">“</span>
               {WORDS.map((w, i) => <Fragment key={i}><span className={i < lit ? 'is-lit' : ''}>{w}</span>{' '}</Fragment>)}
@@ -517,6 +543,7 @@ function Stage({ sp, p, still, mobile, copyScene, finaleOn, who, lsp, q, mode, p
           <motion.div className="ap-dolly" style={{ left: g.cx - g.dw / 2, top: g.cy - g.dh / 2, width: g.dw, height: g.dh, scale: dScale, x: phX, y: phY, transformOrigin: `${g.dw / 2}px ${g.dh / 2 + g.vf.dy}px` }} aria-hidden="true">
             <motion.div className="ap-pose" style={{ x: px, y: py, scale: ps, opacity: po, rotateX: prx, rotateY: pry, transformPerspective: 1900 }}>
               <motion.div className="ap-livepose" style={{ x: lx, y: ly, scale: ls, rotateX: lrx, rotateY: lry, transformPerspective: 1900 }}>
+              <motion.div className="ap-daypose" style={{ x: dpx, scale: dps, rotateX: dprx, rotateY: dpry, transformPerspective: 1900 }}>
                 {/* whose app is on screen (2026-12-07): the owner asked that the fix be seen arriving in the cleaner's app */}
                 <div className="ap-who-row">
                   <AnimatePresence mode="wait" initial={false}>
@@ -539,8 +566,10 @@ function Stage({ sp, p, still, mobile, copyScene, finaleOn, who, lsp, q, mode, p
                         {/* the camera box: the messy-rooms video (held while the full-screen view covers it or the photo
                             just taken shows, then carrying on from that moment); the laundry clip at the instruction */}
                         <PhoneApp {...app} camSrc={LIBRARY[0].src} camVideo={!near ? undefined : app.at === 'special' ? LAUNDRY : MESSY}
-                          camFrom={app.at === 'special' ? undefined : shotAt} camHold={app.at === 'special' ? undefined : p < T.fan[0] || live || still} camRate={app.at === 'special' ? undefined : MESSY_RATE}
+                          camFrom={app.at === 'special' ? undefined : shotAt} camHold={app.at === 'special' ? undefined : p < T.fan[0] || day || live || still} camRate={app.at === 'special' ? undefined : MESSY_RATE}
                           camShotRef={shotRef} still={still} />
+                        {/* the day: "Today's clean" pushes in over Personalize (and steps back with it when the live screen comes) */}
+                        {day && <TrackApp d={d} dsp={dsp} still={still} />}
                         {/* touch: the same dimming as a plain dark layer (a filter on the whole screen repaints it every frame) */}
                         {live && tap && <motion.i className="aps-olddim" style={{ opacity: oldShade }} />}
                       </motion.div>
@@ -550,6 +579,7 @@ function Stage({ sp, p, still, mobile, copyScene, finaleOn, who, lsp, q, mode, p
                   </div>
                 </div>
               </div>
+              </motion.div>
               </motion.div>
             </motion.div>
           </motion.div>
@@ -589,8 +619,8 @@ function Stage({ sp, p, still, mobile, copyScene, finaleOn, who, lsp, q, mode, p
             <span className="ap-hint">{Ico.frame}Point at the area to show us</span>
           </motion.div>
           <motion.div className="ap-open" style={tap ? { opacity: headOp, scale: headScale } : { opacity: headOp, scale: headScale, filter: headBlur }}>
-            <p className="ap-kick is-center"><b>01</b> / 04 · The camera</p>
-            <h3 className="ap-h"><Rise text="Show us" /><Rise className="ap-h-em" text="what needs attention." delay={0.25} /></h3>
+            <p className="ap-kick is-center">The Cleanse app · <b>01</b>{OF}The camera</p>
+            <h2 className="ap-h" id="ax-title"><Rise text="Show us" /><Rise className="ap-h-em" text="what needs attention." delay={0.25} /></h2>
             <p className="ap-cue">{mode === 'tap' ? 'Tap to take the photo' : 'Scroll to take the photo'}</p>
           </motion.div>
           <AnimatePresence>
@@ -641,15 +671,25 @@ const SCENES = [
     copy: { title: 'Ask for proof.', body: 'Switch on Require Before & After Photos and your cleaner documents their work before and after the clean.' } },
   { r: rawOfOld(0.788), label: 'See the difference', f: 2, ms: 3400,
     copy: { title: 'See the difference.', body: 'The before and the after, from the same spot, so you can see exactly what your clean changed.' } },
-  { r: rawOfLive(0.33), label: 'Room by room', f: 2, ms: 5600, live: true, who: 'shared',
+  { r: rawOfDay(0.24), label: 'Your cleaner', f: 3, ms: 4400, who: 'you',
+    copy: { title: 'Your cleaner, confirmed.', body: "Booking updates arrive the moment they happen, with your cleaner's details right in the app." } },
+  { r: rawOfDay(0.52), label: 'Live tracking', f: 3, ms: 5200, live: true, who: 'you',
+    copy: { title: 'Watch them arrive.', body: "Follow your cleaner's live location on the map, with an arrival time that updates as they go." } },
+  { r: rawOfDay(0.7), label: 'Private chat', f: 3, ms: 4800, who: 'you',
+    copy: { title: 'Message, without sharing numbers.', body: 'Chat with your cleaner right in the app. Your phone number stays private.' } },
+  { r: rawOfDay(0.82), label: 'Private call', f: 3, ms: 3600, who: 'you',
+    copy: { title: 'Or call them, anonymously.', body: "Calls connect through Cleanse, so neither of you ever sees the other's number." } },
+  { r: rawOfDay(0.97), label: 'Arrived', f: 3, ms: 4600, who: 'you',
+    copy: { title: 'Arrived, equipment checked.', body: "You're told the moment your cleaner arrives, with their cleaning equipment verified and ready." } },
+  { r: rawOfLive(0.33), label: 'Room by room', f: 3, ms: 5600, live: true, who: 'shared',
     copy: { title: 'Room by room, live.', body: "On the day, your cleaner's before and after photos arrive in a shared live gallery that updates while you watch.", count: 'rooms' } },
-  { r: rawOfLive(0.553), label: 'Point it out', f: 3, ms: 3800, who: 'you',
+  { r: rawOfLive(0.553), label: 'Point it out', f: 4, ms: 3800, who: 'you',
     copy: { title: 'Point it out.', body: 'Open any photo during the clean and draw around the spot that needs another pass.' } },
-  { r: rawOfLive(0.5995), label: 'Say what it needs', f: 3, ms: 2800, who: 'you',
+  { r: rawOfLive(0.5995), label: 'Say what it needs', f: 4, ms: 2800, who: 'you',
     copy: { title: 'Say what it needs.', body: 'Add a short note, like “Could you clean this area again?”, and send it as a photo fix.' } },
-  { r: rawOfLive(0.672), label: 'Sent to your cleaner', f: 3, ms: 3000, who: 'cleaner',
+  { r: rawOfLive(0.672), label: 'Sent to your cleaner', f: 4, ms: 3000, who: 'cleaner',
     copy: { title: 'It lands with your cleaner.', body: "The fix appears in your cleaner's app right away, with your marked photo and your note." } },
-  { r: rawOfLive(0.79), label: 'Fixed', f: 3, ms: 3800, who: 'cleaner',
+  { r: rawOfLive(0.79), label: 'Fixed', f: 4, ms: 3800, who: 'cleaner',
     copy: { title: 'Get it corrected.', body: 'Your cleaner fixes the spot and retakes the photo. The updated photo goes live in the room gallery.' } },
   { r: rawOfOld(0.9), label: 'Before your clean', f: -1, ms: 2400, lead: 0, wait: rawOfOld(0.81) }, // the finale
 ];
@@ -1020,10 +1060,11 @@ export default function ApertureStepped() {
 
   // everything on the stage reads the same timeline as before: spOld/p for the story, lsp/q for the live part
   const spOld = useTransform(rv, oldOf);
+  const dsp = useTransform(rv, dayOf);
   const lsp = useTransform(rv, liveOf);
   const [r, setR] = useState(0);
   useMotionValueEvent(rv, 'change', (v) => setR(Math.round(v * 2400) / 2400));
-  const p = oldOf(r), q = liveOf(r);
+  const p = oldOf(r), d = dayOf(r), q = liveOf(r);
   const lastP = useRef(0);
   useLayoutEffect(() => {
     const prev = lastP.current; lastP.current = p;
@@ -1063,7 +1104,7 @@ export default function ApertureStepped() {
         <div className="ap-measure" ref={track} style={{ height: mode === 'scroll' ? '150svh' : '100svh' }} aria-hidden="true" />
         <motion.div className="ap-stage" ref={stageRef} style={still ? undefined : { clipPath: iris, scale: recede, borderRadius: recedeR }}>
           <motion.div className="aps-cam" style={still || tap ? undefined : { scale: camScale }}>
-            <Stage sp={spOld} p={p} still={still} mobile={mobile} copyScene={copyScene} finaleOn={finaleOn} who={who} lsp={lsp} q={q} mode={mode} par={par} pad={tap && mobile ? 128 : 0} />
+            <Stage sp={spOld} p={p} still={still} mobile={mobile} copyScene={copyScene} finaleOn={finaleOn} who={who} dsp={dsp} d={d} lsp={lsp} q={q} mode={mode} par={par} pad={tap && mobile ? 128 : 0} />
           </motion.div>
           {!still && !tap && <motion.div className="aps-vig" style={{ opacity: vig }} aria-hidden="true" />}
           {/* a jump to a feature: a short fade to black and back (cue) */}
@@ -1074,10 +1115,11 @@ export default function ApertureStepped() {
         </motion.div>
       </div>
       <div className="sr-only">
-        <p>A demo of the Cleanse app in four parts. One: show us what needs attention. Take reference photos with your camera or choose them from your photo library, as many as you need.
+        <p>A demo of the Cleanse app in five parts. One: show us what needs attention. Take reference photos with your camera or choose them from your photo library, as many as you need.
           Two: notes and special instructions. Add a note to each photo, and special instructions for the whole visit, such as where the supplies are.
-          Three: before and after photos. Require before and after photos and your cleaner documents every room; on the day they arrive room by room in a shared live gallery.
-          Four: live markup and corrections. During the clean, circle a spot on any photo and add a note such as "Could you clean this area again?". It appears in your cleaner's app right away, and their updated photo goes live in the room gallery.</p>
+          Three: before and after photos. Require before and after photos, and your cleaner documents every room.
+          Four: live tracking and updates. Booking updates arrive as they happen, with your cleaner's details. Follow your cleaner's live location on the map with an updating arrival time, message them in the in-app chat or call them through Cleanse without either of you seeing the other's phone number, and you are told when they arrive, with their cleaning equipment verified. During the clean, before and after photos arrive room by room in a shared live gallery.
+          Five: live markup and corrections. Circle a spot on any photo and add a note such as "Could you clean this area again?". It appears in your cleaner's app right away, and their updated photo goes live in the room gallery.</p>
         <p><a href={APP_STORE}>Download the Cleanse app on the App Store</a> <a href={PLAY_STORE}>Get it on Google Play</a> <a href="/book.html">Book a clean</a></p>
       </div>
     </MotionConfig>
