@@ -111,11 +111,6 @@
 .ap-quote { margin: 30px 0 0; font: 400 clamp(1.1rem, 1.4vw, 1.35rem)/1.3 var(--f-serif); font-style: italic; color: var(--ink2); }
 .ap-quote span { display: block; margin-top: 8px; font: 500 .64rem/1 var(--f-mono); font-style: normal; letter-spacing: .14em; text-transform: uppercase; color: var(--ink3); }
 .ap-cta { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 34px; }
-.ap-also { display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px 18px; margin: 26px 0 0; padding-top: 18px; border-top: 1px solid rgb(242 241 236 / .12); max-width: 620px;
-  font: 400 .92rem/1.35 var(--f-body); color: var(--ink2); }
-.ap-also span { width: 100%; font: 500 .64rem/1 var(--f-mono); letter-spacing: .14em; text-transform: uppercase; color: var(--ink3); margin-bottom: 4px; }
-.ap-also i { font-style: normal; display: inline-flex; align-items: center; gap: 8px; }
-.ap-also i::before { content: ""; width: 4px; height: 4px; border-radius: 50%; background: var(--aqua); }
 /* the hand-off: the stage settles back under the next section */
 .ap-measure { position: absolute; top: 0; left: 0; width: 1px; pointer-events: none; visibility: hidden; }
 .ap-stage { transform-origin: 50% 0; will-change: transform; z-index: 1; }
@@ -131,16 +126,9 @@
 .ap-book:hover { border-color: var(--aqua); background: rgb(95 224 224 / .08); }
 .ap-book:hover svg { transform: translateX(3px); }
 .ap-store:active, .ap-book:active { transform: scale(.97); }
-.ap-store:focus-visible, .ap-book:focus-visible, .ap-hud button:focus-visible { outline: 2px solid var(--aqua); outline-offset: 3px; }
+.ap-store:focus-visible, .ap-book:focus-visible { outline: 2px solid var(--aqua); outline-offset: 3px; }
 
-/* ---------- the chapter bar ---------- */
-.ap-hud { position: absolute; left: 50%; transform: translateX(-50%); bottom: 30px; z-index: 12; display: flex; gap: 30px; white-space: nowrap; }
-.ap-hud-line { position: absolute; left: 0; right: 0; top: -14px; height: 1px; background: rgb(242 241 236 / .12); overflow: hidden; }
-.ap-hud-line i { position: absolute; inset: 0; background: var(--aqua); transform-origin: 0 50%; }
-.ap-hud button { all: unset; cursor: pointer; font: 500 .66rem/1 var(--f-mono); letter-spacing: .14em; text-transform: uppercase; color: var(--ink3); transition: color .3s; }
-.ap-hud button.is-past { color: var(--ink2); }
-.ap-hud button.is-on { color: var(--ink); }
-.ap-hud button:hover { color: var(--aqua); }
+/* (the chapter bar moved to stepped.css on 2026-12-07: the four features as buttons) */
 
 /* ---------- phones ---------- */
 @media (max-width: 899px) {
@@ -168,13 +156,8 @@
   .ap-fin-t { font-size: clamp(1.6rem, 7.4vw, 2.2rem); }
   .ap-quote { margin-top: 18px; font-size: 1rem; }
   .ap-cta { margin-top: 22px; gap: 10px; }
-  .ap-also { margin-top: 18px; padding-top: 14px; gap: 4px 14px; font-size: .8rem; }
-  @media (max-height: 760px) { .ap-also { display: none; } }
   .ap-store { flex: 1 1 140px; padding: 10px 14px; }
   .ap-book { flex: 1 1 100%; justify-content: center; }
-  .ap-hud { left: 20px; right: 20px; transform: none; bottom: 18px; gap: 0; }
-  .ap-hud button { display: none; }
-  .ap-hud-line { top: 0; }
 }
 
 @media (prefers-reduced-motion: reduce) {

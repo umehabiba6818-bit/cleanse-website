@@ -37,7 +37,7 @@ export const ROOMS = [
   { name: 'Bedroom', before: IMG('bedroom-before'), after: IMG('bedroom-after') },
 ];
 // the photo that gets marked: the counter and the tap are done, the basin is not. The retake is the real after photo.
-export const FIX = { src: IMG('kitchen-sink-before'), retake: IMG('kitchen-sink-after'), w: 309, h: 418, label: 'Kitchen · After Photo 1', note: 'Please clean this area again.' };
+export const FIX = { src: IMG('kitchen-sink-before'), retake: IMG('kitchen-sink-after'), w: 309, h: 418, label: 'Kitchen · After Photo 1', note: 'Could you clean this area again?' }; // 2026-12-07: the owner's wording
 
 /* the drawn loop, in the photo's own pixels (the lower 418 px of a 309 x 748 photo): a slightly uneven, overshooting
    circle around the stained basin, the way a finger draws one */

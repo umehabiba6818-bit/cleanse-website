@@ -122,7 +122,7 @@
 .ap-fixnote { position: absolute; z-index: 9; pointer-events: none; }
 .ap-fixnote .ap-kick { margin-bottom: 10px; }
 .ap-fixnote-t { margin: 0; font: 400 clamp(1.5rem, 2.1vw, 2.2rem)/1.12 var(--f-serif); font-style: italic; letter-spacing: -.015em; color: var(--ink); }
-.ap-hud { gap: 24px; }
+/* (.ap-hud spacing: stepped.css) */
 
 @media (prefers-reduced-motion: reduce) {
   .la-step b.is-on, .la-dot, .la-caret, .ap-dot.is-live { animation: none; }

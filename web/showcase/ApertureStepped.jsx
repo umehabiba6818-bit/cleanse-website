@@ -103,7 +103,6 @@ const FEATURES = [
   { n: '03', name: 'Before & after photos', label: 'Before & after', short: 'Proof', first: 5 },
   { n: '04', name: 'Live markup & corrections', label: 'Fixes', short: 'Fixes', first: 8 },
 ];
-const kickOf = (f) => `${FEATURES[f].n} / 04 · ${FEATURES[f].name}`;
 
 /* the phone's pose during the live part, on top of its (neutral) pose at the end of Before & after */
 const LPOSE_AT = [0, 0.08, 0.13, 0.35, 0.41, 0.6, 0.66, 0.88, 0.97, 1];
@@ -260,59 +259,30 @@ const LibraryCard = memo(function LibraryCard({ i, sp, gRef, g: _g }) { // g: re
   );
 });
 
-/* ---------- the chapter words and the finale (memoized: they change with the chapter, not with every frame) ---------- */
-const Chapters = memo(function Chapters({ ch, count, rooms, retaken, k }) {
-  const out = leave(k);
+/* ---------- a scene's words and the finale (memoized: they change with the scene, not with every frame) ---------- */
+// words first: the kicker, then the title rising word by word, then the body; the scene's motion starts LEAD ms after
+const SceneCopy = memo(function SceneCopy({ s, count, rooms, tap }) {
+  const S = s == null ? null : SCENES[s];
+  const c = S?.copy;
   return (
-    <AnimatePresence mode="popLayout" initial={false}>
-      {ch === 1 && (
-        <motion.div key="c1" exit={out}>
-          <Fade className="ap-kick"><b>01</b> / 06 · Reference photos</Fade>
-          <Rise as="h3" className="ap-title" text="Snap it. Or pick it." delay={0.08} />
-          <Fade className="ap-body" delay={0.3}>Take a photo of the spot, or choose from your library. Add as many as you need.</Fade>
-          <Fade className="ap-count" delay={0.45}>
-            <Counter value={count} minDigits={2} fontSize="1em" bounce={0} duration={0.45} stagger={0.04} intro={false} />
-            <em>reference<br />photos</em>
-          </Fade>
-        </motion.div>
-      )}
-      {ch === 2 && (
-        <motion.div key="c2" exit={out}>
-          <Fade className="ap-kick"><b>02</b> / 06 · Photo notes</Fade>
-          <Rise as="h3" className="ap-title" text="Every photo can speak." delay={0.08} />
-          <Fade className="ap-body" delay={0.3}>Add a note to a photo and it stays with that picture, so your cleaner knows exactly what you mean.</Fade>
-        </motion.div>
-      )}
-      {ch === 4 && (
-        <motion.div key="c4" exit={out}>
-          <Fade className="ap-kick"><b>04</b> / 06 · Before &amp; after</Fade>
-          <Rise as="h3" className="ap-title" text="Ask for proof." delay={0.08} />
-          <Fade className="ap-body" delay={0.3}>Require before &amp; after photos, and your cleaner documents their work before and after the booking.</Fade>
-        </motion.div>
-      )}
-      {ch === 5 && (
-        <motion.div key="c5" exit={out}>
-          <Fade className="ap-kick"><span className="ap-dot is-live" /><b>05</b> / 06 · Live tracking</Fade>
-          <Rise as="h3" className="ap-title" text="Track your cleaning live." delay={0.08} />
-          <Fade className="ap-body" delay={0.3}>On the day, your cleaner's photos arrive room by room, before and after, in a shared live gallery that updates while you watch.</Fade>
-          <Fade className="ap-count" delay={0.45}>
-            <Counter value={rooms} minDigits={2} fontSize="1em" bounce={0} duration={0.45} stagger={0.04} intro={false} />
-            <em>of 03 rooms<br />fully documented</em>
-          </Fade>
-        </motion.div>
-      )}
-      {ch === 6 && !retaken && (
-        <motion.div key="c6" exit={out}>
-          <Fade className="ap-kick"><b>06</b> / 06 · Photo fixes</Fade>
-          <Rise as="h3" className="ap-title" text="Circle it. Say it." delay={0.08} />
-          <Fade className="ap-body" delay={0.3}>See a spot that needs another pass? Draw around it on the photo, add a note, and it goes straight to your cleaner as a photo fix.</Fade>
-        </motion.div>
-      )}
-      {ch === 6 && retaken && (
-        <motion.div key="c6b" exit={out}>
-          <Fade className="ap-kick"><b>06</b> / 06 · Photo fixes</Fade>
-          <Rise as="h3" className="ap-title" text="Fixed, while you watch." delay={0.08} />
-          <Fade className="ap-body" delay={0.3}>Your cleaner retakes the photo and it goes live in the room gallery. Review is optional; it never holds up the clean.</Fade>
+    <AnimatePresence mode="wait" initial={false}>
+      {c && (
+        <motion.div key={s} exit={leave(tap)}>
+          <Fade className="ap-kick">{S.live && <span className="ap-dot is-live" />}<b>{FEATURES[S.f].n}</b> / 04 · {FEATURES[S.f].name}</Fade>
+          <Rise as="h3" className="ap-title" text={c.title} delay={0.1} />
+          <Fade className="ap-body" delay={0.45}>{c.body}</Fade>
+          {c.count === 'photos' && (
+            <Fade className="ap-count" delay={0.65}>
+              <Counter value={count} minDigits={2} fontSize="1em" bounce={0} duration={0.45} stagger={0.04} intro={false} />
+              <em>reference<br />photos</em>
+            </Fade>
+          )}
+          {c.count === 'rooms' && (
+            <Fade className="ap-count" delay={0.65}>
+              <Counter value={rooms} minDigits={2} fontSize="1em" bounce={0} duration={0.45} stagger={0.04} intro={false} />
+              <em>of 03 rooms<br />fully documented</em>
+            </Fade>
+          )}
         </motion.div>
       )}
     </AnimatePresence>
@@ -338,7 +308,6 @@ const FinaleCopy = memo(function FinaleCopy({ on, k }) {
             <Rise className="ap-em" text="where the supplies are." delay={0.98} step={0.035} />
           </p>
           <Fade className="ap-quote" delay={1.25}>“These become a checklist for the cleaners.” <span>From the Cleanse app</span></Fade>
-          <Fade className="ap-also" delay={1.32}><span>Also in the app</span>{ALSO.map((a) => <i key={a}>{a}</i>)}</Fade>
           <Fade className="ap-cta" delay={1.45}>
             <a className="ap-store" href={APP_STORE} target="_blank" rel="noopener noreferrer" aria-label="Download the Cleanse app on the App Store (opens in a new tab)">{Ico.apple}<span><small>Download on the</small>App Store</span></a>
             <a className="ap-store" href={PLAY_STORE} target="_blank" rel="noopener noreferrer" aria-label="Get the Cleanse app on Google Play (opens in a new tab)">{Ico.play}<span><small>Get it on</small>Google Play</span></a>
@@ -351,13 +320,13 @@ const FinaleCopy = memo(function FinaleCopy({ on, k }) {
 });
 
 /* ---------- the stage ---------- */
-function Stage({ sp, p, still, mobile, ch, lsp, q, mode, par, pad = 0 }) {
+function Stage({ sp, p, still, mobile, copyScene, finaleOn, who, lsp, q, mode, par, pad = 0 }) {
   const tap = mode === 'tap';
   const k = tap ? TAP.tempo : 1;
   const ref = useRef(null);
   const { w, h } = useSize(ref);
-  // phones: the room the chapter words need, measured on the longest chapter (Live tracking, with its count) at this
-  // width and with the real fonts, so the phone always sits below them
+  // phones: the room the words need, measured on every scene's words at once (stacked in one cell, so the tallest
+  // counts) at this width and with the real fonts, so the phone always sits below them
   const sizer = useRef(null);
   const [wordsH, setWordsH] = useState(0);
   useLayoutEffect(() => {
@@ -509,10 +478,14 @@ function Stage({ sp, p, still, mobile, ch, lsp, q, mode, par, pad = 0 }) {
     <div className="ap-stagebox" ref={ref}>
       {mobile && (
         <div className="ap-copy is-top aps-sizer" ref={sizer} aria-hidden="true">
-          <p className="ap-kick"><b>05</b> / 06 · Live tracking</p>
-          <h3 className="ap-title">Track your cleaning live.</h3>
-          <p className="ap-body">On the day, your cleaner's photos arrive room by room, before and after, in a shared live gallery that updates while you watch.</p>
-          <div className="ap-count"><span>03</span><em>of 03 rooms<br />fully documented</em></div>
+          {SCENES.map((S, i) => S.copy && (
+            <div key={i}>
+              <p className="ap-kick">{S.live && <span className="ap-dot" />}<b>{FEATURES[S.f].n}</b> / 04 · {FEATURES[S.f].name}</p>
+              <h3 className="ap-title">{S.copy.title}</h3>
+              <p className="ap-body">{S.copy.body}</p>
+              {S.copy.count && <div className="ap-count"><span>03</span><em>of 03 rooms<br />fully documented</em></div>}
+            </div>
+          ))}
         </div>
       )}
       {g && (
@@ -531,7 +504,7 @@ function Stage({ sp, p, still, mobile, ch, lsp, q, mode, par, pad = 0 }) {
 
           {/* the giant instruction (chapter 3) */}
           <motion.div className="ap-instr" style={{ opacity: instrOp, y: instrY, x: cpX, ...(g.mobile ? { top: 74, left: 0, right: 0 } : { left: g.W * 0.055, width: g.W * 0.53 }) }} aria-hidden="true">
-            <p className="ap-kick"><b>03</b> / 06 · Special instructions</p>
+            <p className="ap-kick"><b>02</b> / 04 · Special instructions</p>
             <p className="ap-instr-t">
               <span className="ap-q">“</span>
               {WORDS.map((w, i) => <Fragment key={i}><span className={i < lit ? 'is-lit' : ''}>{w}</span>{' '}</Fragment>)}
@@ -542,6 +515,16 @@ function Stage({ sp, p, still, mobile, ch, lsp, q, mode, par, pad = 0 }) {
 
           {/* the iPhone: dolly (scroll) > pose (scroll) > device */}
           <motion.div className="ap-dolly" style={{ left: g.cx - g.dw / 2, top: g.cy - g.dh / 2, width: g.dw, height: g.dh, scale: dScale, x: phX, y: phY, transformOrigin: `${g.dw / 2}px ${g.dh / 2 + g.vf.dy}px` }} aria-hidden="true">
+            {/* whose app is on screen (2026-12-07): the owner asked that the fix be seen arriving in the cleaner's app */}
+            <motion.div className="ap-who-row" style={{ x: lx }}>
+              <AnimatePresence mode="wait" initial={false}>
+                {who && (
+                  <motion.span key={who} className={`ap-who is-${who}`} initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -6 }} transition={{ duration: 0.4, ease: REVEAL }}>
+                    <i />{WHO[who]}
+                  </motion.span>
+                )}
+              </AnimatePresence>
+            </motion.div>
             <motion.div className="ap-pose" style={{ x: px, y: py, scale: ps, opacity: po, rotateX: prx, rotateY: pry, transformPerspective: 1900 }}>
               <motion.div className="ap-livepose" style={{ x: lx, y: ly, scale: ls, rotateX: lrx, rotateY: lry, transformPerspective: 1900 }}>
               <div className="ax-device" style={{ borderRadius: g.r + g.b }}>
@@ -606,22 +589,22 @@ function Stage({ sp, p, still, mobile, ch, lsp, q, mode, par, pad = 0 }) {
             <span className="ap-hint">{Ico.frame}Point at the area to show us</span>
           </motion.div>
           <motion.div className="ap-open" style={tap ? { opacity: headOp, scale: headScale } : { opacity: headOp, scale: headScale, filter: headBlur }}>
-            <p className="ap-kick is-center">The Cleanse app</p>
-            <h2 className="ap-h" id="ax-title"><Rise text="Show us" /><Rise className="ap-h-em" text="what needs attention." delay={0.25} /></h2>
+            <p className="ap-kick is-center"><b>01</b> / 04 · The camera</p>
+            <h3 className="ap-h"><Rise text="Show us" /><Rise className="ap-h-em" text="what needs attention." delay={0.25} /></h3>
             <p className="ap-cue">{mode === 'tap' ? 'Tap to take the photo' : 'Scroll to take the photo'}</p>
           </motion.div>
           <AnimatePresence>
             {p >= T.shot && p < T.shot + 0.012 && !still && <motion.div key="flash" className="ap-flash" initial={{ opacity: 0.95 }} animate={{ opacity: 0 }} exit={{ opacity: 0 }} transition={{ duration: 0.7, ease: 'easeOut' }} />}
           </AnimatePresence>
 
-          {/* chapter words */}
+          {/* the scene's words */}
           <motion.div className={`ap-copy${g.mobile ? ' is-top' : ''}`} style={g.mobile ? { height: g.top } : { width: g.W * 0.3, x: cpX, y: cpY }} aria-hidden="true">
-            <Chapters ch={ch} count={p >= T.fan[0] ? photosCount : 1} rooms={roomsDone} retaken={q >= L.capture} k={k} />
+            <SceneCopy s={copyScene} count={p >= T.fan[0] ? photosCount : 1} rooms={roomsDone} tap={tap} />
           </motion.div>
 
           {/* the finale */}
-          <div className={`ap-fin${ch === 7 ? ' is-on' : ''}`} style={g.mobile ? {} : { left: g.W * 0.055, width: g.W * 0.56 }}>
-            <FinaleCopy on={ch === 7} k={k} />
+          <div className={`ap-fin${finaleOn ? ' is-on' : ''}`} style={g.mobile ? {} : { left: g.W * 0.055, width: g.W * 0.56 }}>
+            <FinaleCopy on={finaleOn} k={k} />
           </div>
         </>
       )}
@@ -636,42 +619,71 @@ function Stage({ sp, p, still, mobile, ch, lsp, q, mode, par, pad = 0 }) {
 
 /* Each scene is a resting frame on the original timeline (raw track position r). Moving to the next scene PLAYS the
    original animation between the two frames over `ms`, so every beat the scrubbed version had (the shutter, the fan,
-   the typing, the wipe, the live photos, the drawn loop, the retake) still happens, in order, at a pace you can read. */
+   the typing, the wipe, the live photos, the drawn loop, the retake) still happens, in order, at a pace you can read.
+
+   2026-12-07: grouped into the four features (f: 0–3, the finale -1). Scenes that did several things were split, so
+   one gesture shows one thing ("Before & after" became the switch, then the sweep; "Circle it" and "Fixed" became
+   draw the loop, write the note, the fix arriving in the cleaner's app, and the retake). Every scene is slower.
+     copy   the words for the scene: they arrive first, and the motion follows `lead` ms later (LEAD by default)
+     wait   the words wait until the track reaches this point (the camera's pull-back, the finale's phone moving aside)
+     who    whose app is on the phone (the label over the phone in the live part) */
+const LEAD = 650;
 const SCENES = [
-  { r: 0, label: 'The camera', ms: 0 },
-  { r: rawOfOld(0.205), label: 'Snap it', ms: 2100 }, // shutter, flash, the camera pulls back to the iPhone
-  { r: rawOfOld(0.322), label: 'Your photos', ms: 1900 }, // the library fans out, counted
-  { r: rawOfOld(0.472), label: 'Photo notes', ms: 2900 }, // one photo becomes a print, its note writes itself
-  { r: rawOfOld(0.628), label: 'Special instructions', ms: 3100 }, // word by word, typed into the real field, added
-  { r: rawOfOld(0.788), label: 'Before & after', ms: 2500 }, // the switch turns on under the loupe, the stage wipes
-  { r: rawOfLive(0.33), label: 'Live tracking', ms: 3300 }, // the Active Job screen, photos arriving room by room
-  { r: rawOfLive(0.611), label: 'Circle it', ms: 3400 }, // a photo opened, a loop drawn, a note typed and sent
-  { r: rawOfLive(0.79), label: 'Fixed', ms: 2400 }, // the cleaner's retake goes live
-  { r: rawOfOld(0.9), label: 'Before your clean', ms: 1700 }, // the finale
+  { r: 0, label: 'The camera', f: 0, ms: 0 },
+  { r: rawOfOld(0.205), label: 'Snap it', f: 0, ms: 3000, lead: 0, wait: rawOfOld(0.17),
+    copy: { title: 'Snap the spot.', body: 'Point your camera at whatever needs extra care and take the photo right in the app.' } },
+  { r: rawOfOld(0.322), label: 'Or pick it', f: 0, ms: 3000,
+    copy: { title: 'Or pick it.', body: 'Choose from your photo library and add as many reference photos as you need.', count: 'photos' } },
+  { r: rawOfOld(0.472), label: 'Photo notes', f: 1, ms: 4400,
+    copy: { title: 'Every photo can speak.', body: 'Add a note to a photo and it stays with that picture, so your cleaner knows exactly what you mean.' } },
+  { r: rawOfOld(0.628), label: 'Special instructions', f: 1, ms: 4800 }, // its words are the giant instruction itself
+  { r: rawOfOld(0.6995), label: 'Ask for proof', f: 2, ms: 3000,
+    copy: { title: 'Ask for proof.', body: 'Switch on Require Before & After Photos and your cleaner documents their work before and after the clean.' } },
+  { r: rawOfOld(0.788), label: 'See the difference', f: 2, ms: 3400,
+    copy: { title: 'See the difference.', body: 'The before and the after, from the same spot, so you can see exactly what your clean changed.' } },
+  { r: rawOfLive(0.33), label: 'Room by room', f: 2, ms: 5600, live: true, who: 'shared',
+    copy: { title: 'Room by room, live.', body: "On the day, your cleaner's before and after photos arrive in a shared live gallery that updates while you watch.", count: 'rooms' } },
+  { r: rawOfLive(0.553), label: 'Point it out', f: 3, ms: 3800, who: 'you',
+    copy: { title: 'Point it out.', body: 'Open any photo during the clean and draw around the spot that needs another pass.' } },
+  { r: rawOfLive(0.5995), label: 'Say what it needs', f: 3, ms: 2800, who: 'you',
+    copy: { title: 'Say what it needs.', body: 'Add a short note, like “Could you clean this area again?”, and send it as a photo fix.' } },
+  { r: rawOfLive(0.672), label: 'Sent to your cleaner', f: 3, ms: 3000, who: 'cleaner',
+    copy: { title: 'It lands with your cleaner.', body: "The fix appears in your cleaner's app right away, with your marked photo and your note." } },
+  { r: rawOfLive(0.79), label: 'Fixed', f: 3, ms: 3800, who: 'cleaner',
+    copy: { title: 'Get it corrected.', body: 'Your cleaner fixes the spot and retakes the photo. The updated photo goes live in the room gallery.' } },
+  { r: rawOfOld(0.9), label: 'Before your clean', f: -1, ms: 2400, lead: 0, wait: rawOfOld(0.81) }, // the finale
 ];
 const LAST = SCENES.length - 1;
-// the chapter bar's buttons (chapters 1–7) open these scenes
-const SCENE_OF_CHAPTER = { 1: 2, 2: 3, 3: 4, 4: 5, 5: 6, 6: 7, 7: 9 };
-// one curve for every scene: a soft start so a scene never lurches, a long settle so it lands
-const STEP_EASE = [0.6, 0.02, 0.2, 1];
-/* MOBILE (touch: phones and tablets). Desktop keeps the values above, unchanged.
-   - tempo     each scene plays in 60% of its desktop time, and its words keep pace (see Tempo)
-   - ease      the scene starts moving on the very frame of the tap (no slow wind-up) and still lands softly
-   - back      going back is a quick rewind
-   - hurry     a tap while a scene is still playing finishes it in a blink (every beat still plays, nothing is
-               skipped), then the next scene follows at its normal pace: an impatient visitor is never kept waiting
-   - hold      reduced motion: the pause after an instant change is shorter */
-const TAP = { tempo: 0.6, ease: [0.2, 0.55, 0.22, 1], back: 0.36, hurry: 300, hold: 380 };
+const WHO = { shared: 'Shared live gallery', you: 'Your app', cleaner: "Your cleaner's app" };
+// each feature's stretch of the track (for its button's progress line): from the frame before its first scene to its last
+const FEATURE_SPAN = FEATURES.map((F, i) => {
+  const last = SCENES.reduce((m, s, j) => (s.f === i ? j : m), F.first);
+  return { from: SCENES[F.first - 1].r, to: SCENES[last].r };
+});
+const featureOf = (scene) => (scene === LAST ? FEATURES.length : SCENES[scene].f);
+// one curve for every scene: a gentle start and a long settle, close to even in the middle, so the beats inside a
+// scene keep their spacing (2026-12-07; it was [0.6, 0.02, 0.2, 1], which rushed the middle of each scene)
+const STEP_EASE = [0.42, 0.02, 0.26, 1];
+/* TOUCH (phones and tablets). Until 2026-12-07 touch played everything faster (60% of the time) and a second tap hurried
+   the scene that was playing; both are gone: the owner found phones rushed. Now:
+   - tempo     1: the same pace as a computer
+   - ease      the same curve
+   - back      going back is a quicker rewind (a rewind is not the moment to read)
+   - dwell     after a scene lands, a tap that was made while it played waits this long before the next scene starts
+   - hold      reduced motion: the pause after an instant change */
+const TAP = { tempo: 1, ease: STEP_EASE, back: 0.5, hold: 380 };
+const DWELL = 650;
+const CUT = { out: 0.32, in: 0.5 }; // a jump to a feature: the stage fades to black, cuts, and fades back in (seconds)
 
 /* the player: plays one scene at a time; asking for more while a scene plays queues ONE more (never skips) */
 function useScenes(still, tap) {
   const rv = useMotionValue(0);
   const pulse = useMotionValue(0); // 0 → 1 → 0 over each step: the "camera breath" (desktop)
+  const cut = useMotionValue(0); // the black cut between features (cue)
   const [scene, setScene] = useState(0);
   const at = useRef(0); const busy = useRef(false); const queue = useRef(0); const runs = useRef([]);
   const playing = useRef({ t0: 0, ms: 1 }); // when the current scene started and how long it plays
   const stopAll = () => { runs.current.forEach((a) => a.stop()); runs.current = []; };
-  const done = useRef(null);
   const go = useCallback((to, { jump = false } = {}) => {
     to = Math.max(0, Math.min(LAST, to));
     const from = at.current;
@@ -689,50 +701,59 @@ function useScenes(still, tap) {
     }
     const fwd = to > from;
     const span = Math.abs(to - from);
-    // one scene forward: its own pace; back: quicker (a rewind); a jump: a fast scrub through what lies between
-    const ms = tap
-      ? (span === 1 && !jump ? (fwd ? SCENES[to].ms * TAP.tempo : SCENES[from].ms * TAP.back) : Math.min(1500, 520 + span * 130))
-      : (span === 1 && !jump ? (fwd ? SCENES[to].ms : SCENES[from].ms * 0.55) : Math.min(2600, 900 + span * 260));
+    const one = span === 1 && !jump;
+    // one scene forward: its own pace, after its words have started (lead); back: a quicker rewind; a jump: a fast
+    // scrub through what lies between
+    const lead = one && fwd ? (SCENES[to].lead ?? LEAD) : 0;
+    const ms = one ? (fwd ? SCENES[to].ms : SCENES[from].ms * TAP.back) : Math.min(2600, 900 + span * 260);
     busy.current = true;
-    playing.current = { t0: performance.now(), ms };
+    playing.current = { t0: performance.now(), ms: ms + lead };
     const finish = () => {
-      busy.current = false;
       const q = queue.current; queue.current = 0;
-      if (q) { const next = at.current + q; if (next >= 0 && next <= LAST) go(next); }
+      const next = at.current + q;
+      if (!q || next < 0 || next > LAST) { busy.current = false; return; }
+      // a step asked for while this scene played: let this one land and be seen, then play it
+      const wait = setTimeout(() => { busy.current = false; go(next); }, DWELL);
+      runs.current = [{ stop: () => clearTimeout(wait) }];
     };
-    done.current = finish;
-    const run = animate(rv, SCENES[to].r, { duration: ms / 1000, ease: tap ? TAP.ease : STEP_EASE, onComplete: finish });
+    const run = animate(rv, SCENES[to].r, { duration: ms / 1000, delay: lead / 1000, ease: tap ? TAP.ease : STEP_EASE, onComplete: finish });
     if (tap) { runs.current = [run]; return; } // touch: no camera breath (it scales the whole stage on every frame)
-    const breath = animate(pulse, [0, 1, 0], { duration: Math.max(0.9, ms / 1000), ease: 'easeInOut', times: [0, 0.35, 1] });
+    const breath = animate(pulse, [0, 1, 0], { duration: Math.max(0.9, ms / 1000), delay: lead / 1000, ease: 'easeInOut', times: [0, 0.35, 1] });
     runs.current = [run, breath];
   }, [rv, pulse, still, tap]);
-  // touch: finish the scene that is playing in a blink (from where it is, through every beat left, to its end)
-  const hurry = useCallback(() => {
-    if (still || !busy.current) return;
-    const left = playing.current.ms - (performance.now() - playing.current.t0);
-    if (left <= TAP.hurry) return;
-    stopAll();
-    playing.current = { t0: performance.now(), ms: TAP.hurry };
-    runs.current = [animate(rv, SCENES[at.current].r, { duration: TAP.hurry / 1000, ease: [0.3, 0.6, 0.3, 1], onComplete: () => done.current?.() })];
-  }, [rv, still]);
   // a step forward or back; returns false at either end (then the page is free to scroll on).
-  // While a scene plays, one more step can be queued; `queueAfter` (0–1) only accepts it once that much of the scene
-  // has played (the wheel uses 0.6, so a fast or repeated scroll can never push past a scene; a tap queues any time,
-  // and on touch also hurries the scene that is playing).
-  const step = useCallback((dir, { queueAfter = 0 } = {}) => {
+  // While a scene plays, one more step can be queued once `queueAfter` (0–1) of it has played; it plays after this one
+  // has landed and held for DWELL. Nothing is ever skipped or sped up.
+  const step = useCallback((dir, { queueAfter = 0.25 } = {}) => {
     const next = at.current + dir;
     if (busy.current) {
       if (next < 0 || next > LAST) return true; // let the scene that is playing finish before letting go
       const played = (performance.now() - playing.current.t0) / playing.current.ms;
-      if (played >= queueAfter) { queue.current = dir; if (tap) hurry(); }
+      if (played >= queueAfter) queue.current = dir;
       return true;
     }
     if (next < 0 || next > LAST) return false;
     go(next); return true;
-  }, [go, tap, hurry]);
-  const reset = useCallback(() => { stopAll(); queue.current = 0; busy.current = false; at.current = 0; setScene(0); rv.set(0); }, [rv]);
+  }, [go]);
+  // straight to a scene (a feature button, a tile's "Watch the demo", Replay): a short fade to black, a cut to the
+  // frame just before it, a fade back in, then the scene plays at its own pace
+  const cue = useCallback((to) => {
+    to = Math.max(0, Math.min(LAST, to));
+    stopAll(); queue.current = 0;
+    if (still || to === 0) { go(to, { jump: true }); return; }
+    busy.current = true;
+    playing.current = { t0: performance.now(), ms: (CUT.out + CUT.in) * 1000 + SCENES[to].ms };
+    const fadeOut = animate(cut, 1, { duration: CUT.out, ease: 'easeIn', onComplete: () => {
+      at.current = to - 1; setScene(to - 1); rv.set(SCENES[to - 1].r);
+      const fadeIn = animate(cut, 0, { duration: CUT.in, ease: 'easeOut', delay: 0.12 });
+      const wait = setTimeout(() => { busy.current = false; go(to); }, 260);
+      runs.current = [fadeIn, { stop: () => clearTimeout(wait) }];
+    } });
+    runs.current = [fadeOut];
+  }, [cut, go, rv, still]);
+  const reset = useCallback(() => { stopAll(); queue.current = 0; busy.current = false; at.current = 0; setScene(0); rv.set(0); cut.set(0); }, [rv, cut]);
   const isBusy = useCallback(() => busy.current, []);
-  return useMemo(() => ({ rv, pulse, scene, go, step, reset, isBusy, at }), [rv, pulse, scene, go, step, reset, isBusy]);
+  return useMemo(() => ({ rv, pulse, cut, scene, go, step, cue, reset, isBusy, at }), [rv, pulse, cut, scene, go, step, cue, reset, isBusy]);
 }
 
 const typingIn = (el) => !!el?.closest?.('input, textarea, select, [contenteditable="true"], .chat-panel');
@@ -800,7 +821,7 @@ function useWheelDriver({ enabled, track, sec, player, still }) {
       if (!active.current || typingIn(e.target) || e.altKey || e.ctrlKey || e.metaKey) return;
       const k = e.key;
       if (k === 'Escape') { e.preventDefault(); skipOut(); return; }
-      const dir = k === 'ArrowDown' || k === 'PageDown' || (k === ' ' && !e.shiftKey) ? 1 : k === 'ArrowUp' || k === 'PageUp' || (k === ' ' && e.shiftKey) ? -1 : 0;
+      const dir = k === 'ArrowDown' || k === 'ArrowRight' || k === 'PageDown' || (k === ' ' && !e.shiftKey) ? 1 : k === 'ArrowUp' || k === 'ArrowLeft' || k === 'PageUp' || (k === ' ' && e.shiftKey) ? -1 : 0;
       if (!dir) return;
       if (e.target.closest?.('button, a') && k === ' ') return; // space presses a focused control
       if (pl.current.step(dir, { queueAfter: 0.6 })) e.preventDefault(); else setActive(false);
@@ -862,57 +883,78 @@ const Chev = ({ d = 'r' }) => (
   </svg>
 );
 
-/* the controls: desktop shows where you are and how to move on; touch shows the tap control and a way back */
+/* the controls (2026-12-07): real buttons on every screen size.
+   computer  bottom left: Back, then Next (it names what comes next), the scene count and the scroll hint;
+             bottom right: "Skip the demo". The wheel and the arrow keys still step as before.
+   touch     bottom: Back and a wide Next that names the next scene. A tap anywhere on the stage still steps on. */
+const nextName = (scene) => (scene === 0 ? 'Take the photo' : SCENES[scene + 1].label);
 const Controls = memo(function Controls({ mode, scene, player, still }) {
-  const label = SCENES[scene].label;
   const num = (n) => String(n).padStart(2, '0');
   const end = scene === LAST;
+  const replay = () => player.cue(1);
+  const next = () => (end ? replay() : player.step(1, { queueAfter: 0 })); // a press while a scene plays waits for it, then plays
+  const back = () => player.step(-1, { queueAfter: 0 });
   return (
     <>
-      <p className="sr-only" aria-live="polite">Scene {scene + 1} of {SCENES.length}: {label}</p>
+      <p className="sr-only" aria-live="polite">Scene {scene + 1} of {SCENES.length}: {SCENES[scene].label}</p>
       {mode === 'scroll' ? (
-        <div className="aps-desk" data-no-tap>
-          <ol className="aps-rail" aria-label="Showcase scenes">
-            {SCENES.map((s, i) => (
-              <li key={s.label}>
-                <button type="button" className={i === scene ? 'is-on' : i < scene ? 'is-past' : ''} onClick={() => player.go(i, { jump: Math.abs(i - scene) > 1 })} aria-label={`Scene ${i + 1}: ${s.label}`} aria-current={i === scene ? 'step' : undefined}>
-                  <span>{s.label}</span>
-                </button>
-              </li>
-            ))}
-          </ol>
-          <div className="aps-cue">
-            <span className="aps-count">
-              <span className="aps-num"><AnimatePresence mode="popLayout" initial={false}><motion.b key={scene} initial={{ y: '100%', opacity: 0 }} animate={{ y: '0%', opacity: 1 }} exit={{ y: '-100%', opacity: 0 }} transition={{ duration: 0.45, ease: EASE }}>{num(scene + 1)}</motion.b></AnimatePresence></span>
-              <i>/ {num(SCENES.length)}</i>
+        <>
+          <div className="aps-desk" data-no-tap>
+            <span className="aps-meta" aria-hidden="true">
+              <span className="aps-count">
+                <span className="aps-num"><AnimatePresence mode="popLayout" initial={false}><motion.b key={scene} initial={{ y: '100%', opacity: 0 }} animate={{ y: '0%', opacity: 1 }} exit={{ y: '-100%', opacity: 0 }} transition={{ duration: 0.45, ease: EASE }}>{num(scene + 1)}</motion.b></AnimatePresence></span>
+                <i>/ {num(SCENES.length)}</i>
+              </span>
+              {!end && <span className="aps-hint"><span className="aps-mouse"><i /></span>or scroll</span>}
             </span>
-            <span className="aps-mouse" aria-hidden="true"><i /></span>
-            <span className="aps-cue-t">{end ? 'Scroll on to continue' : 'Scroll for the next scene'}</span>
-            {!end && <button type="button" className="aps-skip" onClick={() => window.__apSkip?.()}>Skip<Chev d="d" /></button>}
+            <button type="button" className="aps-btn is-round" onClick={back} disabled={scene === 0} aria-label="Previous scene"><Chev d="l" /></button>
+            <button type="button" className="aps-btn is-next" onClick={next} aria-label={end ? 'Replay the demo' : `Next scene: ${nextName(scene)}`}>
+              <span>{end ? 'Replay' : scene === 0 ? 'Start the demo' : 'Next'}</span>{end ? <Chev d="o" /> : <Chev />}
+            </button>
           </div>
-        </div>
+          {!end && <button type="button" className="aps-skip" data-no-tap onClick={() => window.__apSkip?.()}>Skip the demo<Chev d="d" /></button>}
+        </>
       ) : (
         <div className="aps-tap" data-no-tap>
-          <button type="button" className="aps-back" onClick={() => player.step(-1)} disabled={scene === 0} aria-label="Previous scene"><Chev d="l" /></button>
-          {end ? (
-            <button type="button" className="aps-next is-replay" onClick={() => player.go(0, { jump: true })}><Chev d="o" /><span>Replay</span></button>
-          ) : (
-            <button type="button" className="aps-next" onClick={() => player.step(1)} aria-label={`Next scene: ${SCENES[scene + 1].label}`}>
-              {!still && <span className="aps-ring" aria-hidden="true" />}
-              <span className="aps-next-t">
-                <AnimatePresence mode="popLayout" initial={false}>
-                  <motion.span key={scene === 0 ? 'b' : 'c'} initial={{ y: 14, opacity: 0 }} animate={{ y: 0, opacity: 1 }} exit={{ y: -14, opacity: 0 }} transition={{ duration: 0.28, ease: EASE }}>{scene === 0 ? 'Tap to begin' : 'Tap to continue'}</motion.span>
-                </AnimatePresence>
-              </span>
-              <Chev />
-            </button>
-          )}
-          <span className="aps-dots" aria-hidden="true">{SCENES.map((s, i) => <i key={s.label} className={i === scene ? 'is-on' : i < scene ? 'is-past' : ''} />)}</span>
+          <button type="button" className="aps-back" onClick={back} disabled={scene === 0} aria-label="Previous scene"><Chev d="l" /></button>
+          <button type="button" className={`aps-next${end ? ' is-replay' : ''}`} onClick={next} aria-label={end ? 'Replay the demo' : `Next: ${nextName(scene)}`}>
+            {!still && scene === 0 && <span className="aps-ring" aria-hidden="true" />}
+            <span className="aps-next-t">
+              <AnimatePresence mode="popLayout" initial={false}>
+                <motion.span key={scene} initial={{ y: 16, opacity: 0 }} animate={{ y: 0, opacity: 1 }} exit={{ y: -16, opacity: 0 }} transition={{ duration: 0.32, ease: EASE }}>
+                  <small>{end ? 'Watch again' : scene === 0 ? 'Start' : 'Next'}</small><b>{end ? 'Replay the demo' : nextName(scene)}</b>
+                </motion.span>
+              </AnimatePresence>
+            </span>
+            {end ? <Chev d="o" /> : <Chev />}
+          </button>
         </div>
       )}
     </>
   );
 });
+
+/* the four features as buttons: each shows its own progress and jumps straight to its first scene */
+const Hud = memo(function Hud({ rv, scene, player }) {
+  const cur = featureOf(scene);
+  return (
+    <nav className="ap-hud" aria-label="App features in the demo" data-no-tap>
+      {FEATURES.map((F, i) => (
+        <HudButton key={F.n} F={F} i={i} rv={rv} state={i === cur ? 'is-on' : i < cur ? 'is-past' : ''} onGo={() => player.cue(F.first)} />
+      ))}
+    </nav>
+  );
+});
+function HudButton({ F, i, rv, state, onGo }) {
+  const span = FEATURE_SPAN[i];
+  const fill = useTransform(rv, (v) => clamp01((v - span.from) / (span.to - span.from)));
+  return (
+    <button type="button" className={`ap-hud-b ${state}`} onClick={onGo} aria-current={state === 'is-on' ? 'step' : undefined} aria-label={`Feature ${F.n}: ${F.name}`}>
+      <b>{F.n}</b><span className="is-long">{F.label}</span><span className="is-short">{F.short}</span>
+      <i className="ap-hud-fill"><motion.i style={{ scaleX: fill }} /></i>
+    </button>
+  );
+}
 
 export default function ApertureStepped() {
   const still = !!useReducedMotion();
@@ -924,11 +966,34 @@ export default function ApertureStepped() {
   const track = useRef(null); const sec = useRef(null); const stageRef = useRef(null);
   const tap = mode === 'tap';
   const player = useScenes(still, tap);
-  const { rv, pulse, scene } = player;
+  const { rv, pulse, cut, scene } = player;
   const engaged = useWheelDriver({ enabled: mode === 'scroll', track, sec, player, still });
   useTapDriver({ enabled: mode === 'tap', stage: stageRef, player });
   const par = usePointerDepth(mode === 'scroll' && !still);
   useEffect(() => { window.__aps = { player, mode }; }, [player, mode]); // for the lab's own tests
+
+  // the tiles above the stage ("Watch the demo", features.js): bring the stage into view, then cut to that feature
+  const pl = useRef(player); pl.current = player;
+  useEffect(() => {
+    let poll = 0;
+    window.__apDemo = (fi) => {
+      const el = track.current; const F = FEATURES[fi]; if (!el || !F) return;
+      clearInterval(poll);
+      const y = Math.round(el.getBoundingClientRect().top + scrollY);
+      const l = window.__lenis;
+      if (Math.abs(el.getBoundingClientRect().top) > 4) {
+        if (l && !still) l.scrollTo(y, { duration: 1.3, easing: (t) => 1 - Math.pow(1 - t, 4), force: true });
+        else scrollTo({ top: y, behavior: still ? 'auto' : 'smooth' });
+      }
+      // start once the stage fills the screen (or after 2.2 s, whatever the scroll did)
+      const t0 = performance.now();
+      poll = setInterval(() => {
+        const top = track.current?.getBoundingClientRect().top ?? 0;
+        if (Math.abs(top) <= 4 || performance.now() - t0 > 2200) { clearInterval(poll); pl.current.cue(F.first); }
+      }, 80);
+    };
+    return () => { clearInterval(poll); delete window.__apDemo; };
+  }, [still]);
 
   // everything on the stage reads the same timeline as before: spOld/p for the story, lsp/q for the live part
   const spOld = useTransform(rv, oldOf);
@@ -948,9 +1013,13 @@ export default function ApertureStepped() {
     const prev = lastQ.current; lastQ.current = q;
     if (prev < L.capture && q >= L.capture && q < L.capture + 0.03) shutterSound();
   }, [q]);
-  const ch = chapterAt(r);
+  // what the words show: the scene's own (some wait for the camera to reach a point first), the finale, whose app it is
+  const S = SCENES[scene];
+  const copyScene = S.wait != null && r < S.wait - 1e-4 ? null : scene;
+  const finaleOn = scene === LAST && r >= S.wait - 1e-4;
+  const who = r > A + 1e-4 && r < B ? S.who ?? null : null;
 
-  // the iris and the hand-off stay scroll moments: the section arriving, and the numbers rising over it
+  // the iris and the hand-off stay scroll moments: the section arriving, and the cards rising over it
   const { scrollYProgress: arrive } = useScroll({ target: track, offset: ['start end', 'start start'] });
   const irisR = useTransform(arrive, (a) => lerp(4, 86, clamp01((a - 0.15) / 0.77)));
   const iris = useMotionTemplate`circle(${irisR}% at 50% 55%)`;
@@ -963,7 +1032,6 @@ export default function ApertureStepped() {
   // the camera breath on every step: a slight push-in and a deeper vignette that ease back as the scene lands
   const camScale = useTransform(pulse, [0, 1], [1, 1.018]);
   const vig = useTransform(pulse, [0, 1], [0, 0.42]);
-  const progress = useTransform(rv, [0, SCENES[LAST].r], [0, 1], { clamp: true });
 
   return (
     <MotionConfig reducedMotion="user">
@@ -972,24 +1040,21 @@ export default function ApertureStepped() {
         <div className="ap-measure" ref={track} style={{ height: mode === 'scroll' ? '150svh' : '100svh' }} aria-hidden="true" />
         <motion.div className="ap-stage" ref={stageRef} style={still ? undefined : { clipPath: iris, scale: recede, borderRadius: recedeR }}>
           <motion.div className="aps-cam" style={still || tap ? undefined : { scale: camScale }}>
-            <Stage sp={spOld} p={p} still={still} mobile={mobile} ch={ch} lsp={lsp} q={q} mode={mode} par={par} pad={tap && mobile ? 88 : 0} />
+            <Stage sp={spOld} p={p} still={still} mobile={mobile} copyScene={copyScene} finaleOn={finaleOn} who={who} lsp={lsp} q={q} mode={mode} par={par} pad={tap && mobile ? 128 : 0} />
           </motion.div>
           {!still && !tap && <motion.div className="aps-vig" style={{ opacity: vig }} aria-hidden="true" />}
+          {/* a jump to a feature: a short fade to black and back (cue) */}
+          {!still && <motion.div className="ap-cut" style={{ opacity: cut }} aria-hidden="true" />}
           {!still && <motion.div className="ap-dim" style={{ opacity: dim }} aria-hidden="true" />}
-          <nav className="ap-hud" aria-label="App showcase chapters" data-no-tap>
-            <span className="ap-hud-line"><motion.i style={{ scaleX: progress }} /></span>
-            {CHAPTERS.slice(1).map((c, i) => (
-              <button key={c} type="button" className={ch === i + 1 ? 'is-on' : ch > i + 1 ? 'is-past' : ''} onClick={() => player.go(SCENE_OF_CHAPTER[i + 1], { jump: true })}>{c}</button>
-            ))}
-          </nav>
+          <Hud rv={rv} scene={scene} player={player} />
           <Controls mode={mode} scene={scene} player={player} still={still} />
         </motion.div>
       </div>
       <div className="sr-only">
-        <p>In the Cleanse app you can: take reference photos with your camera or choose them from your photo library, as many as you need;
-          add a note to each photo; add special instructions for the whole visit; and require before and after photos. These become a checklist for the cleaners.</p>
-        <p>On the day, follow the clean live: your cleaner's before and after photos arrive room by room in a shared live gallery. If a spot needs another pass,
-          draw around it on the photo and add a note; it reaches your cleaner as a photo fix, and their retake goes live in the room gallery.</p>
+        <p>A demo of the Cleanse app in four parts. One: show us what needs attention. Take reference photos with your camera or choose them from your photo library, as many as you need.
+          Two: notes and special instructions. Add a note to each photo, and special instructions for the whole visit, such as where the supplies are.
+          Three: before and after photos. Require before and after photos and your cleaner documents every room; on the day they arrive room by room in a shared live gallery.
+          Four: live markup and corrections. During the clean, circle a spot on any photo and add a note such as "Could you clean this area again?". It appears in your cleaner's app right away, and their updated photo goes live in the room gallery.</p>
         <p><a href={APP_STORE}>Download the Cleanse app on the App Store</a> <a href={PLAY_STORE}>Get it on Google Play</a> <a href="/book.html">Book a clean</a></p>
       </div>
     </MotionConfig>
