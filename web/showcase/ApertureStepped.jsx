@@ -1,5 +1,20 @@
 /* Cleanse Cleaning: "Aperture", STEPPED (experimental copy of Aperture.jsx, which is left exactly as it is).
  *
+ * 2026-12-07, the app showcase overhaul (the owner: "the transitions move so quickly that visitors miss important
+ * parts"; "show the four features"; "make the buttons look like buttons"). The stage, the iPhone and the app screens
+ * are unchanged. What changed:
+ *   - the story is grouped into the four features the tiles above it name (FEATURES): 01 photos, 02 notes and
+ *     instructions, 03 before & after, 04 live markup and corrections. Busy scenes were split so each one shows ONE
+ *     thing (13 scenes, was 10), and every scene plays slower (SCENES, ms);
+ *   - each scene's words arrive first and its motion follows a beat later (SceneCopy, `lead`), never both at once;
+ *   - phones play at the same pace as computers (the 60% tempo and the "hurry" on a second tap are gone). A tap while
+ *     a scene plays waits for it to finish, then a short pause, then plays the next one;
+ *   - real buttons: Back / Next on every screen size, the four features as buttons with their own progress, "Skip
+ *     the demo"; the feature buttons and the tiles' "Watch the demo" cut to a feature with a short fade (cue);
+ *   - in feature 04 a label over the phone says whose app is on screen (you, or your cleaner).
+ *
+ * --- the stepped version's notes ---
+ *
  * Same stage, same scenes, same app. Only what moves the story changes:
  *   desktop (mouse / trackpad)  the stage pins and each scroll gesture plays the NEXT scene in full (or the previous one
  *                               when scrolling up). Fast scrolling queues at most one more scene; nothing is skipped.
@@ -49,8 +64,7 @@ import './live.css';
 const EASE = [0.23, 1, 0.32, 1];
 const APP_STORE = 'https://apps.apple.com/ca/app/cleanse-co/id6759755289';
 const PLAY_STORE = 'https://play.google.com/store/apps/details?id=com.magiccleanco.services';
-// the app's other features, as the homepage already lists them (the older app band, which the lab page no longer shows)
-const ALSO = ['One-time & repeat cleans', 'Live GPS arrival', 'Message your cleaner', 'Before-and-after photos', 'Secure payment & invoices', 'Multiple homes'];
+// (the app's other features, listed here until 2026-12-07, are now the "Also in the app" cards under the showcase)
 const IMG = (n) => `/images/before-after/${n}.jpg`;
 const LIBRARY = [
   { src: IMG('gas-stovetop-before'), alt: 'Gas stovetop with grease around the burners' },
@@ -82,15 +96,14 @@ const oldOf = (r) => (r < A ? (r / A) * OLD_CUT : r < B ? OLD_CUT : OLD_CUT + ((
 const rawOfOld = (p) => (p <= OLD_CUT ? (p / OLD_CUT) * A : B + ((p - OLD_CUT) / (1 - OLD_CUT)) * (1 - B));
 const liveOf = (r) => (r <= A ? 0 : r >= B ? 1 : (r - A) / (B - A));
 const rawOfLive = (q) => A + q * (B - A);
-const LIVE_CH = 0.37; // the photo-fix chapter starts here (q)
-const CHAPTERS = ['The camera', 'Reference photos', 'Photo notes', 'Special instructions', 'Before & after', 'Live tracking', 'Photo fixes', 'Your cleaner'];
-const chapterAt = (r) => {
-  if (r >= rawOfOld(CH[5])) return 7;
-  if (r >= rawOfLive(LIVE_CH)) return 6;
-  if (r >= A) return 5;
-  const p = oldOf(r);
-  return CH.reduce((c, s, i) => (p >= s ? i : c), 0);
-};
+/* the four features (the same four as the tiles above the showcase); `first` is the scene each one opens with */
+const FEATURES = [
+  { n: '01', name: 'Show us what needs attention', label: 'Photos', short: 'Photos', first: 1 },
+  { n: '02', name: 'Notes & special instructions', label: 'Notes', short: 'Notes', first: 3 },
+  { n: '03', name: 'Before & after photos', label: 'Before & after', short: 'Proof', first: 5 },
+  { n: '04', name: 'Live markup & corrections', label: 'Fixes', short: 'Fixes', first: 8 },
+];
+const kickOf = (f) => `${FEATURES[f].n} / 04 · ${FEATURES[f].name}`;
 
 /* the phone's pose during the live part, on top of its (neutral) pose at the end of Before & after */
 const LPOSE_AT = [0, 0.08, 0.13, 0.35, 0.41, 0.6, 0.66, 0.88, 0.97, 1];
@@ -177,21 +190,23 @@ const Ico = {
   play: <svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor" aria-hidden="true"><path d="M3.3 2.5a1.7 1.7 0 0 0-.3 1v17a1.7 1.7 0 0 0 .3 1L12 12 3.3 2.5zm1.1-.7 9 9 2.7-2.7L5.5 2a1.6 1.6 0 0 0-1.1-.2zm12.8 7.3L14 12l3.2 2.9 3.7-2.1c.9-.5.9-1.2 0-1.7l-3.7-2zm-1.1 6.7-2.7-2.7-9 9a1.6 1.6 0 0 0 1.1-.2l10.6-6.1z" /></svg>,
 };
 
-/* MOBILE TEMPO (touch only; desktop keeps 1, so every desktop timing is exactly as before). On a phone or tablet the
-   words, fades and pops arrive in ~60% of the time, so a scene's text has landed by the time its motion has. */
+/* TEMPO: a multiplier on the words' timings. Until 2026-12-07 phones used 0.6 (everything 40% faster); the owner found
+   it too fast to follow, so it is 1 everywhere now (TAP.tempo). Kept as a context so one number still tunes it. */
 const Tempo = createContext(1);
 // the app's own screens re-render only when what they show changes (not on every frame of a scene)
 const PhoneApp = memo(PhoneAppView);
 
 /* words rising out of a mask (the lead of every chapter) */
-const Rise = memo(function Rise({ text, delay = 0, step = 0.05, className, as: Tag = 'span' }) {
+// (2026-12-07: words rise over 1.1 s, was 0.9 s, a little further apart: the reference site's pace, 1.25 s)
+const REVEAL = [0.16, 1, 0.3, 1];
+const Rise = memo(function Rise({ text, delay = 0, step = 0.06, className, as: Tag = 'span' }) {
   const k = useContext(Tempo);
   const words = text.split(' ');
   return (
     <Tag className={className}>
       {words.map((w, i) => (
         <Fragment key={i}>
-          <span className="ap-w"><motion.span initial={{ y: '112%', rotate: 3 }} animate={{ y: '0%', rotate: 0 }} transition={{ duration: 0.9 * k, ease: EASE, delay: (delay + Math.pow(i, 0.85) * step) * k }}>{w}</motion.span></span>
+          <span className="ap-w"><motion.span initial={{ y: '112%', rotate: 3 }} animate={{ y: '0%', rotate: 0 }} transition={{ duration: 1.1 * k, ease: REVEAL, delay: (delay + Math.pow(i, 0.85) * step) * k }}>{w}</motion.span></span>
           {i < words.length - 1 ? ' ' : ''}
         </Fragment>
       ))}
@@ -200,10 +215,10 @@ const Rise = memo(function Rise({ text, delay = 0, step = 0.05, className, as: T
 });
 const Fade = ({ delay = 0, children, className, y = 12 }) => {
   const k = useContext(Tempo);
-  return <motion.div className={className} initial={{ opacity: 0, y }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.7 * k, ease: EASE, delay: delay * k }}>{children}</motion.div>;
+  return <motion.div className={className} initial={{ opacity: 0, y }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.85 * k, ease: REVEAL, delay: delay * k }}>{children}</motion.div>;
 };
-// a chapter's words leave: desktop as before (a short blur); touch skips the blur, which is costly to paint on a phone
-const leave = (k) => (k < 1 ? { opacity: 0, y: -14, transition: { duration: 0.2 } } : { opacity: 0, y: -14, filter: 'blur(5px)', transition: { duration: 0.3 } });
+// a scene's words leave before the next scene's arrive: a short blur on a computer; phones skip the blur (costly to paint)
+const leave = (tap) => (tap ? { opacity: 0, y: -14, transition: { duration: 0.32 } } : { opacity: 0, y: -14, filter: 'blur(5px)', transition: { duration: 0.38 } });
 
 /* ---------- a library photo: fans out of the phone, then (photo 1) becomes the print ---------- */
 const LibraryCard = memo(function LibraryCard({ i, sp, gRef, g: _g }) { // g: re-render when the stage is resized

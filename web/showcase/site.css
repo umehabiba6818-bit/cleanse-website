@@ -7,7 +7,8 @@ html.lenis, html.lenis body { scroll-behavior: auto !important; }
 .lab-seam { position: relative; z-index: 2; }
 .stats-band.lab-sheet {
   position: sticky; top: 0; z-index: 1;
-  margin-top: -100svh;                      /* it rises over the showcase's held last frame */
+  /* (until 2026-12-07 it rose over the showcase's last frame with margin-top: -100svh; the showcase now sits under the
+     hero, and "Also in the app" (features.css) is the sheet that rises over it) */
   border-radius: 36px 36px 0 0;
   box-shadow: 0 -1px 0 rgb(242 241 236 / .1), 0 -40px 80px -20px rgb(0 0 0 / .6);
   padding-block: clamp(96px, 13vw, 180px);
