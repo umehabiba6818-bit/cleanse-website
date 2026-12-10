@@ -463,9 +463,19 @@ export default function CoverageMap() {
     if (!touring) { setStop(null); setLanded(false); comet(null); return undefined; }
     let alive = true;
     const running = new Set();
+    // phones and tablets: the camera holds still while a finger is scrolling the page (each camera frame
+    // rewrites the whole map, which competes with the scroll) and carries on the moment scrolling stops
+    let held = false, holdT = 0;
+    const onScroll = () => {
+      if (!held) { held = true; running.forEach((c) => c.pause()); }
+      clearTimeout(holdT);
+      holdT = setTimeout(() => { held = false; running.forEach((c) => c.play()); }, 240);
+    };
+    if (!fine) addEventListener('scroll', onScroll, { passive: true });
     const play = (from, to, opts) => new Promise((done) => {
-      const c = animate(from, to, { ...opts, onComplete: done });
+      const c = animate(from, to, { ...opts, onComplete: () => { running.delete(c); done(); } });
       running.add(c);
+      if (held) c.pause();
     });
     // a flight: position eases across, zoom pulls back mid-air in proportion to the distance (a van Wijk-style hop)
     const flyTo = (t, path) => {
@@ -519,7 +529,7 @@ export default function CoverageMap() {
         tourIdx.current = i + 1;
       }
     })();
-    return () => { alive = false; running.forEach((c) => c.stop()); comet(null); };
+    return () => { alive = false; removeEventListener('scroll', onScroll); clearTimeout(holdT); running.forEach((c) => c.stop()); comet(null); };
   }, [touring]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // the tour's community on the map: spotlight, its connections, its label kept, an arrival flash and a living ring
