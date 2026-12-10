@@ -255,6 +255,22 @@ These private pages were built for customers, cleaners and the admin. They are *
 - **Checked before GitHub:** no `.env`, database, backup or key file is tracked, and no key appears in any of the 50 snapshots.
 - **Backup:** `backups/replit-move-2026-12-10/`.
 
+**2026-12-10 (evening): pre-publication pass on phones (the owner's brief). Nothing was published.**
+- **Showcase on phones and tablets:** the scenes now follow the scroll (`useSwipeDriver` in `web/showcase/ApertureStepped.jsx`) instead of taps. Each scene gets its own stretch of scroll and a minimum play time, so a fast swipe plays every scene in order. Far from the story it rests; coming back from a jump it cuts to the right scene instead of rewinding. Desktop (one scene per wheel gesture) is unchanged. All 18 scenes in 5 features are kept.
+- **Intro above the showcase** (`public/index.html`, `.ax-intro`): "Your clean. Your control. All in one app." plus the owner's paragraph and one button per feature. Headlines changed to the owner's: "Show us exactly what needs attention." (with the owner's line under it), "Every detail matters. Tell us more.", "See the difference. Every time.", "Spot something? Mark it.", "Get it fixed."
+- **Fixed:** the noscript text said clients could message or call the cleaner directly. It now says the Cleanse team passes messages on.
+- **Speed on phones** (390px, CPU slowed 4x, against the backup): layout shift 0.99 to 0.025; showcase about twice the frame rate. Causes found and fixed:
+  - the marquee forced a whole-page style pass on every frame;
+  - the service illustrations' SVG loops re-laid out every frame (they now hold while a finger scrolls);
+  - the map camera and its ticker ran during scrolling (they now hold, then carry on);
+  - several scroll handlers forced layouts (they now share framer's once-a-frame measurement);
+  - layer containment on the map and the stage;
+  - far sections are not drawn;
+  - the bubbles canvas only runs over sections that show it.
+- **Buttons:** press states added where missing (Services trigger, review badge, nav call, map regions, contact links, FAQ); contact links and the footer logo are 44px tall on phones.
+- **Still open:** on a slowed phone the largest paint is the hero video's first frame (about 13 s at 4x CPU in tests; the text paints at about 5 s). Worth a poster or a smaller first video before publishing.
+- **Backup:** `backups/mobile-scroll-perf-2026-12-10/`.
+
 ## Where things are
 
 | Folder or file | What it is |
