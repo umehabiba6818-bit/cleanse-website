@@ -30,7 +30,10 @@
 .gx.is-still .gx-track{height:auto}
 .gx.is-still .gx-stage{position:relative;height:min(100svh,920px)}
 /* the map fades into the page above and below, and under the panel on the left */
-.gx-map{position:absolute;inset:0;background:var(--gx-land);touch-action:pan-y}
+.gx-map{position:absolute;inset:0;background:var(--gx-land);touch-action:pan-y;
+  /* 2026-12-10, speed: the camera rewrites the map's SVG on every frame; contained, that never makes the browser lay out
+     the rest of the page again (the scroll effects read the layout on every frame, and paid for the whole page) */
+  contain:strict}
 /* plain gradient overlays, not masks: a mask over the moving map would be recomposited every frame */
 .gx-stage::after{content:"";position:absolute;inset:0;z-index:2;pointer-events:none;
   background:linear-gradient(to bottom,var(--bg) 0,color-mix(in srgb,var(--bg) 0%,transparent) 10%,color-mix(in srgb,var(--bg) 0%,transparent) 90%,var(--bg) 100%)}

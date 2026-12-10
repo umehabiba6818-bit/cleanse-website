@@ -113,7 +113,10 @@
 .ap-cta { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 34px; }
 /* the hand-off: the stage settles back under the next section */
 .ap-measure { position: absolute; top: 0; left: 0; width: 1px; pointer-events: none; visibility: hidden; }
-.ap-stage { transform-origin: 50% 0; will-change: transform; z-index: 1; }
+.ap-stage { transform-origin: 50% 0; will-change: transform; z-index: 1;
+  /* 2026-12-10, speed: the story changes text and sizes inside the stage on many frames; contained, that never makes
+     the browser lay out the rest of the page (it already clips to itself and is one screen tall) */
+  contain: strict; }
 /* dark ground behind the hand-off, so the receding stage settles into night, not into the paper page */
 .ap::after { content: ""; position: absolute; left: 0; right: 0; bottom: 0; height: 200svh; z-index: 0; background: #020607; pointer-events: none; }
 .ap-dim { position: absolute; inset: 0; z-index: 40; background: #020607; pointer-events: none; }

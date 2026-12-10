@@ -256,7 +256,8 @@ export default function CoverageMap() {
     E.terr[id]?.classList.toggle('is-lit', on);
     if (on && arrive) {
       const m = E.marker[id];
-      m?.classList.remove('is-arriving'); void m?.offsetWidth; m?.classList.add('is-arriving');
+      // restart the arrival: off now, on next frame (reading offsetWidth here forced a layout of the whole page)
+      m?.classList.remove('is-arriving'); requestAnimationFrame(() => m?.classList.add('is-arriving'));
       setTimeout(() => m?.classList.remove('is-arriving'), 1000);
     }
   }
