@@ -1004,8 +1004,12 @@ function useSwipeDriver({ enabled, track, stage, sec, rv, cut, still }) {
       if (!near) return;
       const z = geo(); if (!z) return;
       S.target = uOfFrac(clamp01(-z.top / z.span));
-      // off screen (or reduced motion) there is nothing to play: the stage simply takes up the scroll position
-      if (still || !z.on) { cancelAnimationFrame(S.raf); S.raf = 0; S.last = 0; S.u = S.target; pick(); apply(); return; }
+      // off screen (or reduced motion) there is nothing to play: the stage simply takes up the scroll position. The same
+      // when it comes back on screen far from where it was left (a menu link, a jump from further down the page): it cuts
+      // straight there instead of rewinding through every scene in between
+      const jump = !S.wasOn && Math.abs(S.target - S.u) > 1.5;
+      S.wasOn = z.on;
+      if (still || !z.on || jump) { cancelAnimationFrame(S.raf); S.raf = 0; S.last = 0; S.u = S.target; pick(); apply(); return; }
       if (!S.raf) S.raf = requestAnimationFrame(frame);
     };
     const yOf = (u) => { const z = geo(); return z ? Math.round(z.docTop + fracOfU(u) * z.span) : scrollY; };
@@ -1038,6 +1042,7 @@ function useSwipeDriver({ enabled, track, stage, sec, rv, cut, still }) {
     const io = new IntersectionObserver(([e]) => {
       near = e.isIntersecting;
       if (near) { read(); return; }
+      S.wasOn = false;
       S.target = S.u = uOfFrac(e.boundingClientRect.top > 0 ? 0 : 1);
       cancelAnimationFrame(S.raf); S.raf = 0; S.last = 0; pick(); apply();
     }, { rootMargin: '50% 0px' });
