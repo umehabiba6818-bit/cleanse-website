@@ -87,6 +87,20 @@ const NOTES = [
   { key: 'a', from: D.arrived, to: 2, title: 'Your cleaner has arrived', text: 'Equipment checked and ready. Your clean is starting.' },
 ];
 
+/* Everything this screen (and DayStage.jsx) decides from `d` while rendering, as one string (2026-12-10, speed). The
+   showcase re-renders only when this changes, not on every frame; the moving parts follow `dsp` on their own. Keep it in
+   step with the render below: a value read from `d` that is missing here would show late. */
+export const trackSig = (d) => {
+  const note = NOTES.find((n) => d >= n.from && d < n.to);
+  return [
+    d >= D.arrived ? 2 : d >= D.onway ? 1 : 0, etaOf(d), note ? note.key : '', Math.round(MSGS[1].text.length * seg(d, D.type)),
+    +(d >= D.type[0] && d < D.m2), +(d >= D.m2 + 0.012 && d < D.m3), +(d >= D.chatIn[0] - 0.014 && d < D.chatIn[0]),
+    1 + Math.floor(6 * seg(d, D.tick)), +(d >= D.callTap[0] && d < D.callTap[1]), +(d >= D.chatIn[0] && d < D.chatOut[1]),
+    +(d >= D.callIn[0] && d < D.callOut[1]), +(d >= D.card[0]), +(d >= D.equip[0]), MSGS.filter((m) => d >= m.at).length,
+    +(d >= D.m2 - 0.008 && d < D.m2),
+  ].join(',');
+};
+
 export default function TrackApp({ d, dsp, still }) {
   const x = useTransform(dsp, (v) => `${100 * (1 - io(seg(v, D.push)))}%`);
   // the cleaner's marker and the line already driven

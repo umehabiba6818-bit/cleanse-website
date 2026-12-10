@@ -48,7 +48,7 @@
  * the chapter type) play by themselves when their moment arrives. Inside the phone, only the real app.
  */
 import { Fragment, createContext, memo, useCallback, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
-import { AnimatePresence, MotionConfig, animate, motion, useMotionTemplate, useMotionValue, useMotionValueEvent, useReducedMotion, useScroll, useSpring, useTransform } from 'framer-motion';
+import { AnimatePresence, MotionConfig, animate, cubicBezier, motion, useMotionTemplate, useMotionValue, useMotionValueEvent, useReducedMotion, useScroll, useSpring, useTransform } from 'framer-motion';
 import PhoneAppView, { APP_H, APP_W } from './PhoneApp.jsx';
 import LAUNDRY from './media/laundry.mp4'; // the owner's laundry-room recording (from Pictures/Laundary recording.mp4)
 import MESSY from './media/messy-home.mp4'; // the owner's video of messy rooms (from Pictures/Cleaning_messy_home_areas_95512858.mp4)
@@ -56,9 +56,9 @@ import MESSY_POSTER from './media/messy-home-poster.jpg'; // its first frame, sh
 const MESSY_RATE = 0.3; // the camera's video plays at 0.3x (the recording moves fast; the owner asked for it slower still, 2026-12-01)
 import Counter from './bits/Counter.jsx';
 import { focus as focusSound, shutter as shutterSound } from './shutter.js';
-import LiveApp, { L } from './LiveApp.jsx';
+import LiveApp, { L, liveSig } from './LiveApp.jsx';
 import LiveStage from './LiveStage.jsx';
-import TrackApp from './TrackApp.jsx';
+import TrackApp, { trackSig } from './TrackApp.jsx';
 import DayStage from './DayStage.jsx';
 import { markNear, useNear } from './near.js';
 import './live.css';
@@ -337,6 +337,10 @@ const FinaleCopy = memo(function FinaleCopy({ on, k }) {
   );
 });
 
+/* a layer at opacity 0 is still drawn and composited; hidden, it costs nothing (2026-12-10, speed: the full-screen camera
+   view, the before/after photo and the giant words stay on the stage, invisible, for most of the story) */
+const useShown = (op) => useTransform(op, (o) => (o > 0.002 ? 'visible' : 'hidden'));
+
 /* ---------- the stage ---------- */
 function Stage({ sp, p, still, mobile, copyScene, finaleOn, who, dsp, d, lsp, q, mode, par, pad = 0 }) {
   const tap = mode === 'tap';
@@ -443,6 +447,7 @@ function Stage({ sp, p, still, mobile, copyScene, finaleOn, who, dsp, d, lsp, q,
   const headScale = useTransform(sp, [0.05, 0.12], [1, still ? 1 : 1.25]);
   const headBlur = useTransform(sp, [0.05, 0.1], ['blur(0px)', still ? 'blur(0px)' : 'blur(10px)']); // desktop only (a blur is costly on a phone)
   const brackets = useTransform(m, [0, 0.25], [1, 0]);
+  const crispVis = useShown(cOp), veilVis = useShown(veil), bracketsVis = useShown(brackets), headVis = useShown(headOp);
 
   /* the phone's pose */
   const px = useTransform(sp, (v) => (gRef.current ? pose(v, gRef.current, still).x : 0));
@@ -472,10 +477,12 @@ function Stage({ sp, p, still, mobile, copyScene, finaleOn, who, dsp, d, lsp, q,
   const loupeDraw = useTransform(sp, (v) => seg(v, [0.672, 0.7]));
   const afterOp = useTransform(sp, (v) => Math.min(seg(v, [0.755, 0.785]), 1 - seg(v, T.proofOut)));
   const beforeOp = useTransform(sp, (v) => 1 - seg(v, [0.715, 0.745]));
+  const proofVis = useShown(proofOp), instrVis = useShown(instrOp), noteVis = useShown(noteOp);
 
   /* the live part: its ground covers the before/after photo, then gives it back (dimmed) for the finale */
   const cover = useTransform([lsp, sp], ([l, o]) => Math.min(seg(l, [0, 0.04]), 1 - seg(o, [0.815, 0.835])));
   const loupeOp = useTransform([loupeIn, dsp], ([a, dd]) => Math.min(a, 1 - seg(dd, [0, 0.03])));
+  const loupeVis = useShown(loupeOp);
   // the day: the phone turns a little while the cleaner drives
   const dpx = useTransform(dsp, (v) => (gRef.current ? dayPose(v, gRef.current, still).x : 0));
   const dps = useTransform(dsp, (v) => (gRef.current ? dayPose(v, gRef.current, still).scale : 1));
@@ -515,7 +522,7 @@ function Stage({ sp, p, still, mobile, copyScene, finaleOn, who, dsp, d, lsp, q,
       {g && (
         <>
           {/* proof: before → after, the whole stage */}
-          <motion.div className="ap-proof" style={{ opacity: proofOp, x: bgX, y: bgY, scale: 1.04 }} aria-hidden="true">
+          <motion.div className="ap-proof" style={{ opacity: proofOp, visibility: proofVis, x: bgX, y: bgY, scale: 1.04 }} aria-hidden="true">
             {near && <img src={IMG('bathroom-before')} alt="" />}
             {near && <motion.img src={IMG('bathroom-after')} alt="" style={{ clipPath: wipeClip }} />}
             <motion.i className="ap-proof-edge" style={{ left: wipeLeft, opacity: wipeLine }} />
@@ -529,7 +536,7 @@ function Stage({ sp, p, still, mobile, copyScene, finaleOn, who, dsp, d, lsp, q,
           <LiveStage lsp={lsp} q={q} g={g} cover={cover} still={still} />
 
           {/* the giant instruction (chapter 3) */}
-          <motion.div className="ap-instr" style={{ opacity: instrOp, y: instrY, x: cpX, ...(g.mobile ? { top: 74, left: 0, right: 0 } : { left: g.W * 0.055, width: g.W * 0.53 }) }} aria-hidden="true">
+          <motion.div className="ap-instr" style={{ opacity: instrOp, visibility: instrVis, y: instrY, x: cpX, ...(g.mobile ? { top: 74, left: 0, right: 0 } : { left: g.W * 0.055, width: g.W * 0.53 }) }} aria-hidden="true">
             <p className="ap-kick"><b>02</b>{OF}Special instructions</p>
             <p className="ap-instr-t">
               <span className="ap-q">“</span>
@@ -588,7 +595,7 @@ function Stage({ sp, p, still, mobile, copyScene, finaleOn, who, dsp, d, lsp, q,
           {LIBRARY.map((_, i) => <LibraryCard key={i} i={i} sp={sp} gRef={gRef} g={g} />)}
 
           {/* the note, tied to the print */}
-          <motion.div className="ap-note" style={{ opacity: noteOp, ...(g.mobile ? { left: 20, right: 20, top: g.print.y + g.print.h / 2 + 18 } : { left: g.W * 0.745, top: g.H * 0.27, width: g.W * 0.22 }) }} aria-hidden="true">
+          <motion.div className="ap-note" style={{ opacity: noteOp, visibility: noteVis, ...(g.mobile ? { left: 20, right: 20, top: g.print.y + g.print.h / 2 + 18 } : { left: g.W * 0.745, top: g.H * 0.27, width: g.W * 0.22 }) }} aria-hidden="true">
             <svg className="ap-note-tie" viewBox="0 0 100 100" preserveAspectRatio="none">
               <motion.path d={g.mobile ? 'M50 0 V100' : 'M0 100 C 30 100, 40 30, 100 0'} style={{ pathLength: noteDraw }} />
             </svg>
@@ -597,11 +604,11 @@ function Stage({ sp, p, still, mobile, copyScene, finaleOn, who, dsp, d, lsp, q,
           </motion.div>
 
           {/* the loupe on the Before & After switch */}
-          <motion.svg className="ap-tie" width={g.W} height={g.H} style={{ opacity: loupeOp }} aria-hidden="true">
+          <motion.svg className="ap-tie" width={g.W} height={g.H} style={{ opacity: loupeOp, visibility: loupeVis }} aria-hidden="true">
             <motion.path d={`M${toggleAt.x} ${toggleAt.y} L${loupe.x - loupe.r * 0.92} ${loupe.y + loupe.r * 0.25}`} style={{ pathLength: loupeDraw }} />
             <circle cx={toggleAt.x} cy={toggleAt.y} r="5" />
           </motion.svg>
-          <motion.div className="ap-loupe" style={{ left: loupe.x - loupe.r, top: loupe.y - loupe.r, width: loupe.r * 2, height: loupe.r * 2, opacity: loupeOp, scale: loupeScale }} aria-hidden="true">
+          <motion.div className="ap-loupe" style={{ left: loupe.x - loupe.r, top: loupe.y - loupe.r, width: loupe.r * 2, height: loupe.r * 2, opacity: loupeOp, visibility: loupeVis, scale: loupeScale }} aria-hidden="true">
             {/* a true magnifier: the same app screen, enlarged around the switch */}
             <div className="ap-loupe-in" style={{ width: APP_W, height: APP_H, transform: `translate(${loupe.r}px, ${loupe.r}px) scale(${(loupe.r * 2) / 240}) translate(-282px, -${FOCUS.toggle}px)` }}>
               <PhoneApp at="top" photosOn={app.photosOn} bare still={still} camSrc={LIBRARY[0].src} />
@@ -609,19 +616,19 @@ function Stage({ sp, p, still, mobile, copyScene, finaleOn, who, dsp, d, lsp, q,
           </motion.div>
 
           {/* the opening: a dark veil, the crisp camera view, the viewfinder and the line */}
-          <motion.div className="ap-crisp" style={{ left: cX, top: cY, width: cW, height: cH, borderRadius: cR, opacity: cOp, x: cDX, y: cDY }} aria-hidden="true">
+          <motion.div className="ap-crisp" style={{ left: cX, top: cY, width: cW, height: cH, borderRadius: cR, opacity: cOp, visibility: crispVis, x: cDX, y: cDY }} aria-hidden="true">
             <video ref={camRef} className="ap-crisp-vid" src={MESSY} poster={MESSY_POSTER} muted loop playsInline preload={near ? 'auto' : 'none'}
               disablePictureInPicture disableRemotePlayback tabIndex={-1} />
           </motion.div>
-          <motion.div className="ap-veil" style={{ opacity: veil }} aria-hidden="true" />
-          <motion.div className="ap-brackets" style={{ opacity: brackets }} aria-hidden="true">
+          <motion.div className="ap-veil" style={{ opacity: veil, visibility: veilVis }} aria-hidden="true" />
+          <motion.div className="ap-brackets" style={{ opacity: brackets, visibility: bracketsVis }} aria-hidden="true">
             <i /><i /><i /><i />
             <span className="ap-hint">{Ico.frame}Point at the area to show us</span>
           </motion.div>
-          <motion.div className="ap-open" style={tap ? { opacity: headOp, scale: headScale } : { opacity: headOp, scale: headScale, filter: headBlur }}>
+          <motion.div className="ap-open" style={tap ? { opacity: headOp, visibility: headVis, scale: headScale } : { opacity: headOp, visibility: headVis, scale: headScale, filter: headBlur }}>
             <p className="ap-kick is-center">The Cleanse app · <b>01</b>{OF}The camera</p>
             <h2 className="ap-h" id="ax-title"><Rise text="Show us" /><Rise className="ap-h-em" text="what needs attention." delay={0.25} /></h2>
-            <p className="ap-cue">{mode === 'tap' ? 'Tap to take the photo' : 'Scroll to take the photo'}</p>
+            <p className="ap-cue">Scroll to take the photo</p>
           </motion.div>
           <AnimatePresence>
             {p >= T.shot && p < T.shot + 0.012 && !still && <motion.div key="flash" className="ap-flash" initial={{ opacity: 0.95 }} animate={{ opacity: 0 }} exit={{ opacity: 0 }} transition={{ duration: 0.7, ease: 'easeOut' }} />}
@@ -903,29 +910,126 @@ function useWheelDriver({ enabled, track, sec, player, still }) {
   return engaged;
 }
 
-/* touch: a tap plays the next scene, a sideways swipe moves either way; vertical scrolling is left to the page */
-function useTapDriver({ enabled, stage, player }) {
-  const pl = useRef(player); pl.current = player;
+/* TOUCH (phones and tablets), 2026-12-10: the story is SCROLLED. Until then a phone tapped from scene to scene; the
+   owner asked for "a scrollable mobile experience" in the manner of the reference site (creative-gnome-0c87af): the
+   stage stays put while the scroll tells the story, each stage arriving in turn.
+
+   The section is as tall as the story. After a short rest on the camera (STRETCH.first), every scene owns a stretch of
+   the scroll (stretchOf, in screens: longer scenes get more), and inside its stretch
+     0 to dz     the scene's words arrive and nothing moves yet (words first, as on a computer)
+     dz to tr    the scene's move, following the scroll, on the same curve as a computer (STEP_EASE)
+     tr to 1     a hold: the scene rests, finished, for as long as the visitor reads
+   What the stage shows (`u`, in scenes) follows the scroll position through a short damping, and while a scene is
+   moving it goes no faster than about half its designed time (minDur): a hard swipe across several scenes plays each
+   of them in turn, quicker but whole, instead of skipping them, and the stage catches up a moment after the swipe ends.
+   The page itself is never held, slowed or snapped: it scrolls exactly as the finger moves it. */
+const STRETCH = { first: 0.3, dz: 0.1, tr: 0.62 };
+const stretchOf = (i) => Math.max(0.6, Math.min(0.9, 0.36 + (SCENES[i].ms / 1000) * 0.09));
+const TOUCH_SPAN = SCENES.reduce((a, _, i) => a + (i ? stretchOf(i) : STRETCH.first), 0); // screens of scroll for the story
+// where each scene's stretch ends, as a fraction of the story's scroll (scene i runs from CUM[i - 1] to CUM[i])
+const CUM = SCENES.reduce((c, _, i) => [...c, (i ? c[i - 1] : 0) + (i ? stretchOf(i) : STRETCH.first) / TOUCH_SPAN], []);
+const stepEase = cubicBezier(...STEP_EASE);
+const minDur = (i) => Math.max(1.1, (SCENES[i].ms / 1000) * 0.5); // seconds: the quickest a scene's move may play
+const uOfFrac = (f) => {
+  if (f <= CUM[0]) return 0;
+  for (let i = 1; i <= LAST; i++) if (f <= CUM[i]) return i - 1 + (f - CUM[i - 1]) / (CUM[i] - CUM[i - 1]);
+  return LAST;
+};
+const fracOfU = (u) => {
+  if (u <= 0) return 0;
+  const i = Math.min(LAST, Math.floor(u) + 1);
+  return CUM[i - 1] + (u - (i - 1)) * (CUM[i] - CUM[i - 1]);
+};
+const rvOfU = (u) => {
+  if (u <= 0) return 0;
+  const i = Math.min(LAST, Math.floor(u) + 1);
+  const t = clamp01((u - (i - 1) - STRETCH.dz) / (STRETCH.tr - STRETCH.dz));
+  return lerp(SCENES[i - 1].r, SCENES[i].r, stepEase(t));
+};
+// the fastest `u` may travel (scenes per second): slow while a scene moves, quick through its words and its hold
+const rateCap = (u, dir) => {
+  const i = Math.min(LAST, Math.floor(u) + 1), f = u - (i - 1);
+  if (u <= 0 || f < STRETCH.dz - 0.002 || f > STRETCH.tr + 0.002) return 3;
+  const r = (STRETCH.tr - STRETCH.dz) / minDur(i);
+  return dir > 0 ? r : r * 2; // going back is a quicker rewind
+};
+const holdU = (i) => (i <= 0 ? 0 : i - 1 + STRETCH.tr + 0.1); // a scene at rest, finished, its words on
+const startU = (i) => (i <= 0 ? 0 : i - 1 + 0.04); // a scene's words on, its move not started
+
+function useSwipeDriver({ enabled, track, stage, sec, rv, cut, still }) {
+  const [scene, setScene] = useState(0);
+  const st = useRef({ u: 0, target: 0, scene: 0, raf: 0, last: 0, tok: 0 });
+  const nav = useRef(null);
   useEffect(() => {
-    const el = stage.current;
-    if (!enabled || !el) return undefined;
-    let down = null; let lastFire = 0;
-    const fire = (dir) => { const now = performance.now(); if (now - lastFire < 260) return; lastFire = now; pl.current.step(dir); };
-    const onDown = (e) => { if (e.isPrimary === false) return; down = { x: e.clientX, y: e.clientY, t: performance.now(), on: e.target }; };
-    const onUp = (e) => {
-      if (!down) return;
-      const d = down; down = null;
-      if (d.on.closest?.('a, button, input, textarea, [data-no-tap]')) return;
-      const dx = e.clientX - d.x, dy = e.clientY - d.y, dt = performance.now() - d.t;
-      if (Math.abs(dx) > 44 && Math.abs(dx) > Math.abs(dy) * 1.4 && dt < 900) fire(dx < 0 ? 1 : -1);
-      else if (Math.abs(dx) < 10 && Math.abs(dy) < 10 && dt < 500 && pl.current.at.current < LAST) fire(1);
+    if (!enabled) return undefined;
+    const S = st.current;
+    const geo = () => {
+      const el = track.current, sg = stage.current; if (!el || !sg) return null;
+      const r = el.getBoundingClientRect(), sh = sg.offsetHeight;
+      return { top: r.top, docTop: r.top + scrollY, span: Math.max(1, el.offsetHeight - sh), on: r.top < innerHeight && r.bottom + sh > 0 };
     };
-    const onCancel = () => { down = null; }; // the browser took the touch for a scroll: not a tap
-    el.addEventListener('pointerdown', onDown);
-    el.addEventListener('pointerup', onUp);
-    el.addEventListener('pointercancel', onCancel);
-    return () => { el.removeEventListener('pointerdown', onDown); el.removeEventListener('pointerup', onUp); el.removeEventListener('pointercancel', onCancel); };
-  }, [enabled, stage]);
+    const pick = () => {
+      let s = S.scene; const u = S.u;
+      while (s < LAST && u >= s + 0.03) s++; // the next scene's words come on a little into its stretch...
+      while (s > 0 && u < s - 1) s--; // ...and go back only once it is left behind (no flicker at the edge)
+      if (s !== S.scene) { S.scene = s; setScene(s); }
+    };
+    // reduced motion: no scrubbing, each scene is shown finished as its stretch arrives
+    const apply = () => rv.set(still ? SCENES[S.scene].r : rvOfU(S.u));
+    const frame = (now) => {
+      S.raf = 0;
+      const dt = S.last ? Math.min(0.05, (now - S.last) / 1000) : 1 / 60; S.last = now;
+      const d = S.target - S.u;
+      if (Math.abs(d) < 2e-4) S.u = S.target;
+      else {
+        let step = d * (1 - Math.exp(-dt * 7));
+        const cap = rateCap(S.u, Math.sign(d)) * dt;
+        if (Math.abs(step) > cap) step = Math.sign(d) * cap;
+        S.u += step;
+      }
+      pick(); apply();
+      if (S.u !== S.target) S.raf = requestAnimationFrame(frame); else S.last = 0;
+    };
+    const read = () => {
+      const z = geo(); if (!z) return;
+      S.target = uOfFrac(clamp01(-z.top / z.span));
+      // off screen (or reduced motion) there is nothing to play: the stage simply takes up the scroll position
+      if (still || !z.on) { cancelAnimationFrame(S.raf); S.raf = 0; S.last = 0; S.u = S.target; pick(); apply(); return; }
+      if (!S.raf) S.raf = requestAnimationFrame(frame);
+    };
+    const yOf = (u) => { const z = geo(); return z ? Math.round(z.docTop + fracOfU(u) * z.span) : scrollY; };
+    const glide = (y) => scrollTo({ top: y, behavior: still ? 'auto' : 'smooth' });
+    // a cut: the stage fades to black, the page jumps (the stage shows the new place at once), it fades back in, then
+    // `then` runs (a glide that plays the scene)
+    const cutTo = (u, then) => {
+      const tok = ++S.tok;
+      const land = () => {
+        if (tok !== S.tok) return;
+        scrollTo({ top: yOf(u), behavior: 'instant' });
+        S.target = S.u = u; cancelAnimationFrame(S.raf); S.raf = 0; S.last = 0; pick(); apply();
+        if (still) { then?.(); return; }
+        animate(cut, 0, { duration: CUT.in, ease: 'easeOut', delay: 0.1 });
+        if (then) setTimeout(() => { if (tok === S.tok) then(); }, 420);
+      };
+      if (still) land(); else animate(cut, 1, { duration: CUT.out, ease: 'easeIn', onComplete: land });
+    };
+    nav.current = {
+      // Next / Back: glide to the next (or previous) scene at rest; the stage plays it on the way
+      step: (dir) => { const to = Math.max(0, Math.min(LAST, S.scene + dir)); glide(yOf(holdU(to))); return true; },
+      // a feature button: cut to the start of its first scene, then glide through it
+      cue: (to) => { to = Math.max(1, Math.min(LAST, to)); cutTo(startU(to), () => glide(yOf(holdU(to)))); },
+      // Replay: cut back to the camera
+      replay: () => cutTo(0),
+      // Skip: cut to the finale, then glide on to the sheet that rises over it
+      skip: () => cutTo(LAST, () => { const s = sec.current; if (s) glide(Math.round(s.getBoundingClientRect().bottom + scrollY - innerHeight)); }),
+      at: { get current() { return S.scene; } },
+    };
+    addEventListener('scroll', read, { passive: true });
+    addEventListener('resize', read);
+    read();
+    return () => { removeEventListener('scroll', read); removeEventListener('resize', read); cancelAnimationFrame(S.raf); S.raf = 0; S.tok++; };
+  }, [enabled, track, stage, sec, rv, cut, still]);
+  return { scene, nav };
 }
 
 /* the pointer, for depth (desktop only): springs, so the layers drift rather than follow */
@@ -950,14 +1054,16 @@ const Chev = ({ d = 'r' }) => (
 /* the controls (2026-12-07): real buttons on every screen size.
    computer  bottom left: Back, then Next (it names what comes next), the scene count and the scroll hint;
              bottom right: "Skip the demo". The wheel and the arrow keys still step as before.
-   touch     bottom: Back and a wide Next that names the next scene. A tap anywhere on the stage still steps on. */
+   touch     (2026-12-10, the story is scrolled) bottom: a wide Next that names the next scene and glides the page on to
+             it, and Skip, which jumps past the demo. Back is the visitor's own scroll up. */
 const nextName = (scene) => (scene === 0 ? 'Take the photo' : SCENES[scene + 1].label);
-const Controls = memo(function Controls({ mode, scene, player, still }) {
+const Ico2 = { skip: <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M12 4v11M6.5 10l5.5 5.5 5.5-5.5M5 20h14" /></svg> };
+const Controls = memo(function Controls({ mode, scene, nav, still }) {
   const num = (n) => String(n).padStart(2, '0');
   const end = scene === LAST;
-  const replay = () => player.cue(1);
-  const next = () => (end ? replay() : player.step(1, { queueAfter: 0 })); // a press while a scene plays waits for it, then plays
-  const back = () => player.step(-1, { queueAfter: 0 });
+  const replay = nav.replay;
+  const next = () => (end ? replay() : nav.step(1)); // a computer: a press while a scene plays waits for it, then plays
+  const back = () => nav.step(-1);
   return (
     <>
       <p className="sr-only" aria-live="polite">Scene {scene + 1} of {SCENES.length}: {SCENES[scene].label}</p>
@@ -976,11 +1082,10 @@ const Controls = memo(function Controls({ mode, scene, player, still }) {
               <span>{end ? 'Replay' : scene === 0 ? 'Start the demo' : 'Next'}</span>{end ? <Chev d="o" /> : <Chev />}
             </button>
           </div>
-          {!end && <button type="button" className="aps-skip" data-no-tap onClick={() => window.__apSkip?.()}>Skip the demo<Chev d="d" /></button>}
+          {!end && <button type="button" className="aps-skip" data-no-tap onClick={nav.skip}>Skip the demo<Chev d="d" /></button>}
         </>
       ) : (
-        <div className="aps-tap" data-no-tap>
-          <button type="button" className="aps-back" onClick={back} disabled={scene === 0} aria-label="Previous scene"><Chev d="l" /></button>
+        <div className={`aps-tap${end ? ' is-end' : ''}`} data-no-tap>
           <button type="button" className={`aps-next${end ? ' is-replay' : ''}`} onClick={next} aria-label={end ? 'Replay the demo' : `Next: ${nextName(scene)}`}>
             {!still && scene === 0 && <span className="aps-ring" aria-hidden="true" />}
             <span className="aps-next-t">
@@ -990,8 +1095,9 @@ const Controls = memo(function Controls({ mode, scene, player, still }) {
                 </motion.span>
               </AnimatePresence>
             </span>
-            {end ? <Chev d="o" /> : <Chev />}
+            {end ? <Chev d="o" /> : <Chev d="d" />}
           </button>
+          {!end && <button type="button" className="aps-skipm" onClick={nav.skip} aria-label="Skip the demo"><span>Skip</span>{Ico2.skip}</button>}
         </div>
       )}
     </>
@@ -999,12 +1105,12 @@ const Controls = memo(function Controls({ mode, scene, player, still }) {
 });
 
 /* the four features as buttons: each shows its own progress and jumps straight to its first scene */
-const Hud = memo(function Hud({ rv, scene, player }) {
+const Hud = memo(function Hud({ rv, scene, nav }) {
   const cur = featureOf(scene);
   return (
     <nav className="ap-hud" aria-label="App features in the demo" data-no-tap>
       {FEATURES.map((F, i) => (
-        <HudButton key={F.n} F={F} i={i} rv={rv} state={i === cur ? 'is-on' : i < cur ? 'is-past' : ''} onGo={() => player.cue(F.first)} />
+        <HudButton key={F.n} F={F} i={i} rv={rv} state={i === cur ? 'is-on' : i < cur ? 'is-past' : ''} onGo={() => nav.cue(F.first)} />
       ))}
     </nav>
   );
@@ -1020,21 +1126,43 @@ function HudButton({ F, i, rv, state, onGo }) {
   );
 }
 
+/* Everything the stage decides from the track position while rendering, as one string (2026-12-10, speed). Until then
+   the whole stage re-rendered on every frame of a scene (React work on every frame, the main cause of the stutter on
+   phones). Now it re-renders only when one of these changes: a flag, a count, a typed letter. Everything that moves
+   smoothly follows the motion values (sp, dsp, lsp) without React. Keep it in step with Stage's render (and the
+   trackSig / liveSig of TrackApp.jsx and LiveApp.jsx): a value read from p, d, q or r that is missing here would show late. */
+function sigOf(r) {
+  const p = oldOf(r), d = dayOf(r), q = liveOf(r);
+  return [
+    +(r > A + 1e-4 && r < B), ...SCENES.filter((S) => S.wait != null).map((S) => +(r >= S.wait - 1e-4)),
+    p < CH[3] ? 0 : p < CH[4] ? 1 : 2, +(p < T.bare), +(p >= T.shot - 0.006), +(p >= T.shot), +(p < T.shot + 0.012), +(p < T.fan[0]),
+    +(p >= T.press[0] && p < T.press[1]), Math.round(INSTRUCTION.length * seg(p, T.words)), Math.round(WORDS.length * seg(p, T.words)),
+    +(p >= T.instrIn[0]), +(p >= T.added), +(p >= T.flip), Math.max(1, Math.min(5, Math.ceil((seg(p, T.fan) * 5) / 0.85))),
+    Math.round(NOTE.length * seg(p, T.note)), +(p > T.note[0]),
+    +(d > 0), +(q > 0), +(q < 0.2), trackSig(d), liveSig(q),
+  ].join('|');
+}
+
 export default function ApertureStepped() {
   const still = !!useReducedMotion();
   const mobile = useMedia('(max-width: 899px)');
-  // the INTERACTION follows the device (a mouse or trackpad on a wide screen scrolls; everything else taps);
-  // the LAYOUT still follows the width, exactly as in the original
+  // the INTERACTION follows the device (a mouse or trackpad on a wide screen steps a scene per gesture; touch scrolls
+  // through the story: 'tap' is the touch mode's old name, kept for its CSS hooks); the LAYOUT still follows the width
   const fineWide = useMedia('(hover: hover) and (pointer: fine) and (min-width: 900px)');
   const mode = fineWide ? 'scroll' : 'tap';
   const track = useRef(null); const sec = useRef(null); const stageRef = useRef(null);
   const tap = mode === 'tap';
   const player = useScenes(still, tap);
-  const { rv, pulse, cut, scene } = player;
+  const { rv, pulse, cut } = player;
   const engaged = useWheelDriver({ enabled: mode === 'scroll', track, sec, player, still });
-  useTapDriver({ enabled: mode === 'tap', stage: stageRef, player });
+  const swipe = useSwipeDriver({ enabled: tap, track, stage: stageRef, sec, rv, cut, still });
+  const scene = tap ? swipe.scene : player.scene;
+  // what the buttons do: a computer plays scenes; touch glides the page (the stage follows)
+  const nav = useMemo(() => (tap
+    ? { step: (dir) => swipe.nav.current?.step(dir), cue: (to) => swipe.nav.current?.cue(to), replay: () => swipe.nav.current?.replay(), skip: () => swipe.nav.current?.skip() }
+    : { step: (dir) => player.step(dir, { queueAfter: 0 }), cue: player.cue, replay: () => player.cue(1), skip: () => window.__apSkip?.() }), [tap, swipe.nav, player]);
   const par = usePointerDepth(mode === 'scroll' && !still);
-  useEffect(() => { window.__aps = { player, mode }; }, [player, mode]); // for the lab's own tests
+  useEffect(() => { window.__aps = { player, mode, nav, scene: () => (tap ? swipe.nav.current?.at.current : player.at.current) }; }, [player, mode, nav, tap, swipe.nav]); // for the lab's own tests
 
   // the tiles above the stage ("Watch the demo", features.js): bring the stage into view, then cut to that feature
   const pl = useRef(player); pl.current = player;
@@ -1057,15 +1185,17 @@ export default function ApertureStepped() {
         if (Math.abs(top) <= 4 || performance.now() - t0 > 2200) { clearInterval(poll); pl.current.cue(F.first); }
       }, 80);
     };
+    if (tap) window.__apDemo = (fi) => { const F = FEATURES[fi]; if (F) nav.cue(F.first); }; // touch: the cut lands there itself
     return () => { clearInterval(poll); delete window.__apDemo; };
-  }, [still]);
+  }, [still, tap, nav]);
 
   // everything on the stage reads the same timeline as before: spOld/p for the story, lsp/q for the live part
   const spOld = useTransform(rv, oldOf);
   const dsp = useTransform(rv, dayOf);
   const lsp = useTransform(rv, liveOf);
   const [r, setR] = useState(0);
-  useMotionValueEvent(rv, 'change', (v) => setR(Math.round(v * 2400) / 2400));
+  const sigRef = useRef('');
+  useMotionValueEvent(rv, 'change', (v) => { const k = sigOf(v); if (k !== sigRef.current) { sigRef.current = k; setR(v); } });
   const p = oldOf(r), d = dayOf(r), q = liveOf(r);
   const lastP = useRef(0);
   useLayoutEffect(() => {
@@ -1101,9 +1231,9 @@ export default function ApertureStepped() {
 
   return (
     <MotionConfig reducedMotion="user">
-      <div className={`ap aps is-${mode}${engaged ? ' is-engaged' : ''}`} ref={sec} style={{ height: mode === 'scroll' ? '250svh' : '200svh' }}>
-        {/* the stage pins over this; one screen after it is the hand-off */}
-        <div className="ap-measure" ref={track} style={{ height: mode === 'scroll' ? '150svh' : '100svh' }} aria-hidden="true" />
+      {/* the stage pins over the measure; one screen after it is the hand-off. Touch: the measure is the whole story */}
+      <div className={`ap aps is-${mode}${engaged ? ' is-engaged' : ''}`} ref={sec} style={{ height: mode === 'scroll' ? '250svh' : `${Math.round((2 + TOUCH_SPAN) * 100)}svh` }}>
+        <div className="ap-measure" ref={track} style={{ height: mode === 'scroll' ? '150svh' : `${Math.round((1 + TOUCH_SPAN) * 100)}svh` }} aria-hidden="true" />
         <motion.div className="ap-stage" ref={stageRef} style={still ? undefined : { clipPath: iris, scale: recede, borderRadius: recedeR }}>
           <motion.div className="aps-cam" style={still || tap ? undefined : { scale: camScale }}>
             <Stage sp={spOld} p={p} still={still} mobile={mobile} copyScene={copyScene} finaleOn={finaleOn} who={who} dsp={dsp} d={d} lsp={lsp} q={q} mode={mode} par={par} pad={tap && mobile ? 128 : 0} />
@@ -1112,8 +1242,8 @@ export default function ApertureStepped() {
           {/* a jump to a feature: a short fade to black and back (cue) */}
           {!still && <motion.div className="ap-cut" style={{ opacity: cut }} aria-hidden="true" />}
           {!still && <motion.div className="ap-dim" style={{ opacity: dim }} aria-hidden="true" />}
-          <Hud rv={rv} scene={scene} player={player} />
-          <Controls mode={mode} scene={scene} player={player} still={still} />
+          <Hud rv={rv} scene={scene} nav={nav} />
+          <Controls mode={mode} scene={scene} nav={nav} still={still} />
         </motion.div>
       </div>
       <div className="sr-only">

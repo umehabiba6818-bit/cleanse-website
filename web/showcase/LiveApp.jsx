@@ -87,6 +87,16 @@ function Stepper({ done }) {
   );
 }
 
+/* Everything this screen (and LiveStage.jsx) decides from `q` while rendering, as one string (2026-12-10, speed). The
+   showcase re-renders only when this changes, not on every frame; the moving parts follow `sq` on their own. Keep it in
+   step with the render below: a value read from `q` that is missing here would show late. */
+export const liveSig = (q) => [
+  L.events.filter((e) => q >= e).length, +(q >= L.card), +(q >= L.updated), +(q >= L.capture), +(q >= L.steps),
+  Math.round(FIX.note.length * seg(q, L.type)), +(q >= L.open[0] && q < L.close[1]), +(q >= L.start[0]),
+  +(q >= L.start[0] && q < L.start[1]), +(q >= L.capture - 0.012 && q < L.capture), +(q >= L.tap[0] && q < L.tap[1]),
+  +(q >= L.marked), +(q >= L.type[0] && q < L.send[1]), +(q >= L.send[0] && q < L.send[1]),
+].join(',');
+
 export default function LiveApp({ q, sq, still }) {
   /* the screen pushes in from the right, like any forward step in the app */
   const x = useTransform(sq, (v) => `${100 * (1 - io(seg(v, L.push)))}%`);

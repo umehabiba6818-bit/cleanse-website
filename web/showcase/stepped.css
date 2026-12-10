@@ -61,21 +61,26 @@
 /* narrower computers: Skip moves to the top right, so the feature bar has the bottom to itself */
 @media (max-width: 1239px) { .aps-skip { top: 24px; bottom: auto; right: 5.5vw; height: 46px; } }
 
-/* ---------- touch ---------- */
+/* ---------- touch (2026-12-10: the story is scrolled; Next glides the page on to the next scene, Skip jumps past) ---------- */
 .aps-tap { position: absolute; left: 16px; right: 78px; bottom: calc(16px + env(safe-area-inset-bottom)); z-index: 14;
-  display: grid; grid-template-columns: 52px 1fr; gap: 10px; align-items: center; }
-.aps-back, .aps-next { all: unset; box-sizing: border-box; height: 54px; border-radius: 999px; cursor: pointer;
+  display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 8px; align-items: center; }
+.aps-tap.is-end { grid-template-columns: minmax(0, 1fr); }
+.aps-skipm, .aps-next { all: unset; box-sizing: border-box; height: 54px; border-radius: 999px; cursor: pointer; -webkit-tap-highlight-color: transparent;
   transition: transform .16s cubic-bezier(.23, 1, .32, 1), background-color .2s, opacity .3s; }
-.aps-back { display: grid; place-items: center; width: 52px; height: 52px; background: rgb(28 34 36 / .9); border: 1px solid rgb(242 241 236 / .24); color: var(--ink); }
-.aps-back:disabled { opacity: .32; cursor: default; }
+/* Skip: a quieter outline pill beside Next */
+.aps-skipm { display: inline-flex; align-items: center; justify-content: center; gap: 6px; height: 52px; padding: 0 15px 0 17px;
+  background: rgb(28 34 36 / .92); border: 1px solid rgb(242 241 236 / .3); color: var(--ink); font: 600 .9rem/1 var(--f-body); }
+.aps-skipm svg { flex: none; }
 .aps-next { position: relative; display: flex; align-items: center; gap: 12px; padding: 0 18px 0 22px; background: var(--ink); color: #0b0d0e; box-shadow: 0 14px 30px -16px rgb(95 224 224 / .75); }
 .aps-next > svg { flex: none; }
 .aps-next-t { position: relative; display: block; overflow: hidden; height: 34px; flex: 1; min-width: 0; }
 .aps-next-t > span { display: flex; flex-direction: column; justify-content: center; gap: 4px; height: 34px; }
 .aps-next-t small { font: 500 .6rem/1 var(--f-mono); letter-spacing: .14em; text-transform: uppercase; color: rgb(11 13 14 / .55); }
 .aps-next-t b { font: 600 .98rem/1.05 var(--f-body); letter-spacing: -.01em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.aps-back:active:not(:disabled), .aps-next:active { transform: scale(.97); }
-.aps-back:focus-visible, .aps-next:focus-visible { outline: 2px solid var(--aqua); outline-offset: 3px; }
+.aps-skipm:active, .aps-next:active { transform: scale(.97); }
+.aps-skipm:active { background: rgb(242 241 236 / .14); }
+.aps-next:active { background: #d9d8d2; }
+.aps-skipm:focus-visible, .aps-next:focus-visible { outline: 2px solid var(--aqua); outline-offset: 3px; }
 .aps-ring { position: absolute; inset: -1px; border-radius: inherit; border: 1.5px solid var(--aqua); pointer-events: none; animation: aps-ring 2.6s cubic-bezier(.23, 1, .32, 1) infinite; }
 @keyframes aps-ring { 0% { opacity: .8; transform: scale(1); } 70%, 100% { opacity: 0; transform: scale(1.04, 1.3); } }
 /* phones: the features as five equal buttons above Back / Next */
@@ -118,6 +123,7 @@
 /* each word of a headline no longer holds its own GPU layer (dozens of them) once it has risen */
 .aps.is-tap .ap-w > span { will-change: auto; }
 .aps.is-tap .ap-open { will-change: transform, opacity; }
+.aps.is-tap .aps-cam { will-change: auto; }
 /* the app's live pulses: the same rings, drawn as a scaling ring (composited) instead of a growing box-shadow (repainted) */
 .aps.is-tap .la-step b.is-on { position: relative; animation: none; }
 .aps.is-tap .la-step b.is-on::after { content: ""; position: absolute; inset: 0; border-radius: 50%; border: 2px solid rgb(23 180 138 / .55); animation: aps-pulse 1.8s ease-out infinite; }
@@ -132,7 +138,7 @@
 @media (prefers-reduced-motion: reduce) {
   .aps.is-tap .la-step b.is-on::after, .aps.is-tap .la-dot::after { animation: none; display: none; }
   .aps-ring, .aps-mouse i { animation: none; }
-  .aps-btn, .aps-btn svg, .ap-hud-b, .aps-skip, .aps-back, .aps-next { transition: none; }
+  .aps-btn, .aps-btn svg, .ap-hud-b, .aps-skip, .aps-skipm, .aps-next { transition: none; }
 }
 
 /* the live camera (2026-11-27): the owner's video of messy rooms. Same box and same crop as the phone's camera box
