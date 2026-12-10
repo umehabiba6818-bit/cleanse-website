@@ -1,6 +1,6 @@
 # Cleanse Cleaning
 
-The website is served from `public/` (its design and motion layer is built from `web/`, see "Design and motion" below). The Node.js HTTP server and booking/chat APIs are in `src/server.js`; booking requests are stored in PostgreSQL through `src/db.js`: Supabase when `DATABASE_URL` is set (the published site, see `REPLIT.md`), otherwise an embedded PostgreSQL (PGlite) in `data/pglite-site` on the laptop. The old SQLite file `data/cleanse.sqlite` (used until 2026-12-10) is only read by `tools/import-sqlite.mjs`.
+The website is served from `public/` (its design and motion layer is built from `web/`, see "Design and motion" below). The Node.js HTTP server and booking/chat APIs are in `src/server.js`; booking requests are stored in PostgreSQL through `src/db.js`: Replit's built-in PostgreSQL when `DATABASE_URL` is set (the published site, see `REPLIT.md`), otherwise an embedded PostgreSQL (PGlite) in `data/pglite-site` on the laptop. The old SQLite file `data/cleanse.sqlite` (used until 2026-12-10) is only read by `tools/import-sqlite.mjs`.
 
 ## Requirements
 

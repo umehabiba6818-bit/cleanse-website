@@ -22,11 +22,11 @@ const say = (name, text) => console.log(`[${new Date().toISOString()}] ${name}: 
 // On a published Replit site the disk is wiped at every publish, so without DATABASE_URL bookings and applications
 // would be kept in a folder that disappears. Refuse to start instead (Replit sets REPLIT_DEPLOYMENT when published).
 if (process.env.REPLIT_DEPLOYMENT && !process.env.DATABASE_URL) {
-  say('start', 'DATABASE_URL is not set in the deployment secrets; not starting, so no booking is lost (see REPLIT.md)');
+  say('start', 'DATABASE_URL is not set: add Replit\'s built-in PostgreSQL database to this app; not starting, so no booking is lost (see REPLIT.md)');
   process.exit(1);
 }
-if (process.env.REPLIT_DEPLOYMENT && (process.env.STORAGE_DRIVER || '').toLowerCase() !== 's3') {
-  say('careers', 'warning: STORAGE_DRIVER is not s3, so uploaded training videos would be lost at the next publish (see REPLIT.md)');
+if (process.env.REPLIT_DEPLOYMENT && (process.env.STORAGE_DRIVER || 'local').toLowerCase() === 'local') {
+  say('careers', 'note: files uploaded in /careers are kept on this server\'s disk until Replit App Storage support is added (see REPLIT.md)');
 }
 
 function keepRunning(name, command, args, options) {

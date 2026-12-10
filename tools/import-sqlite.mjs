@@ -1,9 +1,9 @@
 // One-time copy of the bookings from the old SQLite file (data/cleanse.sqlite, used until 2026-12-10) into the new
-// bookings database: the PostgreSQL database in DATABASE_URL (Supabase), or, without it, the laptop's embedded one
+// bookings database: the PostgreSQL database in DATABASE_URL (Replit's built-in PostgreSQL), or, without it, the laptop's embedded one
 // (data/pglite-site). Reads the old file without changing it; bookings already copied are skipped, so running it
 // twice is harmless.
 //   1. Start the site once against the new database, so the tables exist.
-//   2. DATABASE_URL="<the Supabase connection string>" node tools/import-sqlite.mjs      (or without it: the laptop)
+//   2. DATABASE_URL="<the production database URL from Replit>" node tools/import-sqlite.mjs      (or without it: the laptop)
 // Options: --source <file> (default data/cleanse.sqlite).
 import { createRequire } from 'node:module';
 import { existsSync } from 'node:fs';

@@ -1,11 +1,11 @@
 // The bookings database (2026-12-10, for the move to Replit).
 //
-// - On the server (Replit): set DATABASE_URL to a PostgreSQL database (Supabase). Replit wipes files on every
+// - On the server (Replit): set DATABASE_URL to Replit's built-in PostgreSQL database. Replit wipes files on every
 //   publish, so the bookings must live in a real database, not in a file.
 // - On the laptop: with no DATABASE_URL, an embedded PostgreSQL (PGlite) keeps the data in data/pglite-site, so
 //   nothing has to be installed. It is the same database engine, so what works here works on the server.
 // - DATABASE_SCHEMA (optional) keeps these tables in their own schema, for a database shared with another app. It
-//   needs a connection that keeps session settings (Supabase: the session pooler on port 5432 or a direct
+//   needs a connection that keeps session settings (for a pooled database: a session pooler or a direct
 //   connection, not the transaction pooler on port 6543).
 //
 // The interface keeps the shape the code had with SQLite, but every call is async:
@@ -76,7 +76,7 @@ function createDb({ url, pgliteDir, schema, log = console.log } = {}) {
       if (schema) {
         const { rows } = await base.query('SELECT current_schema() AS s');
         if (rows[0]?.s !== schema) {
-          throw new Error(`The database did not keep the "${schema}" schema (got "${rows[0]?.s}"). Use Supabase's session pooler (port 5432) or a direct connection, not the transaction pooler.`);
+          throw new Error(`The database did not keep the "${schema}" schema (got "${rows[0]?.s}"). Use a session pooler or a direct connection, not a transaction pooler.`);
         }
       }
     } else {

@@ -185,7 +185,7 @@ function sniffImage(buffer) {
   return null;
 }
 const hashToken = (token) => crypto.createHash('sha256').update(token).digest('hex');
-// The bookings database (2026-12-10): PostgreSQL (Supabase, DATABASE_URL) on the server, an embedded PostgreSQL in
+// The bookings database (2026-12-10): PostgreSQL (Replit's built-in database, DATABASE_URL) on the server, an embedded PostgreSQL in
 // data/pglite-site on the laptop; see src/db.js. Until then it was a SQLite file (data/cleanse.sqlite), which a Replit
 // publish would wipe; tools/import-sqlite.mjs copies its bookings across. The tables are made, or brought up to date,
 // by setupBookingTables() before the site answers anyone (see the start at the end of this file).

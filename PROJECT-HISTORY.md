@@ -22,7 +22,7 @@ These private pages were built for customers, cleaners and the admin. They are *
 | `/admin.html` | Admin | Bookings, cleaners, private links, discount approvals |
 
 **How it runs:**
-- One Node.js server (`src/server.js`). Bookings are kept in PostgreSQL (`src/db.js`): Supabase on the published site, an embedded copy (`data/pglite-site`) on the laptop. Until 2026-12-10 it was a SQLite file (`data/cleanse.sqlite`).
+- One Node.js server (`src/server.js`). Bookings are kept in PostgreSQL (`src/db.js`): Replit's built-in PostgreSQL on the published site (no Supabase), an embedded copy (`data/pglite-site`) on the laptop. Until 2026-12-10 it was a SQLite file (`data/cleanse.sqlite`).
 - The pages are plain files in `public/`.
 - The homepage's design and animations are built from `web/` into `public/v2` and `public/v3`.
 

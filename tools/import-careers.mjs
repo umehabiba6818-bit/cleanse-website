@@ -1,9 +1,9 @@
 // One-time copy of the careers portal's data from the laptop (embedded database, "Training portal/data/pglite") into
-// the PostgreSQL database the published site uses (Supabase). 2026-12-10, for the move to Replit.
+// the PostgreSQL database the published site uses (Replit's built-in PostgreSQL). 2026-12-10, for the move to Replit.
 //
 //   1. Publish once, so the careers portal has made its tables in the new database (it also adds starter content).
 //   2. Stop live mode on the laptop (the careers portal must not be running while its data is read).
-//   3. DATABASE_URL="<the Supabase connection string>" node tools/import-careers.mjs
+//   3. DATABASE_URL="<the production database URL from Replit>" node tools/import-careers.mjs
 //      It shows what it will copy and asks you to run it again with --replace, which replaces the starter content.
 //
 // Copied: the admin account, training modules, questions, scenarios, email templates, settings, candidates and their
@@ -27,7 +27,7 @@ const SKIP = new Set(['sessions', 'auth_tokens', 'rate_limits', 'jobs', 'email_o
 
 const fail = (text) => { console.error(`\nNot copied: ${text}\n`); process.exit(1); };
 if (!existsSync(sourceDir)) fail(`no careers data at ${sourceDir}`);
-if (!targetPglite && !process.env.DATABASE_URL) fail('set DATABASE_URL to the Supabase connection string.');
+if (!targetPglite && !process.env.DATABASE_URL) fail('set DATABASE_URL to the production database URL from Replit.');
 const portInUse = await new Promise((done) => {
   const s = net.connect(Number(process.env.CAREERS_PORT || 3123), '127.0.0.1');
   s.once('connect', () => { s.destroy(); done(true); });
