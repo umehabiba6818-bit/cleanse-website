@@ -249,3 +249,24 @@ html.lenis, html.lenis body { scroll-behavior: auto !important; }
 
 /* the opening's second line: what the first feature does, in the owner's words */
 .ap-open-sub { margin: 22px auto 0; max-width: 34ch; font: 400 clamp(1rem, 1.35vw, 1.2rem)/1.5 var(--f-body); color: rgb(255 255 255 / .76); text-wrap: balance; }
+
+/* ---------------------------------------------------------------- every control answers a press (2026-12-10)
+   The brief: every button clearly clickable. The audit found six controls with no press state; each keeps its own
+   transition and adds a short one for the press. On phones, the contact links and the footer logo get a thumb-sized
+   target (they were 28 to 39px tall). */
+.ss-trigger { transition: box-shadow .4s var(--ease), transform .16s var(--ease); }
+.ss-trigger:active { transform: scale(.98); }
+.review-badge { transition: background-color .2s, transform .16s var(--ease); }
+.review-badge:active { transform: scale(.97); }
+.nav-call { border-radius: 999px; transition: opacity .2s, transform .16s var(--ease); }
+.nav-call:active { transform: scale(.95); }
+@media (hover: hover) and (pointer: fine) { .nav-call:hover { opacity: .7; } .contact-mail:hover { color: #fff; } }
+.gx-region { transition: color .2s var(--ease), opacity .12s; }
+.gx-region:active { opacity: .62; }
+.contact-phone, .contact-mail { transition: background-size .5s var(--ease), color .2s, opacity .12s; }
+.contact-phone:active, .contact-mail:active { opacity: .66; }
+.faq summary:active::after { background-color: color-mix(in srgb, var(--fg) 10%, transparent); }
+@media (pointer: coarse) {
+  .contact-phone, .contact-mail { display: inline-flex; align-items: center; min-height: 44px; }
+  .full-footer .brand { display: inline-flex; align-items: center; min-height: 44px; }
+}
