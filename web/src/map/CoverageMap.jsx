@@ -26,6 +26,10 @@ import {
 
 const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
 const fine = matchMedia('(hover: hover) and (pointer: fine)').matches;
+// phones and tablets: when the page last scrolled, so small swaps (the tour ticker) wait for the finger to stop
+let lastScroll = 0;
+if (!fine) addEventListener('scroll', () => { lastScroll = performance.now(); }, { passive: true });
+const scrolling = () => !fine && performance.now() - lastScroll < 300;
 const EASE = [0.23, 1, 0.32, 1];
 const MOVE = [0.77, 0, 0.175, 1];
 const DRAWER = [0.32, 0.72, 0, 1];
@@ -902,7 +906,7 @@ function Ticker({ items, run }) {
   const [i, setI] = useState(0);
   useEffect(() => {
     if (!run || items.length < 2) return undefined;
-    const t = setInterval(() => setI((k) => (k + 1) % items.length), (DWELL * 1000) / Math.min(items.length, 4));
+    const t = setInterval(() => { if (!scrolling()) setI((k) => (k + 1) % items.length); }, (DWELL * 1000) / Math.min(items.length, 4));
     return () => clearInterval(t);
   }, [run, items.length]);
   return (
