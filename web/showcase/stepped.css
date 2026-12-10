@@ -132,6 +132,8 @@
 @keyframes aps-pulse { 0% { transform: scale(1); opacity: 1; } 70%, 100% { transform: scale(2.1); opacity: 0; } }
 /* sections out of view pause their CSS loops (touch-perf.js marks them); they carry on when they come back */
 .is-touch-perf .is-offstage, .is-touch-perf .is-offstage *, .is-touch-perf .is-offstage *::before, .is-touch-perf .is-offstage *::after { animation-play-state: paused !important; }
+/* sections far off screen are not drawn (touch-perf.js; they keep their size) */
+.is-touch-perf .is-far { visibility: hidden; }
 /* the dimmed app screen while the live screen pushes in (replaces a brightness filter) */
 .aps-olddim { position: absolute; inset: 0; background: #000; pointer-events: none; }
 

@@ -5,6 +5,9 @@
  *                          visitor sees no difference: a loop that was off screen simply carries on where it was.
  *   The hero film          pauses while the hero is out of view and plays again when it returns (unless the visitor
  *                          paused it with the film button).
+ *   Far sections           (2026-12-10) a section more than a screen away is not drawn at all (visibility: hidden; it
+ *                          keeps its size, so nothing moves). The page held 250 to 360 layers at once, most of them far
+ *                          off screen, and the phone rebuilt that list on every frame of a scroll.
  *
  * Experimental page only (/stepped, via main-stepped.jsx); the live site and the lab's / are not changed. */
 const touch = !matchMedia('(hover: hover) and (pointer: fine) and (min-width: 900px)').matches;
@@ -19,6 +22,10 @@ if (touch && 'IntersectionObserver' in window) {
     for (const e of entries) e.target.classList.toggle('is-offstage', !e.isIntersecting);
   }, { rootMargin: '0px' }); // a loop pauses as soon as its section leaves the screen
   blocks.forEach((el) => io.observe(el));
+  const far = new IntersectionObserver((entries) => {
+    for (const e of entries) e.target.classList.toggle('is-far', !e.isIntersecting);
+  }, { rootMargin: '120% 0px' });
+  blocks.forEach((el) => far.observe(el));
 
   const hero = document.getElementById('top');
   const videos = [...document.querySelectorAll('.hero video')];

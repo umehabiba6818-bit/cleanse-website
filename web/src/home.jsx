@@ -344,17 +344,19 @@ function marquee() {
   track.innerHTML += track.innerHTML; // original: the content runs twice for a seamless loop
   if (still) return;
   const band = $('.marq');
-  let last = scrollY; let vel = 0; let raf = 0;
+  let last = scrollY; let vel = 0; let raf = 0; let anim = null; let near = true;
+  // (2026-12-10, speed: getAnimations() on every frame of a scroll was costly; the band also rests while off screen)
+  new IntersectionObserver(([e]) => { near = e.isIntersecting; }, { rootMargin: '50% 0px' }).observe(band);
   const tick = () => {
     raf = 0;
-    const anim = track.getAnimations()[0];
+    if (!anim || anim.playState === 'idle') anim = track.getAnimations()[0];
     vel *= 0.9;
     if (anim) anim.playbackRate = Math.max(-4, Math.min(5, 1 + vel * 0.07));
     band.style.setProperty('--skew', `${Math.max(-6, Math.min(6, -vel * 0.1)).toFixed(2)}deg`);
     if (Math.abs(vel) > 0.05) raf = requestAnimationFrame(tick);
     else if (anim) anim.playbackRate = 1;
   };
-  addEventListener('scroll', () => { vel = scrollY - last; last = scrollY; if (!raf) raf = requestAnimationFrame(tick); }, { passive: true });
+  addEventListener('scroll', () => { vel = scrollY - last; last = scrollY; if (near && !raf) raf = requestAnimationFrame(tick); }, { passive: true });
 }
 
 /* ================================================================== numbers: React Bits CountUp, counted once in view */
@@ -817,11 +819,45 @@ function bubbles() {
   let W = 0; let H = 0; let list = []; let rings = []; let sparks = []; let rgb = '13,127,133'; let tick = 0; let frame = 0;
   // Always on, with no switch (owner's choice, 2026-12-04). Only a device set to reduce motion keeps them still.
   const paused = still;
-  const schedule = () => { if (!paused && !document.hidden && !frame) frame = requestAnimationFrame(draw); };
+  /* 2026-12-10, speed: the canvas sits behind the page, and only a few sections have a see-through ground (How it works,
+     the promise, the FAQ, in either theme). Elsewhere every frame was drawn and hidden. The bubbles now float only while
+     a see-through section is on screen, and each bubble is a picture drawn once (sprite) instead of gradients on every
+     frame. What a visitor sees is unchanged. */
+  let showing = 0;
+  const clearBg = (el) => { const s = getComputedStyle(el); return s.backgroundImage === 'none' && (s.backgroundColor === 'transparent' || /rgba\(.*,\s*0\)$/.test(s.backgroundColor)); };
+  const seen = new Set();
+  const watch = new IntersectionObserver((es) => {
+    for (const e of es) { if (e.isIntersecting) seen.add(e.target); else seen.delete(e.target); }
+    showing = [...seen].filter(clearBg).length;
+    schedule();
+  });
+  $$('main > section, main > div, .lab-seam > section, .lab-tail > section, body > footer').filter((el) => !el.matches('.lab-seam, .lab-tail')).forEach((el) => watch.observe(el));
+  new MutationObserver(() => { showing = [...seen].filter(clearBg).length; schedule(); }).observe(html, { attributes: true, attributeFilter: ['data-theme'] });
+  const schedule = () => { if (!paused && !document.hidden && showing && !frame) frame = requestAnimationFrame(draw); };
   document.addEventListener('visibilitychange', () => { if (document.hidden) { cancelAnimationFrame(frame); frame = 0; } else schedule(); });
+  // the bubble pictures, one per size and colour, drawn once
+  const sprites = new Map(); let dprNow = 1;
+  const sprite = (r) => {
+    const key = `${Math.round(r * 2)}|${rgb}`;
+    let s = sprites.get(key); if (s) return s;
+    const R = Math.round(r * 2) / 2, pad = 2, size = Math.ceil((R + pad) * 2 * dprNow);
+    s = document.createElement('canvas'); s.width = size; s.height = size;
+    const c = s.getContext('2d'); c.scale(dprNow, dprNow);
+    const x = R + pad, y = R + pad;
+    c.beginPath(); c.arc(x, y, R, 0, 6.283);
+    const g = c.createRadialGradient(x - R * 0.35, y - R * 0.35, R * 0.05, x, y, R);
+    g.addColorStop(0, 'rgba(255,255,255,.28)'); g.addColorStop(0.6, `rgba(${rgb},.02)`); g.addColorStop(1, `rgba(${rgb},.09)`);
+    c.fillStyle = g; c.fill();
+    c.lineWidth = 1; c.strokeStyle = `rgba(${rgb},.22)`; c.stroke();
+    c.beginPath(); c.arc(x - R * 0.38, y - R * 0.38, R * 0.18, 3.5, 5); c.strokeStyle = 'rgba(255,255,255,.6)'; c.lineWidth = Math.max(1, R * 0.06); c.stroke();
+    s.off = R + pad; sprites.set(key, s);
+    return s;
+  };
   const mk = (init) => { const r = 4 + Math.random() ** 2 * 30; return { x: Math.random() * W, y: init ? Math.random() * H : H + r + 10, r, vy: 0.15 + (40 - r) / 90 + Math.random() * 0.3, ph: Math.random() * 6.28, amp: 6 + Math.random() * 20 }; };
   const size = () => {
-    const dpr = Math.min(devicePixelRatio || 1, 2); W = innerWidth; H = innerHeight;
+    // phones: a little lighter (the soft bubbles look the same at 1.5x)
+    const dpr = Math.min(devicePixelRatio || 1, fine ? 2 : 1.5); W = innerWidth; H = innerHeight;
+    if (dpr !== dprNow) { dprNow = dpr; sprites.clear(); }
     cv.width = W * dpr; cv.height = H * dpr; ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     const n = Math.round(Math.min(26, Math.max(10, (W * H) / 50000)));
     while (list.length < n) list.push(mk(true));
@@ -841,12 +877,8 @@ function bubbles() {
       b.y -= b.vy; b.ph += 0.01;
       const x = b.x + Math.sin(b.ph) * b.amp;
       if (b.y < -b.r - 10 || b.dead) { Object.assign(b, mk(false)); b.dead = false; }
-      ctx.beginPath(); ctx.arc(x, b.y, b.r, 0, 6.283);
-      const g = ctx.createRadialGradient(x - b.r * 0.35, b.y - b.r * 0.35, b.r * 0.05, x, b.y, b.r);
-      g.addColorStop(0, 'rgba(255,255,255,.28)'); g.addColorStop(0.6, `rgba(${rgb},.02)`); g.addColorStop(1, `rgba(${rgb},.09)`);
-      ctx.fillStyle = g; ctx.fill();
-      ctx.lineWidth = 1; ctx.strokeStyle = `rgba(${rgb},.22)`; ctx.stroke();
-      ctx.beginPath(); ctx.arc(x - b.r * 0.38, b.y - b.r * 0.38, b.r * 0.18, 3.5, 5); ctx.strokeStyle = 'rgba(255,255,255,.6)'; ctx.lineWidth = Math.max(1, b.r * 0.06); ctx.stroke();
+      const s = sprite(b.r);
+      ctx.drawImage(s, x - s.off, b.y - s.off, s.width / dprNow, s.height / dprNow);
       b.dx = x;
     }
     rings = rings.filter((r) => r.a > 0.02);
@@ -856,9 +888,9 @@ function bubbles() {
     schedule();
   }
   const hit = (x, y, pad) => { for (const b of list) { const dx = (b.dx ?? b.x) - x; const dy = b.y - y; if (dx * dx + dy * dy < (b.r + pad) ** 2) { pop(b); return true; } } return false; };
-  addEventListener('pointermove', (e) => { if (paused || still || e.pointerType === 'touch') return; hit(e.clientX, e.clientY, 4); }, { passive: true });
+  addEventListener('pointermove', (e) => { if (paused || still || !showing || e.pointerType === 'touch') return; hit(e.clientX, e.clientY, 4); }, { passive: true });
   addEventListener('pointerdown', (e) => {
-    if (paused || still) return;
+    if (paused || still || !showing) return;
     if (!hit(e.clientX, e.clientY, 14)) for (let i = 0; i < 8; i++) { const an = Math.random() * 6.28; const sp = 1 + Math.random() * 2.6; sparks.push({ x: e.clientX, y: e.clientY, vx: Math.cos(an) * sp, vy: Math.sin(an) * sp, l: 1, c: i % 2 ? '217,164,65' : '255,255,255', s: 2.4 }); }
   });
   addEventListener('resize', size);

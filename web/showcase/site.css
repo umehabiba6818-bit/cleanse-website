@@ -26,6 +26,10 @@ html.lenis, html.lenis body { scroll-behavior: auto !important; }
   box-shadow: 0 -40px 80px -30px rgb(0 0 0 / .45);
 }
 .ax-sheet > .appbar .appbar-in { padding-top: clamp(30px, 3vw, 40px); }
+/* until the showcase's script has run, its section holds room, so the sheet above (pulled up by one screen) never
+   shows over the hero and then jumps away (2026-12-10: on a slow phone it sat over the hero for seconds, the page's
+   largest layout shift) */
+#ax-root:empty { height: 200svh; }
 @media (max-width: 899px) { .ax-sheet { border-radius: 24px 24px 0 0; } }
 /* numbers set larger, on hairlines, with the label above the rule */
 .lab-sheet .stat b { font-size: clamp(3.6rem, 8.4vw, 8.6rem); }
