@@ -996,7 +996,11 @@ function useSwipeDriver({ enabled, track, stage, sec, rv, cut, still }) {
       pick(); apply();
       if (S.u !== S.target) S.raf = requestAnimationFrame(frame); else S.last = 0;
     };
+    // (2026-12-10, speed) far from the story the stage is not measured on every scroll (each measure forced a layout of
+    // the whole page); an observer says when it is near, and while it is away the story simply rests at its start or end
+    let near = true;
     const read = () => {
+      if (!near) return;
       const z = geo(); if (!z) return;
       S.target = uOfFrac(clamp01(-z.top / z.span));
       // off screen (or reduced motion) there is nothing to play: the stage simply takes up the scroll position
@@ -1030,10 +1034,17 @@ function useSwipeDriver({ enabled, track, stage, sec, rv, cut, still }) {
       skip: () => cutTo(LAST, () => { const s = sec.current; if (s) glide(Math.round(s.getBoundingClientRect().bottom + scrollY - innerHeight)); }),
       at: { get current() { return S.scene; } },
     };
+    const io = new IntersectionObserver(([e]) => {
+      near = e.isIntersecting;
+      if (near) { read(); return; }
+      S.target = S.u = uOfFrac(e.boundingClientRect.top > 0 ? 0 : 1);
+      cancelAnimationFrame(S.raf); S.raf = 0; S.last = 0; pick(); apply();
+    }, { rootMargin: '50% 0px' });
+    if (track.current) io.observe(track.current);
     addEventListener('scroll', read, { passive: true });
     addEventListener('resize', read);
     read();
-    return () => { removeEventListener('scroll', read); removeEventListener('resize', read); cancelAnimationFrame(S.raf); S.raf = 0; S.tok++; };
+    return () => { io.disconnect(); removeEventListener('scroll', read); removeEventListener('resize', read); cancelAnimationFrame(S.raf); S.raf = 0; S.tok++; };
   }, [enabled, track, stage, sec, rv, cut, still]);
   return { scene, nav };
 }

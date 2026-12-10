@@ -358,7 +358,9 @@ function marquee() {
     if (Math.abs(vel) > 0.05) raf = requestAnimationFrame(tick);
     else if (anim) anim.playbackRate = 1;
   };
-  addEventListener('scroll', () => { vel = scrollY - last; last = scrollY; if (near && !raf) raf = requestAnimationFrame(tick); }, { passive: true });
+  // the scroll position comes from framer's scroll(), which measures once per frame for every scroll effect on the page
+  // (reading scrollY in a scroll event forced an extra layout of the whole page on every frame)
+  scroll((_, info) => { const y = info.y.current; vel = y - last; last = y; if (near && !raf) raf = requestAnimationFrame(tick); });
 }
 
 /* ================================================================== numbers: React Bits CountUp, counted once in view */
@@ -592,15 +594,16 @@ function nav() {
   inView($('.hero-sticky'), () => { bar.classList.add('on-film'); return () => bar.classList.remove('on-film'); }, { margin: '-80px 0px 0px 0px', amount: 'some' });
   if (still) return;
   let last = scrollY; let hidden = false; let slide = null;
-  addEventListener('scroll', () => {
-    const y = scrollY;
+  // (2026-12-10, speed) the position comes from framer's once-a-frame scroll measurement, not scrollY in a scroll event
+  scroll((_, info) => {
+    const y = info.y.current;
     const hide = y > last + 6 && y > innerHeight && !links.classList.contains('open');
     const show = y < last - 6;
     if (hide && !hidden) { hidden = true; slide?.stop(); slide = animate(bar, { y: '-140%' }, { duration: 0.24, ease: EASE }); }
     // once back, the transform is cleared: a transformed bar would trap the fixed phone menu inside it
     else if (show && hidden) { hidden = false; slide?.stop(); slide = animate(bar, { y: '0%' }, { duration: 0.28, ease: EASE }); slide.then(() => { if (!hidden) bar.style.transform = ''; }); }
     last = y;
-  }, { passive: true });
+  });
   // the phone menu fills the screen from inside the bar: whenever it opens, the bar is put back in place at once (no
   // slide in flight, no transform left), or the menu would open inside the moving bar with the page showing through
   new MutationObserver(() => {
