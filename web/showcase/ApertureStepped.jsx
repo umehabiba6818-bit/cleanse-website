@@ -627,7 +627,8 @@ function Stage({ sp, p, still, mobile, copyScene, finaleOn, who, dsp, d, lsp, q,
           </motion.div>
           <motion.div className="ap-open" style={tap ? { opacity: headOp, visibility: headVis, scale: headScale } : { opacity: headOp, visibility: headVis, scale: headScale, filter: headBlur }}>
             <p className="ap-kick is-center">The Cleanse app · <b>01</b>{OF}The camera</p>
-            <h2 className="ap-h" id="ax-title"><Rise text="Show us" /><Rise className="ap-h-em" text="what needs attention." delay={0.25} /></h2>
+            <h3 className="ap-h" id="ax-title"><Rise text="Show us exactly" /><Rise className="ap-h-em" text="what needs attention." delay={0.25} /></h3>
+            <p className="ap-open-sub">Take a photo or choose one from your library. Highlight the areas you want your cleaner to focus on.</p>
             <p className="ap-cue">Scroll to take the photo</p>
           </motion.div>
           <AnimatePresence>
@@ -672,12 +673,12 @@ const SCENES = [
   { r: rawOfOld(0.322), label: 'Or pick it', f: 0, ms: 3000,
     copy: { title: 'Or pick it.', body: 'Choose from your photo library and add as many reference photos as you need.', count: 'photos' } },
   { r: rawOfOld(0.472), label: 'Photo notes', f: 1, ms: 4400,
-    copy: { title: 'Every photo can speak.', body: 'Add a note to a photo and it stays with that picture, so your cleaner knows exactly what you mean.' } },
+    copy: { title: 'Every detail matters. Tell us more.', body: 'Add a note to a photo and it stays with that picture, so your cleaner knows exactly what you mean.' } },
   { r: rawOfOld(0.628), label: 'Special instructions', f: 1, ms: 4800 }, // its words are the giant instruction itself
   { r: rawOfOld(0.6995), label: 'Ask for proof', f: 2, ms: 3000,
     copy: { title: 'Ask for proof.', body: 'Switch on Require Before & After Photos and your cleaner documents their work before and after the clean.' } },
   { r: rawOfOld(0.788), label: 'See the difference', f: 2, ms: 3400,
-    copy: { title: 'See the difference.', body: 'The before and the after, from the same spot, so you can see exactly what your clean changed.' } },
+    copy: { title: 'See the difference. Every time.', body: 'The before and the after, from the same spot, so you can see exactly what your clean changed.' } },
   { r: rawOfDay(0.24), label: 'Your cleaner', f: 3, ms: 4400, who: 'you',
     copy: { title: 'Your cleaner, confirmed.', body: "Booking updates arrive the moment they happen, with your cleaner's details right in the app." } },
   { r: rawOfDay(0.52), label: 'Live tracking', f: 3, ms: 5200, live: true, who: 'you',
@@ -693,13 +694,13 @@ const SCENES = [
   { r: rawOfLive(0.33), label: 'Room by room', f: 3, ms: 5600, live: true, who: 'shared',
     copy: { title: 'Room by room, live.', body: "On the day, your cleaner's before and after photos arrive in a shared live gallery that updates while you watch.", count: 'rooms' } },
   { r: rawOfLive(0.553), label: 'Point it out', f: 4, ms: 3800, who: 'you',
-    copy: { title: 'Point it out.', body: 'Open any photo during the clean and draw around the spot that needs another pass.' } },
+    copy: { title: 'Spot something? Mark it.', body: 'Open any photo during the clean and draw around the spot that needs another pass.' } },
   { r: rawOfLive(0.5995), label: 'Say what it needs', f: 4, ms: 2800, who: 'you',
     copy: { title: 'Say what it needs.', body: 'Add a short note, like “Could you clean this area again?”, and send it as a photo fix.' } },
   { r: rawOfLive(0.672), label: 'Sent to your cleaner', f: 4, ms: 3000, who: 'cleaner',
     copy: { title: 'It lands with your cleaner.', body: "The fix appears in your cleaner's app right away, with your marked photo and your note." } },
   { r: rawOfLive(0.79), label: 'Fixed', f: 4, ms: 3800, who: 'cleaner',
-    copy: { title: 'Get it corrected.', body: 'Your cleaner fixes the spot and retakes the photo. The updated photo goes live in the room gallery.' } },
+    copy: { title: 'Get it fixed.', body: 'Your cleaner fixes the spot and retakes the photo. The updated photo goes live in the room gallery.' } },
   { r: rawOfOld(0.9), label: 'Before your clean', f: -1, ms: 2400, lead: 0, wait: rawOfOld(0.81) }, // the finale
 ];
 const LAST = SCENES.length - 1;

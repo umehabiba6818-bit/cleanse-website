@@ -216,3 +216,36 @@ html.lenis, html.lenis body { scroll-behavior: auto !important; }
   .hero-frame { height: 46svh; }
   .trust span:nth-child(3) { display: none; }
 }
+
+/* ---------------------------------------------------------------- the app intro above the showcase (2026-12-10)
+   The owner's words, then one button per feature: each cuts the story to that feature (main.jsx). On the page's own
+   ground, the same one the showcase's aperture opens on. On phones the buttons scroll sideways, edge to edge, with the
+   first one lined up with the text. */
+.ax-intro { padding-block: clamp(88px, 11vw, 160px) clamp(24px, 3vw, 48px); }
+.ax-intro .h2 { max-width: 13ch; }
+.ax-intro .h2 em { display: inline-block; }
+.ax-go {
+  display: flex; gap: 10px; margin-top: clamp(32px, 4vw, 48px);
+  overflow-x: auto; overscroll-behavior-x: contain; scroll-snap-type: x proximity; scrollbar-width: none;
+  margin-inline: calc(-1 * clamp(16px, 4vw, 56px)); padding: 4px clamp(16px, 4vw, 56px);
+  scroll-padding-inline: clamp(16px, 4vw, 56px);
+}
+.ax-go::-webkit-scrollbar { display: none; }
+.ax-go button {
+  flex: none; scroll-snap-align: start; display: inline-flex; align-items: center; gap: 10px;
+  min-height: 48px; padding: 0 20px 0 16px; border-radius: 999px; cursor: pointer;
+  border: 1px solid color-mix(in srgb, var(--fg) 16%, transparent); background: var(--card, transparent); color: var(--fg);
+  font: 500 .95rem/1 var(--f-body); white-space: nowrap; -webkit-tap-highlight-color: transparent;
+  transition: transform 160ms cubic-bezier(.23, 1, .32, 1), background-color 200ms ease, border-color 200ms ease, box-shadow 200ms ease;
+}
+.ax-go b { font: 500 .7rem/1 var(--f-mono); letter-spacing: .1em; color: var(--accent-ink); }
+.ax-go button:active { transform: scale(.97); background: color-mix(in srgb, var(--fg) 8%, transparent); }
+.ax-go button:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
+@media (hover: hover) and (pointer: fine) {
+  .ax-go button:hover { border-color: color-mix(in srgb, var(--fg) 45%, transparent); box-shadow: 0 10px 26px -16px color-mix(in srgb, var(--fg) 60%, transparent); }
+}
+@media (min-width: 900px) { .ax-go { flex-wrap: wrap; overflow: visible; margin-inline: 0; padding-inline: 0; } }
+@media (prefers-reduced-motion: reduce) { .ax-go button { transition: none; } .ax-go button:active { transform: none; } }
+
+/* the opening's second line: what the first feature does, in the owner's words */
+.ap-open-sub { margin: 22px auto 0; max-width: 34ch; font: 400 clamp(1rem, 1.35vw, 1.2rem)/1.5 var(--f-body); color: rgb(255 255 255 / .76); text-wrap: balance; }

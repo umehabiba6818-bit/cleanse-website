@@ -97,13 +97,29 @@
   </div>
 </section>
 
-<section class="ax" id="personalize" aria-labelledby="ax-title">
+<section class="ax" id="personalize" aria-labelledby="ax-intro-title">
   <!-- The Cleanse app (2026-12-07): one iPhone showcase straight after the hero (ApertureStepped.jsx, mounted on #ax-root).
        It acts out the app in the order it is used: photos, notes and special instructions, before & after photos, live
-       tracking with private chat and calls and the arrival with equipment verified, the live room gallery, and live markup
-       with corrections. Only features the owner named are shown. -->
+       tracking with updates and the arrival with equipment verified, the live room gallery, and live markup with
+       corrections. Only features the owner named are shown.
+       2026-12-10: the intro above it (the owner's words) with one button per feature; each cuts the story to that
+       feature (window.__apDemo, wired in web/showcase/main.jsx). On phones the buttons scroll sideways. -->
+  <div class="ax-intro">
+    <div class="wrap">
+      <p class="eyebrow">The Cleanse app</p>
+      <h2 class="h2" id="ax-intro-title">Your clean. Your control. <em>All in one app.</em></h2>
+      <p class="lead">From sharing special instructions to following your cleaning journey, enjoy more control and transparency through the Cleanse app.</p>
+      <nav class="ax-go" aria-label="Jump to an app feature">
+        <button type="button" data-ax-go="0"><b>01</b>Photos</button>
+        <button type="button" data-ax-go="1"><b>02</b>Notes &amp; instructions</button>
+        <button type="button" data-ax-go="2"><b>03</b>Before &amp; after</button>
+        <button type="button" data-ax-go="3"><b>04</b>Live tracking</button>
+        <button type="button" data-ax-go="4"><b>05</b>Photo fixes</button>
+      </nav>
+    </div>
+  </div>
   <div id="ax-root"></div>
-  <noscript><div class="wrap"><h2 class="h2" id="ax-title">Show us what needs attention.</h2><p class="lead">In the Cleanse app you can add reference photos with notes, leave special instructions, require before &amp; after photos, follow your cleaner live on the map, message or call them without sharing your number, and mark a photo during the clean to ask for a fix.</p></div></noscript>
+  <noscript><div class="wrap"><p class="lead">In the Cleanse app you can add reference photos with notes, leave special instructions, require before &amp; after photos, follow your cleaner live on the map, message or call the Cleanse team, who pass your message on to your cleaner, and mark a photo during the clean to ask for a fix.</p></div></noscript>
 </section>
 
 <!-- the sheet that rises over the showcase's last frame (site.css, .ax-sheet) -->
