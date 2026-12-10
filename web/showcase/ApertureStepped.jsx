@@ -969,7 +969,10 @@ function useSwipeDriver({ enabled, track, stage, sec, rv, cut, still }) {
     const geo = () => {
       const el = track.current, sg = stage.current; if (!el || !sg) return null;
       const r = el.getBoundingClientRect(), sh = sg.offsetHeight;
-      return { top: r.top, docTop: r.top + scrollY, span: Math.max(1, el.offsetHeight - sh), on: r.top < innerHeight && r.bottom + sh > 0 };
+      // `on`: enough of the stage is in sight to watch. Past the story the sheet rises over it (its top is the measure's
+      // bottom), so once the sheet covers most of the screen the stage counts as gone: a jump from the menu to Services
+      // must not leave it playing all its scenes, unseen, under the sheet
+      return { top: r.top, docTop: r.top + scrollY, span: Math.max(1, el.offsetHeight - sh), on: r.top < innerHeight * 0.65 && r.bottom > innerHeight * 0.35 };
     };
     const pick = () => {
       let s = S.scene; const u = S.u;
