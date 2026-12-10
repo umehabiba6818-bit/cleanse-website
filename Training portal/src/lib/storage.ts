@@ -108,6 +108,10 @@ function s3Driver(): StorageDriver {
           endpoint: cfg.endpoint,
           forcePathStyle: cfg.forcePathStyle,
           credentials: { accessKeyId: cfg.accessKeyId, secretAccessKey: cfg.secretAccessKey },
+          // S3-compatible stores (Supabase Storage, R2, B2): newer SDK versions put a checksum in every presigned
+          // upload link, which a browser upload can't match and those stores may refuse. Only when required.
+          requestChecksumCalculation: 'WHEN_REQUIRED',
+          responseChecksumValidation: 'WHEN_REQUIRED',
         }),
       }))
     }

@@ -3,13 +3,12 @@ const fs = require('node:fs');
 const path = require('node:path');
 const crypto = require('node:crypto');
 const zlib = require('node:zlib');
-const { DatabaseSync } = require('node:sqlite');
+const { createDb } = require('./db');
 const { createMarkup, imageSize } = require('./markup');
 
 const root = path.resolve(__dirname, '..');
 const publicDir = path.join(root, 'public');
-const configuredDb = process.env.CLEANSE_DB_PATH || path.join(root, 'data', 'cleanse.sqlite');
-const dbPath = path.resolve(configuredDb);
+const dataDir = path.join(root, 'data');
 const host = process.env.HOST || '127.0.0.1';
 const port = Number(process.env.PORT || 3000);
 const bodyLimit = 32 * 1024;
@@ -186,36 +185,17 @@ function sniffImage(buffer) {
   return null;
 }
 const hashToken = (token) => crypto.createHash('sha256').update(token).digest('hex');
-const dbFolder = path.dirname(dbPath);
-fs.mkdirSync(dbFolder, { recursive: true });
-
-const db = new DatabaseSync(dbPath);
-db.exec(`
-  PRAGMA journal_mode = WAL;
-  PRAGMA foreign_keys = ON;
-  PRAGMA busy_timeout = 5000;
-  CREATE TABLE IF NOT EXISTS bookings (
-    id TEXT PRIMARY KEY,
-    created_at TEXT NOT NULL,
-    status TEXT NOT NULL DEFAULT 'new',
-    request_type TEXT NOT NULL DEFAULT 'booking',
-    name TEXT NOT NULL,
-    email TEXT NOT NULL,
-    phone TEXT,
-    postal_code TEXT NOT NULL,
-    service TEXT NOT NULL,
-    preferred_date TEXT NOT NULL,
-    preferred_time TEXT NOT NULL,
-    message TEXT,
-    bedrooms INTEGER,
-    bathrooms INTEGER,
-    frequency REAL,
-    add_ons TEXT NOT NULL DEFAULT '[]',
-    estimated_price INTEGER
-  );
-  CREATE INDEX IF NOT EXISTS bookings_created_at_idx ON bookings(created_at DESC);
-`);
-const bookingColumns = new Set(db.prepare('PRAGMA table_info(bookings)').all().map((column) => column.name));
+// The bookings database (2026-12-10): PostgreSQL (Supabase, DATABASE_URL) on the server, an embedded PostgreSQL in
+// data/pglite-site on the laptop; see src/db.js. Until then it was a SQLite file (data/cleanse.sqlite), which a Replit
+// publish would wipe; tools/import-sqlite.mjs copies its bookings across. The tables are made, or brought up to date,
+// by setupBookingTables() before the site answers anyone (see the start at the end of this file).
+const db = createDb({
+  url: process.env.DATABASE_URL,
+  pgliteDir: path.resolve(process.env.CLEANSE_PGLITE_DIR || path.join(dataDir, 'pglite-site')),
+  schema: process.env.DATABASE_SCHEMA || undefined,
+});
+// SQLite's REAL is PostgreSQL's DOUBLE PRECISION (PostgreSQL's REAL would round the hours and frequency)
+const pgColumn = (definition) => definition.replace(/\bREAL\b/g, 'DOUBLE PRECISION');
 const addedColumns = {
   request_type: "TEXT NOT NULL DEFAULT 'booking'",
   address_line: 'TEXT',
@@ -246,47 +226,59 @@ const addedColumns = {
   checkin_time: 'TEXT',
   photo_count: 'INTEGER',
 };
-for (const [column, definition] of Object.entries(addedColumns)) {
-  if (!bookingColumns.has(column)) db.exec(`ALTER TABLE bookings ADD COLUMN ${column} ${definition}`);
+// Customer reference photos (booking wizard and booking page): room, markup (separate from the untouched
+// original image) and size. Added columns only; older rows keep working.
+const addedUploadColumns = {
+  position: 'INTEGER', room: 'TEXT', marks_json: 'TEXT', note: 'TEXT', width: 'INTEGER', height: 'INTEGER',
+  markup_updated_at: 'TEXT', removed_at: 'TEXT', client_key: 'TEXT', added_by: 'TEXT',
+};
+async function setupBookingTables() {
+  await db.exec([
+    `CREATE TABLE IF NOT EXISTS bookings (
+      id TEXT PRIMARY KEY,
+      created_at TEXT NOT NULL,
+      status TEXT NOT NULL DEFAULT 'new',
+      request_type TEXT NOT NULL DEFAULT 'booking',
+      name TEXT NOT NULL,
+      email TEXT NOT NULL,
+      phone TEXT,
+      postal_code TEXT NOT NULL,
+      service TEXT NOT NULL,
+      preferred_date TEXT NOT NULL,
+      preferred_time TEXT NOT NULL,
+      message TEXT,
+      bedrooms INTEGER,
+      bathrooms INTEGER,
+      frequency DOUBLE PRECISION,
+      add_ons TEXT NOT NULL DEFAULT '[]',
+      estimated_price INTEGER
+    )`,
+    'CREATE INDEX IF NOT EXISTS bookings_created_at_idx ON bookings(created_at DESC)',
+    ...Object.entries(addedColumns).map(([column, definition]) => `ALTER TABLE bookings ADD COLUMN IF NOT EXISTS ${column} ${pgColumn(definition)}`),
+    'CREATE UNIQUE INDEX IF NOT EXISTS bookings_client_key_idx ON bookings(client_key) WHERE client_key IS NOT NULL',
+    `CREATE TABLE IF NOT EXISTS uploads (
+      id TEXT PRIMARY KEY,
+      created_at TEXT NOT NULL,
+      booking_id TEXT REFERENCES bookings(id),
+      token_hash TEXT NOT NULL,
+      mime TEXT NOT NULL,
+      size INTEGER NOT NULL,
+      file_name TEXT NOT NULL,
+      original_name TEXT,
+      caption TEXT
+    )`,
+    'CREATE INDEX IF NOT EXISTS uploads_booking_idx ON uploads(booking_id)',
+    ...Object.entries(addedUploadColumns).map(([column, definition]) => `ALTER TABLE uploads ADD COLUMN IF NOT EXISTS ${column} ${pgColumn(definition)}`),
+    'CREATE UNIQUE INDEX IF NOT EXISTS uploads_client_key_idx ON uploads(client_key) WHERE client_key IS NOT NULL',
+  ].join(';\n'));
 }
-db.exec('CREATE UNIQUE INDEX IF NOT EXISTS bookings_client_key_idx ON bookings(client_key) WHERE client_key IS NOT NULL');
-db.exec(`
-  CREATE TABLE IF NOT EXISTS uploads (
-    id TEXT PRIMARY KEY,
-    created_at TEXT NOT NULL,
-    booking_id TEXT REFERENCES bookings(id),
-    token_hash TEXT NOT NULL,
-    mime TEXT NOT NULL,
-    size INTEGER NOT NULL,
-    file_name TEXT NOT NULL,
-    original_name TEXT,
-    caption TEXT
-  );
-  CREATE INDEX IF NOT EXISTS uploads_booking_idx ON uploads(booking_id);
-`);
-const uploadsDir = path.resolve(process.env.CLEANSE_UPLOADS_DIR || path.join(dbFolder, 'uploads'));
+const uploadsDir = path.resolve(process.env.CLEANSE_UPLOADS_DIR || path.join(dataDir, 'uploads'));
 fs.mkdirSync(uploadsDir, { recursive: true });
 const insertUpload = db.prepare(`
   INSERT INTO uploads (id, created_at, token_hash, mime, size, file_name, original_name) VALUES (?, ?, ?, ?, ?, ?, ?)
 `);
 const findUpload = db.prepare('SELECT id, booking_id, token_hash, mime, size, file_name FROM uploads WHERE id = ?');
 const deleteUploadRow = db.prepare('DELETE FROM uploads WHERE id = ?');
-if (!db.prepare('PRAGMA table_info(uploads)').all().some((column) => column.name === 'position')) {
-  db.exec('ALTER TABLE uploads ADD COLUMN position INTEGER');
-}
-// Customer reference photos (booking wizard and booking page): room, markup (separate from the untouched
-// original image) and size. Added columns only; older rows keep working.
-{
-  const uploadColumns = new Set(db.prepare('PRAGMA table_info(uploads)').all().map((column) => column.name));
-  const more = {
-    room: 'TEXT', marks_json: 'TEXT', note: 'TEXT', width: 'INTEGER', height: 'INTEGER',
-    markup_updated_at: 'TEXT', removed_at: 'TEXT', client_key: 'TEXT', added_by: 'TEXT',
-  };
-  for (const [column, definition] of Object.entries(more)) {
-    if (!uploadColumns.has(column)) db.exec(`ALTER TABLE uploads ADD COLUMN ${column} ${definition}`);
-  }
-  db.exec('CREATE UNIQUE INDEX IF NOT EXISTS uploads_client_key_idx ON uploads(client_key) WHERE client_key IS NOT NULL');
-}
 const markup = createMarkup(badRequest);
 const setUploadSize = db.prepare('UPDATE uploads SET width = ?, height = ? WHERE id = ?');
 const findUploadFull = db.prepare('SELECT * FROM uploads WHERE id = ?');
@@ -295,28 +287,31 @@ const linkUpload = db.prepare('UPDATE uploads SET booking_id = ?, caption = ?, p
 const photosForBooking = db.prepare('SELECT id, caption, mime, size FROM uploads WHERE booking_id = ? ORDER BY position, created_at');
 const staleUploads = db.prepare('SELECT id, file_name FROM uploads WHERE booking_id IS NULL AND created_at < ?');
 
-// Live cleaning feedback (job photos, customer markup, live updates): see src/live.js.
-const live = require('./live')({
-  db, sendJson, readJson, readBinary, badRequest, limitRequest, authorized, hashToken, referenceFor,
-  sniffImage, imageTypes, uploadsDir, pricingConfig, markup, imageSize,
-});
+// Live cleaning feedback (cleaner photos, customer markup, live updates; src/live.js) is switched off (2026-12-10).
+// The website shows these app features, it does not run them, and they put the client in touch with the cleaner
+// directly, which Cleanse does not do. So the booking confirmation has no "Open my booking page" link, and these
+// addresses answer "not found". src/live.js still uses the old SQLite interface: it needs converting to src/db.js
+// before it can be switched on again.
+const live = {
+  async handle(req, res) { sendJson(res, 404, { error: 'API route not found.' }); return true; },
+  issueCustomerKey: null,
+  closeAll() {},
+};
 
-// Booking wizard API (book.html): adds its own columns, so it is created before the queries below.
+// Booking wizard API (book.html). Its own columns are added by wizard.setup(), at the start.
 const wizard = require('./wizard')({
   db, pricingConfig, pricingEngine, cleanText, badRequest, sendJson, readJson, limitRequest,
   businessToday, hashToken, referenceFor, authorized, root, issueCustomerKey: live.issueCustomerKey,
 });
 
 // Photos that never became part of a request are removed after a day.
-function removeStaleUploads() {
+async function removeStaleUploads() {
   const cutoff = new Date(Date.now() - uploadTtlMs).toISOString();
-  for (const upload of staleUploads.all(cutoff)) {
+  for (const upload of await staleUploads.all(cutoff)) {
     fs.rm(path.join(uploadsDir, upload.file_name), { force: true }, () => {});
-    deleteUploadRow.run(upload.id);
+    await deleteUploadRow.run(upload.id);
   }
 }
-removeStaleUploads();
-setInterval(removeStaleUploads, 60 * 60 * 1000).unref();
 
 const insertBooking = db.prepare(`
   INSERT INTO bookings (
@@ -342,7 +337,7 @@ const getBookings = db.prepare(`
          discount_requested_cents, discount_status, discount_approved_cents, loyalty_tier, estimate_json
   FROM bookings ORDER BY created_at DESC LIMIT ?
 `);
-const countBookings = db.prepare('SELECT COUNT(*) AS count FROM bookings');
+const countBookings = db.prepare('SELECT COUNT(*)::int AS count FROM bookings');
 
 function sendJson(res, status, body) {
   const content = JSON.stringify(body);
@@ -486,9 +481,9 @@ async function handleUploads(req, res, url) {
     const token = crypto.randomBytes(24).toString('base64url');
     const fileName = `${uploadId}.${imageTypes[mime]}`;
     await fs.promises.writeFile(path.join(uploadsDir, fileName), buffer, { flag: 'wx' });
-    insertUpload.run(uploadId, new Date().toISOString(), hashToken(token), mime, buffer.length, fileName, originalName || null);
+    await insertUpload.run(uploadId, new Date().toISOString(), hashToken(token), mime, buffer.length, fileName, originalName || null);
     const { width, height } = imageSize(buffer, mime);
-    setUploadSize.run(width, height, uploadId);
+    await setUploadSize.run(width, height, uploadId);
     sendJson(res, 201, { id: uploadId, token, size: buffer.length, mime, width, height });
     return true;
   }
@@ -498,7 +493,7 @@ async function handleUploads(req, res, url) {
   const markupRoute = url.pathname.match(/^\/api\/uploads\/([0-9a-f-]{36})\/markup$/);
   if (markupRoute) {
     if (req.method !== 'PUT') { sendJson(res, 405, { error: 'Method not allowed.' }); return true; }
-    const upload = findUploadFull.get(markupRoute[1]);
+    const upload = await findUploadFull.get(markupRoute[1]);
     const token = String(req.headers['x-upload-token'] || '');
     if (!upload || !token || upload.token_hash !== hashToken(token)) { req.resume(); sendJson(res, 404, { error: 'Photo not found.' }); return true; }
     if (upload.booking_id) { req.resume(); sendJson(res, 409, { error: 'This photo is already part of a booking. Edit it from your booking page.' }); return true; }
@@ -509,13 +504,13 @@ async function handleUploads(req, res, url) {
     const marks = markup.cleanMarks(data?.marks, { required: false });
     const note = markup.text(data?.note, 'Instructions', markup.MARK_LIMITS.note);
     const at = new Date().toISOString();
-    saveUploadMarkup.run(room, JSON.stringify(marks), note || null, at, upload.id);
+    await saveUploadMarkup.run(room, JSON.stringify(marks), note || null, at, upload.id);
     sendJson(res, 200, { id: upload.id, room, marks: markup.marksOut(marks), note, updatedAt: at });
     return true;
   }
 
   if (id && req.method === 'DELETE') {
-    const upload = findUpload.get(id);
+    const upload = await findUpload.get(id);
     const token = String(req.headers['x-upload-token'] || '');
     if (!upload || !token || upload.token_hash !== hashToken(token)) {
       sendJson(res, 404, { error: 'Photo not found.' });
@@ -525,7 +520,7 @@ async function handleUploads(req, res, url) {
       sendJson(res, 409, { error: 'This photo is already part of a request.' });
       return true;
     }
-    deleteUploadRow.run(id);
+    await deleteUploadRow.run(id);
     await fs.promises.rm(path.join(uploadsDir, upload.file_name), { force: true });
     sendJson(res, 200, { deleted: true });
     return true;
@@ -534,14 +529,14 @@ async function handleUploads(req, res, url) {
   // Photos are private: the admin token, or (before the booking is sent) the upload token issued with the photo.
   if (id && (req.method === 'GET' || req.method === 'HEAD')) {
     const uploadToken = String(req.headers['x-upload-token'] || '');
-    const owner = uploadToken ? findUpload.get(id) : null;
+    const owner = uploadToken ? await findUpload.get(id) : null;
     const ownerOk = Boolean(owner && !owner.booking_id && owner.token_hash === hashToken(uploadToken));
     if (!ownerOk && !authorized(req)) {
       if (uploadToken) { sendJson(res, 404, { error: 'Photo not found.' }); return true; }
       sendJson(res, process.env.ADMIN_TOKEN ? 401 : 503, { error: 'Valid admin token required.' });
       return true;
     }
-    const upload = findUpload.get(id);
+    const upload = await findUpload.get(id);
     const filePath = upload && path.join(uploadsDir, upload.file_name);
     if (!upload || !fs.existsSync(filePath)) {
       sendJson(res, 404, { error: 'Photo not found.' });
@@ -810,12 +805,17 @@ async function handle(req, res) {
     return;
   }
   if (url.pathname === '/api/health' && req.method === 'GET') {
-    db.prepare('SELECT 1').get();
+    await db.prepare('SELECT 1').get();
     sendJson(res, 200, { status: 'ok', database: 'connected' });
     return;
   }
 
-  if (url.pathname.startsWith('/api/uploads') && await handleUploads(req, res, url)) return;
+  // Customer photo uploads are switched off (2026-12-10): the booking form has no photo step, and a photo saved on the
+  // server would not survive a Replit publish. handleUploads() is kept for when photos move to file storage.
+  if (url.pathname.startsWith('/api/uploads')) {
+    sendJson(res, 404, { error: 'API route not found.' });
+    return;
+  }
   if (url.pathname.startsWith('/api/live/') && await live.handle(req, res, url)) return;
   if (url.pathname.startsWith('/api/') && await wizard.handle(req, res, url)) return;
 
@@ -914,7 +914,7 @@ async function handle(req, res) {
     const clientKey = data.clientKey === undefined ? '' : cleanText(data.clientKey, 'Request key', 64);
     if (clientKey && !/^[A-Za-z0-9-]{16,64}$/.test(clientKey)) throw badRequest('Please refresh the page and try again.');
     if (clientKey) {
-      const existing = findBookingByKey.get(clientKey);
+      const existing = await findBookingByKey.get(clientKey);
       if (existing) {
         sendJson(res, 200, {
           reference: referenceFor(existing.id), status: 'received', duplicate: true,
@@ -1011,33 +1011,32 @@ async function handle(req, res) {
 
     const id = crypto.randomUUID();
     const createdAt = new Date().toISOString();
-    db.exec('BEGIN IMMEDIATE');
     try {
-      insertBooking.run(
-        id, createdAt, requestType, name, email, phone || null, postalCode, service, preferredDate,
-        preferredTime, message || null, estimate?.bedrooms ?? null, estimate?.bathrooms ?? null,
-        estimate ? Number(estimate.frequency) : null, JSON.stringify(estimate?.addOns.map((a) => a.id) ?? []),
-        estimate?.subtotalCents == null ? null : Math.round(estimate.subtotalCents / 100),
-        addressLine || null, unit || null, city || null, accessMethod || null, accessNotes || null,
-        typeof data.hasPets === 'boolean' ? Number(data.hasPets) : null, contactMethod || null, alternateDate || null,
-        estimate?.pricingType ?? null, estimate?.crew ?? null, estimate?.durationHours ?? null,
-        estimate?.subtotalCents ?? null, estimate?.tax.cents ?? null, estimate?.totalCents ?? null,
-        estimate ? JSON.stringify(estimate) : null, clientKey || null,
-        estimate?.category ?? null, estimate?.plan ?? null, estimate?.propertyKind ?? null, estimate?.size ?? null,
-        estimate?.squareFeet ?? null, estimate?.floors ?? null, JSON.stringify(focusAreas), focusNotes || null,
-        checkoutTime || null, checkinTime || null, photos.length,
-      );
-      for (const [position, photo] of photos.entries()) {
-        const linked = linkUpload.run(id, photo.caption || null, position, photo.id, photo.tokenHash);
-        if (linked.changes !== 1) {
-          throw badRequest('One of your photos has expired or could not be found. Please remove it and add it again.');
+      await db.transaction(async () => {
+        await insertBooking.run(
+          id, createdAt, requestType, name, email, phone || null, postalCode, service, preferredDate,
+          preferredTime, message || null, estimate?.bedrooms ?? null, estimate?.bathrooms ?? null,
+          estimate ? Number(estimate.frequency) : null, JSON.stringify(estimate?.addOns.map((a) => a.id) ?? []),
+          estimate?.subtotalCents == null ? null : Math.round(estimate.subtotalCents / 100),
+          addressLine || null, unit || null, city || null, accessMethod || null, accessNotes || null,
+          typeof data.hasPets === 'boolean' ? Number(data.hasPets) : null, contactMethod || null, alternateDate || null,
+          estimate?.pricingType ?? null, estimate?.crew ?? null, estimate?.durationHours ?? null,
+          estimate?.subtotalCents ?? null, estimate?.tax.cents ?? null, estimate?.totalCents ?? null,
+          estimate ? JSON.stringify(estimate) : null, clientKey || null,
+          estimate?.category ?? null, estimate?.plan ?? null, estimate?.propertyKind ?? null, estimate?.size ?? null,
+          estimate?.squareFeet ?? null, estimate?.floors ?? null, JSON.stringify(focusAreas), focusNotes || null,
+          checkoutTime || null, checkinTime || null, photos.length,
+        );
+        for (const [position, photo] of photos.entries()) {
+          const linked = await linkUpload.run(id, photo.caption || null, position, photo.id, photo.tokenHash);
+          if (linked.changes !== 1) {
+            throw badRequest('One of your photos has expired or could not be found. Please remove it and add it again.');
+          }
         }
-      }
-      db.exec('COMMIT');
+      });
     } catch (error) {
-      db.exec('ROLLBACK');
       // Two identical submissions raced past the lookup above; return the saved one.
-      const existing = clientKey && /UNIQUE/i.test(error.message) ? findBookingByKey.get(clientKey) : null;
+      const existing = clientKey && /UNIQUE/i.test(error.message) ? await findBookingByKey.get(clientKey) : null;
       if (!existing) throw error;
       sendJson(res, 200, { reference: referenceFor(existing.id), status: 'received', duplicate: true, requestType: existing.request_type, createdAt: existing.created_at, estimate });
       return;
@@ -1054,11 +1053,11 @@ async function handle(req, res) {
     }
     const requestedLimit = Number(url.searchParams.get('limit') || 50);
     const limit = Number.isInteger(requestedLimit) ? Math.min(100, Math.max(1, requestedLimit)) : 50;
-    const bookings = getBookings.all(limit).map((booking) => ({
+    const bookings = await Promise.all((await getBookings.all(limit)).map(async (booking) => ({
       ...booking,
-      photos: photosForBooking.all(booking.id).map((photo) => ({ ...photo, url: `/api/uploads/${photo.id}` })),
-    }));
-    sendJson(res, 200, { total: countBookings.get().count, bookings });
+      photos: (await photosForBooking.all(booking.id)).map((photo) => ({ ...photo, url: `/api/uploads/${photo.id}` })),
+    })));
+    sendJson(res, 200, { total: (await countBookings.get()).count, bookings });
     return;
   }
 
@@ -1102,16 +1101,25 @@ const server = http.createServer((req, res) => {
   });
 });
 
-server.listen(port, host, () => {
-  console.log(`Cleanse Cleaning is running at http://${host}:${port}`);
-  console.log(`SQLite database: ${dbPath}`);
+// The tables are made (or brought up to date) before the site answers anyone; if the database can't be reached, the
+// site doesn't start, so a missing or wrong DATABASE_URL shows up at once instead of as failed bookings.
+(async () => {
+  await setupBookingTables();
+  await wizard.setup();
+  await removeStaleUploads();
+  setInterval(() => removeStaleUploads().catch((error) => console.error('Photo clean-up failed:', error.message)), 60 * 60 * 1000).unref();
+  server.listen(port, host, () => {
+    console.log(`Cleanse Cleaning is running at http://${host}:${port}`);
+  });
+})().catch((error) => {
+  console.error('The website could not start: the bookings database is not available.', error.message);
+  process.exit(1);
 });
 
 function shutdown() {
   live.closeAll();
   server.close(() => {
-    db.close();
-    process.exit(0);
+    db.close().finally(() => process.exit(0));
   });
 }
 process.on('SIGINT', shutdown);

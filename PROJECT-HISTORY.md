@@ -2,7 +2,7 @@
 
 For anyone joining the project. It covers what the site is, what has been built and changed so far, the rules we
 work by, and how a saved change reaches the live site. The technical details of each part are in `README.md`.
-Last updated 2026-12-07.
+Last updated 2026-12-10.
 
 ## What the site is
 
@@ -13,7 +13,7 @@ Visitors can:
 - get an instant estimate from the chat assistant;
 - book a clean on `/book.html`, one question per screen, with the price worked out from `config/pricing.json`.
 
-After booking, customers, cleaners and the admin each have their own private page:
+These private pages were built for customers, cleaners and the admin. They are **switched off since 2026-12-10** (not in use; see the timeline):
 
 | Page | Who | What it does |
 |---|---|---|
@@ -22,7 +22,7 @@ After booking, customers, cleaners and the admin each have their own private pag
 | `/admin.html` | Admin | Bookings, cleaners, private links, discount approvals |
 
 **How it runs:**
-- One Node.js server (`src/server.js`) with a SQLite database (`data/cleanse.sqlite`).
+- One Node.js server (`src/server.js`). Bookings are kept in PostgreSQL (`src/db.js`): Supabase on the published site, an embedded copy (`data/pglite-site`) on the laptop. Until 2026-12-10 it was a SQLite file (`data/cleanse.sqlite`).
 - The pages are plain files in `public/`.
 - The homepage's design and animations are built from `web/` into `public/v2` and `public/v3`.
 
@@ -30,7 +30,7 @@ After booking, customers, cleaners and the admin each have their own private pag
 
 - **The live site runs on the owner's PC.** It runs in a minimized window titled "Cleanse website (live mode)" (`npm run live`). The PC has to stay on.
 - **The public link is a Cloudflare quick tunnel** (a `trycloudflare.com` address). It changes every time the tunnel is restarted, so ask the owner for the current one.
-- **A permanent web address** (named tunnel or real hosting) has not been set up yet.
+- **Moving to Replit (from 2026-12-10):** the code goes to a private GitHub repository, Replit runs it as a Reserved VM, and Supabase keeps the data. Step by step: `REPLIT.md`. Until the domain points at Replit, the laptop and its tunnel stay live.
 
 ## How we work together
 
@@ -53,7 +53,7 @@ After booking, customers, cleaners and the admin each have their own private pag
 
 1. **There is one website.** Work on the real site directly. Do not start a separate experimental copy or a new version of the site. The folders listed under "Side folders" below are older, finished experiments.
 2. **Do not change prices, the booking steps, business rules or integrations** (payments, chat, address lookup) without the owner agreeing first. The price a customer sees is the price the server saves, so `config/pricing.json` and `public/js/pricing-engine.js` matter most.
-3. **Never submit test bookings on the live site.** They become real bookings. Test against a copy of the database: set `CLEANSE_DB_PATH` and `CLEANSE_UPLOADS_DIR` to a copy, on another port.
+3. **Never submit test bookings on the live site.** They become real bookings. Test against a throwaway database: set `CLEANSE_PGLITE_DIR` (and `CLEANSE_UPLOADS_DIR`) to a test folder, on another port, with no `DATABASE_URL`.
 4. **Keep customer data and keys private.** Never paste `.env` values, customer details or booking photos anywhere outside this PC.
 5. **Do not remove sections, features or animations** unless the owner asks for it.
 6. **`labs/scroll-world-ba` is frozen.** Do not change, delete or merge it.
@@ -243,6 +243,18 @@ After booking, customers, cleaners and the admin each have their own private pag
   - Tested on a separate test copy: each visitor gets their own limit, and a faked header doesn't get around it.
 - **Found:** the website's `.env` has no `ADMIN_TOKEN` and no Stripe keys, so the admin page and card payments are off. That's for the owner to decide.
 
+**2026-12-10: moving to Replit, with Supabase for the data.**
+- **Why:** the company already pays for Replit, and Supabase is connected to it. Replit wipes an app's disk at every publish, so the data had to move off the disk.
+- **Bookings database:** `src/server.js` and `src/wizard.js` now use PostgreSQL through `src/db.js` (Supabase via `DATABASE_URL`; on the laptop an embedded copy in `data/pglite-site`). Prices, booking steps and pages are unchanged.
+  - Tested on a throwaway database: a booking and a quote, `/booking-confirmed` (reload, Back, direct), the returning-customer discount, a repeated booking, an admin status change.
+  - The one booking in the old `data/cleanse.sqlite` was copied into the laptop's new database (`tools/import-sqlite.mjs`). The old file is kept, unchanged.
+- **Switched off:** the live job pages (`src/live.js`: `/my-booking.html`, `/crew.html`, `/admin.html`) and photo uploads. They were shown but not in use; the code is kept.
+- **Cleanse Careers:** already worked with PostgreSQL and S3 storage. Presigned browser uploads now also work with Supabase Storage (`Training portal/src/lib/storage.ts`).
+- **Replit:** `.replit` (Reserved VM, build and run commands), `tools/start.mjs` (starts both apps and restarts either if it stops; refuses to start without `DATABASE_URL` when published). Steps: `REPLIT.md`.
+- **Fixed:** `.gitignore` had a `v2/` line meant for the old review copy, which also hid `public/v2/` (the homepage scripts) from git. It now only matches the top-level `/v2/`.
+- **Checked before GitHub:** no `.env`, database, backup or key file is tracked, and no key appears in any of the 50 snapshots.
+- **Backup:** `backups/replit-move-2026-12-10/`.
+
 ## Where things are
 
 | Folder or file | What it is |
@@ -250,12 +262,14 @@ After booking, customers, cleaners and the admin each have their own private pag
 | `public/` | The live pages, booking scripts and styles, images and videos. Served as they are. |
 | `web/src/` | Homepage design, motion and coverage map; builds to `public/v2/` |
 | `web/showcase/` | App showcase, the reveal, the closing phone, the camera video; builds to `public/v3/` |
-| `src/` | The server: bookings, uploads, live feedback (`live.js`), booking wizard (`wizard.js`), chat (`chat-assistant.mjs`) |
+| `src/` | The server: bookings, database layer (`db.js`), booking wizard (`wizard.js`), chat (`chat-assistant.mjs`); live feedback (`live.js`, switched off) |
 | `config/pricing.json` | Prices, services, rooms, add-ons, time slots, discounts, service areas |
 | `config/promo-codes.json` | Promo codes (server only, never sent to browsers) |
 | `tools/live.mjs` | Live mode |
 | `Training portal/` | Cleanse Careers, the hiring and training portal at `/careers` (its own Next.js app; see its `README.md`) |
 | `tools/careers.mjs` | Runs and rebuilds Cleanse Careers in live mode |
+| `REPLIT.md`, `.replit`, `tools/start.mjs` | Publishing on Replit: the steps, Replit's settings, and the start-up script for both apps |
+| `tools/import-careers.mjs`, `tools/import-sqlite.mjs` | One-time copies of the laptop's careers data and old bookings into Supabase |
 | `README.md` | How every part works, in detail |
 
 **Side folders:** not part of the live site, and kept out of the change history.
@@ -278,4 +292,4 @@ After booking, customers, cleaners and the admin each have their own private pag
 - **Card payments (Stripe):** the code is ready, but the keys aren't in `.env`. Until they are, the team collects the deposit.
 - **Google street-address suggestions:** optional. They need a Google Maps key; without it the built-in suggestions work.
 - **Privacy and terms pages:** drafts that need a legal review.
-- **A permanent public address:** the current link changes when the tunnel is restarted.
+- **A permanent public address:** being set up on Replit (`REPLIT.md`). Until then the link changes when the tunnel is restarted.

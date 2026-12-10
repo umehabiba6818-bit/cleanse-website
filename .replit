@@ -1,0 +1,19 @@
+# Replit settings for the Cleanse Cleaning website (2026-12-10). How to publish: REPLIT.md.
+# No secrets here: database, storage and other settings are Replit Secrets (environment variables).
+modules = ["nodejs-22"]
+
+# The Run button in the Replit workspace runs the site as it runs when published (the careers portal needs the
+# build first: see [deployment]). Day-to-day work happens on the laptop (npm run live), not in Replit.
+run = ["node", "tools/start.mjs"]
+
+[deployment]
+# Reserved VM: always on. The careers portal sends emails and reminders from a timer inside the running app, and the
+# website keeps its spam limits in memory; Autoscale would stop the app when it's quiet and could run several copies.
+deploymentTarget = "vm"
+build = ["sh", "-c", "npm ci && cd 'Training portal' && npm ci && npm run build"]
+run = ["node", "tools/start.mjs"]
+
+# The website (tools/start.mjs -> src/server.js) answers on 3122; the careers portal (3123) is only reached through it.
+[[ports]]
+localPort = 3122
+externalPort = 80

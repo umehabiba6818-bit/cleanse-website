@@ -1,10 +1,10 @@
 # Cleanse Cleaning
 
-The website is served from `public/` (its design and motion layer is built from `web/`, see "Design and motion" below). The Node.js HTTP server and booking/chat APIs are in `src/server.js`; booking requests are stored in the local SQLite database at `data/cleanse.sqlite`.
+The website is served from `public/` (its design and motion layer is built from `web/`, see "Design and motion" below). The Node.js HTTP server and booking/chat APIs are in `src/server.js`; booking requests are stored in PostgreSQL through `src/db.js`: Supabase when `DATABASE_URL` is set (the published site, see `REPLIT.md`), otherwise an embedded PostgreSQL (PGlite) in `data/pglite-site` on the laptop. The old SQLite file `data/cleanse.sqlite` (used until 2026-12-10) is only read by `tools/import-sqlite.mjs`.
 
 ## Requirements
 
-- Node.js 22.13 or newer (the server uses built-in `node:sqlite`).
+- Node.js 22.13 or newer on the laptop (`tools/import-sqlite.mjs` reads the old file with the built-in `node:sqlite`). The published site itself runs on Node 20.9 or newer.
 
 ## Run locally
 
@@ -14,7 +14,7 @@ From this folder:
 npm.cmd start
 ```
 
-Open `http://127.0.0.1:3122` with the supplied `.env` configuration (the server fallback is port 3000). Set `HOST` or `PORT` to change the bind address or port, and `CLEANSE_DB_PATH` to use a different SQLite file.
+Open `http://127.0.0.1:3122` with the supplied `.env` configuration (the server fallback is port 3000). Set `HOST` or `PORT` to change the bind address or port, and `CLEANSE_PGLITE_DIR` to use a different database folder (a throwaway folder for tests).
 
 The hero plays the three supplied cleaning videos in sequence (deep cleaning, mopping, then cleaning supplies). They are muted and served from `public/videos/`.
 
@@ -186,6 +186,8 @@ Pricing rules are unchanged. Airbnb deep resets and residential post-renovation 
 
 ## Photo uploads
 
+> **Switched off since 2026-12-10 (move to Replit):** the booking form has no photo step, and `/api/uploads` now answers 404. The code is kept; see `REPLIT.md`, "Not moved to Replit".
+
 - `POST /api/uploads` takes one image as the raw request body (`Content-Type: image/jpeg`, `image/png` or `image/webp`, up to 10 MB). The server checks the file's bytes, not just its name, stores it in `data/uploads/` (beside the database; set `CLEANSE_UPLOADS_DIR` to change it), and returns an `id` and a private `token`.
 - Before uploading, the browser resizes photos to at most 2560 px and re-encodes them as JPEG. This also removes location metadata. (The older homepage estimator form still allows 8 photos; the booking wizard has no small limit, see "Room-by-room photos" below.)
 - `POST /api/bookings` accepts `photos: [{ id, token, caption }]`. The photos are linked to the booking in the same database transaction, so a failed link saves nothing. A photo can belong to only one booking, and only the uploader's token can attach or delete it.
@@ -243,6 +245,8 @@ There are two separate photo systems on every booking, both filed by room:
 **Customer gallery:** Before & After photos by room, with a Before/After switch per room, room filter chips, a compare slider, full-size view and upload times. Feedback on a photo is tied to that photo and its room. An updated photo the cleaner uploads for a request is always filed in the same room.
 
 ## Live Cleaning Feedback & Photo Markup
+
+> **Switched off since 2026-12-10 (move to Replit):** `src/live.js` still uses the old SQLite database, so `src/server.js` answers every `/api/live/` address with 404, and `/my-booking.html`, `/crew.html` and `/admin.html` do not work. The features were shown on the site but not in use. Switching them back on means converting `src/live.js` to `src/db.js` first.
 
 During a clean, the cleaner posts Before and After photos from their phone. The customer sees them live, circles anything that needs another look, adds a comment and sends it. The cleaner is alerted at once, responds and uploads an updated photo. Code: `src/live.js` (server), `public/js/live-core.js` (live updates, photos, markup, uploads), `public/js/live-app.js` (pages) and `public/css/live.css`.
 

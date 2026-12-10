@@ -70,7 +70,6 @@ module.exports = function createWizard(deps) {
   }
 
   /* ---------------------------------------------------------------- database */
-  const cols = new Set(db.prepare('PRAGMA table_info(bookings)').all().map((c) => c.name));
   const added = {
     wizard_json: 'TEXT', service_item: 'TEXT', province: 'TEXT', dates_json: 'TEXT', time_slot: 'TEXT', routine: 'TEXT',
     rooms_json: 'TEXT', before_after: 'INTEGER', instructions_json: 'TEXT', promo_code: 'TEXT', discount_cents: 'INTEGER',
@@ -80,10 +79,15 @@ module.exports = function createWizard(deps) {
     // pricing formula: requested discounts wait for admin approval before they come off the saved bill
     discount_requested_cents: 'INTEGER', discount_status: 'TEXT', discount_approved_cents: 'INTEGER', loyalty_tier: 'TEXT',
   };
-  for (const [c, def] of Object.entries(added)) if (!cols.has(c)) db.exec(`ALTER TABLE bookings ADD COLUMN ${c} ${def}`);
-  db.exec('CREATE UNIQUE INDEX IF NOT EXISTS bookings_setup_intent_idx ON bookings(stripe_setup_intent_id) WHERE stripe_setup_intent_id IS NOT NULL');
-  db.exec('CREATE INDEX IF NOT EXISTS bookings_email_idx ON bookings(email)');
-  db.exec('CREATE INDEX IF NOT EXISTS bookings_phone_digits_idx ON bookings(phone_digits)');
+  // the wizard's own columns and indexes, made once at the start (server.js), after the bookings table
+  async function setup() {
+    await db.exec([
+      ...Object.entries(added).map(([c, def]) => `ALTER TABLE bookings ADD COLUMN IF NOT EXISTS ${c} ${def}`),
+      'CREATE UNIQUE INDEX IF NOT EXISTS bookings_setup_intent_idx ON bookings(stripe_setup_intent_id) WHERE stripe_setup_intent_id IS NOT NULL',
+      'CREATE INDEX IF NOT EXISTS bookings_email_idx ON bookings(email)',
+      'CREATE INDEX IF NOT EXISTS bookings_phone_digits_idx ON bookings(phone_digits)',
+    ].join(';\n'));
+  }
 
   const insert = db.prepare(`
     INSERT INTO bookings (
@@ -102,7 +106,7 @@ module.exports = function createWizard(deps) {
   // pricing formula: discounts are based on COMPLETED cleans (status set by the admin, see /status below)
   const lastByEmail = db.prepare("SELECT MAX(preferred_date) AS d FROM bookings WHERE email = ? AND status = 'completed' AND preferred_date <= ?");
   const lastByPhone = db.prepare("SELECT MAX(preferred_date) AS d FROM bookings WHERE phone_digits = ? AND status = 'completed' AND preferred_date <= ?");
-  const completedFor = db.prepare("SELECT COUNT(*) AS n FROM bookings WHERE status = 'completed' AND ((? <> '' AND email = ?) OR (? <> '' AND phone_digits = ?))");
+  const completedFor = db.prepare("SELECT COUNT(*)::int AS n FROM bookings WHERE status = 'completed' AND ((? <> '' AND email = ?) OR (? <> '' AND phone_digits = ?))");
   const setStatus = db.prepare('UPDATE bookings SET status = ? WHERE id = ?');
   const setApproval = db.prepare('UPDATE bookings SET discount_status = ?, discount_approved_cents = ?, subtotal_cents = ?, tax_cents = ?, total_cents = ?, estimated_price = ?, estimate_json = ? WHERE id = ?');
   const findByRefPrefix = db.prepare('SELECT * FROM bookings WHERE id LIKE ?');
@@ -241,12 +245,12 @@ module.exports = function createWizard(deps) {
 
   /* Cadence and loyalty from the customer's real history (same email or phone), counting COMPLETED cleans only.
    * Gap = days between the new booking date and the most recent completed clean (0-7 = 15%, 8-14 = 10%, 15-30 = 5%). */
-  function returningTier(email, phone, firstDate) {
-    const fromEmail = email ? lastByEmail.get(email, firstDate)?.d : null;
+  async function returningTier(email, phone, firstDate) {
+    const fromEmail = email ? (await lastByEmail.get(email, firstDate))?.d : null;
     const ph = digits(phone).slice(-10);
-    const fromPhone = ph.length === 10 ? lastByPhone.get(ph, firstDate)?.d : null;
+    const fromPhone = ph.length === 10 ? (await lastByPhone.get(ph, firstDate))?.d : null;
     const lastDate = [fromEmail, fromPhone].filter(Boolean).sort().pop() || null;
-    const completed = completedFor.get(email || '', email || '', ph.length === 10 ? ph : '', ph)?.n || 0;
+    const completed = (await completedFor.get(email || '', email || '', ph.length === 10 ? ph : '', ph))?.n || 0;
     const loyalty = pricingEngine.loyaltyTier(pricingConfig, completed, 0); // referrals are not tracked on the website yet
     if (!lastDate) return { lastDate: null, tier: null, completed, loyalty };
     const gap = daysBetween(lastDate, firstDate);
@@ -338,7 +342,7 @@ module.exports = function createWizard(deps) {
       const data = await readJson(req, 256 * 1024); // room-by-room reference photos can be a long list
       const clientKey = typeof data?.clientKey === 'string' && /^[A-Za-z0-9-]{16,64}$/.test(data.clientKey) ? data.clientKey : '';
       if (!clientKey) throw badRequest('Please refresh the page and try again.');
-      const existing = findByKey.get(clientKey);
+      const existing = await findByKey.get(clientKey);
       if (existing) {
         sendJson(res, 200, { reference: referenceFor(existing.id), access: accessKey(existing.id), duplicate: true, requestType: existing.request_type, paymentStatus: existing.payment_status, createdAt: existing.created_at, quote: existing.estimate_json ? JSON.parse(existing.estimate_json) : null });
         return true;
@@ -350,7 +354,7 @@ module.exports = function createWizard(deps) {
 
       const v = validateSelections(data);
       const firstDate = v.dates[0];
-      const { lastDate, tier, loyalty } = returningTier(v.email, v.phone, firstDate);
+      const { lastDate, tier, loyalty } = await returningTier(v.email, v.phone, firstDate);
       v.tier = tier;
       v.loyalty = loyalty;
       let promo = null;
@@ -364,7 +368,7 @@ module.exports = function createWizard(deps) {
       const isBooking = Boolean(quote);
       // Check photos before any money moves (they are linked again inside the save transaction).
       for (const photo of v.photos) {
-        const row = uploadState.get(photo.id);
+        const row = await uploadState.get(photo.id);
         if (!row || row.booking_id || row.token_hash !== photo.tokenHash) {
           throw badRequest('One of your photos has expired or could not be found. Please remove it and add it again.');
         }
@@ -379,7 +383,7 @@ module.exports = function createWizard(deps) {
         if (data.authorized !== true) throw badRequest('Please accept the payment authorization to continue.');
         setupIntentId = typeof data.setupIntentId === 'string' && /^seti_[A-Za-z0-9]+$/.test(data.setupIntentId) ? data.setupIntentId : '';
         if (!setupIntentId) throw badRequest('Add a card to submit your booking.');
-        if (findBySetupIntent.get(setupIntentId)) throw badRequest('This card was already used for another booking. Please add it again.');
+        if (await findBySetupIntent.get(setupIntentId)) throw badRequest('This card was already used for another booking. Please add it again.');
         const intent = await stripe('GET', `setup_intents/${setupIntentId}`);
         if (intent.metadata?.source !== 'cleanse-booking-wizard' || intent.status !== 'succeeded' || !intent.payment_method || !intent.customer) {
           throw badRequest('Your card could not be confirmed. Please add it again.');
@@ -422,35 +426,34 @@ module.exports = function createWizard(deps) {
       };
       const otherRooms = Object.entries(v.rooms).filter(([k]) => !['bedrooms', 'bathrooms'].includes(k));
       const message = otherRooms.length ? otherRooms.map(([k, n]) => `${k}: ${n}`).join(', ') : null;
-      db.exec('BEGIN IMMEDIATE');
       try {
-        insert.run(
-          id, createdAt, 'new', requestType, v.name, v.email, v.phone, v.postal, v.item.engine || v.item.id, firstDate, v.slot.id,
-          message, v.rooms.bedrooms, v.rooms.bathrooms, null, JSON.stringify(v.addOns.map((a) => a.id)),
-          quote ? Math.round(quote.subtotal / 100) : null, v.street, v.unit || null, v.city, null,
-          v.dates[1] || null, quote ? 'hourly' : null, quote ? quote.hours : null, quote?.subtotal ?? null, quote?.tax ?? null,
-          quote?.total ?? null, quote ? JSON.stringify(quote) : null, clientKey,
-          null, v.photos.length, JSON.stringify(wizard), v.item.id, v.province, JSON.stringify(v.dates), v.slot.id, v.routine.id,
-          JSON.stringify(v.rooms), Number(v.beforeAfter), JSON.stringify(v.instructions), promo?.code || null,
-          quote?.discounts?.cadence?.cents ?? null, quote?.discounts?.coupon?.cents ?? null, isBooking ? depositCents : null, paymentStatus,
-          customerId, paymentMethodId, setupIntentId, paymentIntentId, Number(Boolean(data.saveCard)), digits(v.phone).slice(-10) || null,
-          v.extras.length ? JSON.stringify(v.extras) : null, v.notes || null,
-          quote ? quote.requestedDiscount : null, quote ? quote.discountStatus : null, null, v.loyalty?.id || null,
-        );
-        for (const [position, photo] of v.photos.entries()) {
-          if (linkUpload.run(id, null, position, photo.id, photo.tokenHash).changes !== 1) {
-            throw badRequest('One of your photos has expired or could not be found. Please remove it and add it again.');
+        await db.transaction(async () => {
+          await insert.run(
+            id, createdAt, 'new', requestType, v.name, v.email, v.phone, v.postal, v.item.engine || v.item.id, firstDate, v.slot.id,
+            message, v.rooms.bedrooms, v.rooms.bathrooms, null, JSON.stringify(v.addOns.map((a) => a.id)),
+            quote ? Math.round(quote.subtotal / 100) : null, v.street, v.unit || null, v.city, null,
+            v.dates[1] || null, quote ? 'hourly' : null, quote ? quote.hours : null, quote?.subtotal ?? null, quote?.tax ?? null,
+            quote?.total ?? null, quote ? JSON.stringify(quote) : null, clientKey,
+            null, v.photos.length, JSON.stringify(wizard), v.item.id, v.province, JSON.stringify(v.dates), v.slot.id, v.routine.id,
+            JSON.stringify(v.rooms), Number(v.beforeAfter), JSON.stringify(v.instructions), promo?.code || null,
+            quote?.discounts?.cadence?.cents ?? null, quote?.discounts?.coupon?.cents ?? null, isBooking ? depositCents : null, paymentStatus,
+            customerId, paymentMethodId, setupIntentId, paymentIntentId, Number(Boolean(data.saveCard)), digits(v.phone).slice(-10) || null,
+            v.extras.length ? JSON.stringify(v.extras) : null, v.notes || null,
+            quote ? quote.requestedDiscount : null, quote ? quote.discountStatus : null, null, v.loyalty?.id || null,
+          );
+          for (const [position, photo] of v.photos.entries()) {
+            if ((await linkUpload.run(id, null, position, photo.id, photo.tokenHash)).changes !== 1) {
+              throw badRequest('One of your photos has expired or could not be found. Please remove it and add it again.');
+            }
+            if (photo.room) await setUploadRoom.run(photo.room, photo.id);
           }
-          if (photo.room) setUploadRoom.run(photo.room, photo.id);
-        }
-        db.exec('COMMIT');
+        });
       } catch (error) {
-        db.exec('ROLLBACK');
         // The deposit went through but the booking could not be saved: give the money back.
         if (paymentIntentId) {
           await stripe('POST', 'refunds', { payment_intent: paymentIntentId, metadata: { reason: 'booking_not_saved' } }, `${clientKey}-refund`).catch(() => {});
         }
-        const dup = /UNIQUE/i.test(error.message) ? findByKey.get(clientKey) : null;
+        const dup = /UNIQUE/i.test(error.message) ? await findByKey.get(clientKey) : null;
         if (!dup) throw error;
         sendJson(res, 200, { reference: referenceFor(dup.id), access: accessKey(dup.id), duplicate: true, requestType: dup.request_type, paymentStatus: dup.payment_status });
         return true;
@@ -471,9 +474,9 @@ module.exports = function createWizard(deps) {
       const data = await readJson(req);
       const status = String(data?.status || '');
       if (!['new', 'confirmed', 'completed', 'cancelled'].includes(status)) throw badRequest('Status must be new, confirmed, completed or cancelled.');
-      const rows = findByRefPrefix.all(`${statusRoute[1].slice(3).toLowerCase()}%`);
+      const rows = await findByRefPrefix.all(`${statusRoute[1].slice(3).toLowerCase()}%`);
       if (rows.length !== 1) { sendJson(res, 404, { error: 'Booking not found.' }); return true; }
-      setStatus.run(status, rows[0].id);
+      await setStatus.run(status, rows[0].id);
       sendJson(res, 200, { reference: referenceFor(rows[0].id), status });
       return true;
     }
@@ -483,7 +486,7 @@ module.exports = function createWizard(deps) {
     if (approveRoute && req.method === 'POST') {
       if (!authorized(req)) { sendJson(res, 401, { error: 'Valid admin token required.' }); return true; }
       const data = await readJson(req);
-      const rows = findByRefPrefix.all(`${approveRoute[1].slice(3).toLowerCase()}%`);
+      const rows = await findByRefPrefix.all(`${approveRoute[1].slice(3).toLowerCase()}%`);
       if (rows.length !== 1) { sendJson(res, 404, { error: 'Booking not found.' }); return true; }
       const b = rows[0];
       if (!b.estimate_json) throw badRequest('This booking has no online price to discount.');
@@ -496,7 +499,7 @@ module.exports = function createWizard(deps) {
       const taxable = q.startingSubtotal - applied;
       const tax = Math.round(taxable * (q.taxRate || 0));
       Object.assign(q, { appliedDiscount: applied, approvedDiscountCents: applied, discountStatus: 'approved', subtotal: taxable, tax, total: taxable + tax });
-      setApproval.run('approved', applied, taxable, tax, taxable + tax, Math.round(taxable / 100), JSON.stringify(q), b.id);
+      await setApproval.run('approved', applied, taxable, tax, taxable + tax, Math.round(taxable / 100), JSON.stringify(q), b.id);
       const after = { ...b, total_cents: taxable + tax };
       sendJson(res, 200, { reference: referenceFor(b.id), approvedDiscountCents: applied, subtotalCents: taxable, taxCents: tax, totalCents: taxable + tax, balanceDueCents: remainingBalance(after) });
       return true;
@@ -507,7 +510,7 @@ module.exports = function createWizard(deps) {
       if (!authorized(req)) { sendJson(res, 401, { error: 'Valid admin token required.' }); return true; }
       if (!paymentsOn) { sendJson(res, 503, { error: 'Card payment is not set up.' }); return true; }
       const data = await readJson(req);
-      const rows = findByRefPrefix.all(`${balance[1].slice(3).toLowerCase()}%`);
+      const rows = await findByRefPrefix.all(`${balance[1].slice(3).toLowerCase()}%`);
       if (rows.length !== 1) { sendJson(res, 404, { error: 'Booking not found.' }); return true; }
       const b = rows[0];
       if (!b.stripe_customer_id || !b.stripe_payment_method_id) throw badRequest('This booking has no saved card.');
@@ -520,12 +523,12 @@ module.exports = function createWizard(deps) {
         off_session: true, confirm: true, description: `Cleanse Cleaning balance for ${referenceFor(b.id)}`,
         metadata: { booking: referenceFor(b.id), source: 'cleanse-booking-wizard' },
       }, `${b.id}-balance`);
-      setBalance.run(pi.id, pi.status === 'succeeded' ? 'paid_in_full' : `balance_${pi.status}`, b.id);
+      await setBalance.run(pi.id, pi.status === 'succeeded' ? 'paid_in_full' : `balance_${pi.status}`, b.id);
       sendJson(res, 200, { reference: referenceFor(b.id), status: pi.status, paymentIntentId: pi.id });
       return true;
     }
     return false;
   }
 
-  return { handle, paymentsOn };
+  return { handle, paymentsOn, setup };
 };

@@ -17,5 +17,11 @@ experimental/
 labs/
 Pictures/
 studio/
-v2/
+/v2/
 video demo app feature/
+
+# Replit workspace files (2026-12-10: the site is hosted on Replit; its secrets live in Replit Secrets, never here)
+.local/
+.cache/
+.upm/
+.config/
