@@ -946,12 +946,15 @@ const rvOfU = (u) => {
   const t = clamp01((u - (i - 1) - STRETCH.dz) / (STRETCH.tr - STRETCH.dz));
   return lerp(SCENES[i - 1].r, SCENES[i].r, stepEase(t));
 };
-// the fastest `u` may travel (scenes per second): slow while a scene moves, quick through its words and its hold
-const rateCap = (u, dir) => {
+// the fastest `u` may travel (scenes per second): slow while a scene moves, quick through its words and its hold. When
+// the stage is far behind the scroll it may hurry a little (up to 2.5x going on), so a long swipe is not a long wait;
+// going back is a rewind, not a reading, so it is quick
+const rateCap = (u, dir, gap) => {
   const i = Math.min(LAST, Math.floor(u) + 1), f = u - (i - 1);
-  if (u <= 0 || f < STRETCH.dz - 0.002 || f > STRETCH.tr + 0.002) return 3;
-  const r = (STRETCH.tr - STRETCH.dz) / minDur(i);
-  return dir > 0 ? r : r * 2; // going back is a quicker rewind
+  if (dir < 0) return Math.max(3, 4 * Math.min(3, gap));
+  const hurry = Math.min(2.5, Math.max(1, 1 + (gap - 1) * 0.5));
+  if (u <= 0 || f < STRETCH.dz - 0.002 || f > STRETCH.tr + 0.002) return 3 * hurry;
+  return ((STRETCH.tr - STRETCH.dz) / minDur(i)) * hurry;
 };
 const holdU = (i) => (i <= 0 ? 0 : i - 1 + STRETCH.tr + 0.1); // a scene at rest, finished, its words on
 const startU = (i) => (i <= 0 ? 0 : i - 1 + 0.04); // a scene's words on, its move not started
@@ -983,7 +986,7 @@ function useSwipeDriver({ enabled, track, stage, sec, rv, cut, still }) {
       if (Math.abs(d) < 2e-4) S.u = S.target;
       else {
         let step = d * (1 - Math.exp(-dt * 7));
-        const cap = rateCap(S.u, Math.sign(d)) * dt;
+        const cap = rateCap(S.u, Math.sign(d), Math.abs(d)) * dt;
         if (Math.abs(step) > cap) step = Math.sign(d) * cap;
         S.u += step;
       }
