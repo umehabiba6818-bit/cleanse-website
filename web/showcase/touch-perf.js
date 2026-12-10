@@ -8,8 +8,10 @@
  *   Far sections           (2026-12-10) a section more than a screen away is not drawn at all (visibility: hidden; it
  *                          keeps its size, so nothing moves). The page held 250 to 360 layers at once, most of them far
  *                          off screen, and the phone rebuilt that list on every frame of a scroll.
+ *   While scrolling        (2026-12-10) the service illustrations' little SVG loops hold still under a moving finger
+ *                          and carry on when it stops (.ci.is-held; the rule is in stepped.css).
  *
- * Experimental page only (/stepped, via main-stepped.jsx); the live site and the lab's / are not changed. */
+ * Loaded by the live showcase bundle (web/showcase/main.jsx, so it runs on the home page). */
 const touch = !matchMedia('(hover: hover) and (pointer: fine) and (min-width: 900px)').matches;
 
 if (touch && 'IntersectionObserver' in window) {
@@ -26,6 +28,22 @@ if (touch && 'IntersectionObserver' in window) {
     for (const e of entries) e.target.classList.toggle('is-far', !e.isIntersecting);
   }, { rootMargin: '120% 0px' });
   blocks.forEach((el) => far.observe(el));
+
+  // (2026-12-10) While a finger is scrolling, the small SVG loops in the service illustrations hold still and pick up
+  // where they were the moment scrolling stops. Those loops animate SVG shapes, which the phone cannot hand to the
+  // GPU: every running loop re-laid out its drawing on every frame, and in the Services section that cost more than
+  // the scroll itself.
+  // The class goes on each illustration on screen, never on <html>: a class on the root with a `*` rule re-styled
+  // the whole page every time it flipped.
+  let settle = 0, held = [];
+  addEventListener('scroll', () => {
+    if (!settle) {
+      held = [...document.querySelectorAll('.ci:not(.is-off)')];
+      held.forEach((c) => c.classList.add('is-held'));
+    }
+    clearTimeout(settle);
+    settle = setTimeout(() => { settle = 0; held.forEach((c) => c.classList.remove('is-held')); held = []; }, 220);
+  }, { passive: true });
 
   const hero = document.getElementById('top');
   const videos = [...document.querySelectorAll('.hero video')];
