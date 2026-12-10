@@ -94,6 +94,8 @@
 }
 /* the chat button carries its label from 561px: keep clear of it */
 @media (min-width: 561px) and (max-width: 899px) { .aps-tap { right: 168px; } }
+/* the narrowest phones (360px): a little more room for the next scene's name ("Take the photo" was cut short) */
+@media (max-width: 374px) { .aps-tap { gap: 6px; } .aps-next { gap: 8px; padding: 0 14px 0 18px; } .aps-skipm { padding: 0 12px 0 14px; } .aps-next-t b { font-size: .92rem; } }
 /* phones: the short names only (five fit across); very narrow phones: the feature numbers only */
 @media (max-width: 479px) { .aps.is-tap .ap-hud-b b { display: none; } .aps.is-tap .ap-hud-b { padding: 0 2px; font-size: .74rem; } }
 @media (max-width: 339px) { .aps.is-tap .ap-hud-b b { display: inline; } .aps.is-tap .ap-hud-b .is-short { display: none; } }
