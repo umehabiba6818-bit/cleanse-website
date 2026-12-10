@@ -345,14 +345,16 @@ function marquee() {
   if (still) return;
   const band = $('.marq');
   let last = scrollY; let vel = 0; let raf = 0; let anim = null; let near = true;
-  // (2026-12-10, speed: getAnimations() on every frame of a scroll was costly; the band also rests while off screen)
-  new IntersectionObserver(([e]) => { near = e.isIntersecting; }, { rootMargin: '50% 0px' }).observe(band);
+  // (2026-12-10, speed: getAnimations() and a CSS animation's playState both force a whole-page style pass, so the
+  // animation is looked up once per approach, never per frame; the skew is written as the band's own transform
+  // instead of a CSS variable its children would inherit; the band also rests while off screen)
+  new IntersectionObserver(([e]) => { near = e.isIntersecting; if (!near) anim = null; }, { rootMargin: '50% 0px' }).observe(band);
   const tick = () => {
     raf = 0;
-    if (!anim || anim.playState === 'idle') anim = track.getAnimations()[0];
+    if (!anim) anim = track.getAnimations()[0] || null;
     vel *= 0.9;
     if (anim) anim.playbackRate = Math.max(-4, Math.min(5, 1 + vel * 0.07));
-    band.style.setProperty('--skew', `${Math.max(-6, Math.min(6, -vel * 0.1)).toFixed(2)}deg`);
+    band.style.transform = `skewX(${Math.max(-6, Math.min(6, -vel * 0.1)).toFixed(2)}deg)`;
     if (Math.abs(vel) > 0.05) raf = requestAnimationFrame(tick);
     else if (anim) anim.playbackRate = 1;
   };
