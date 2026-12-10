@@ -977,7 +977,7 @@ function useSwipeDriver({ enabled, track, stage, sec, rv, cut, still }) {
     const pick = () => {
       let s = S.scene; const u = S.u;
       while (s < LAST && u >= s + 0.03) s++; // the next scene's words come on a little into its stretch...
-      while (s > 0 && u < s - 1) s--; // ...and go back only once it is left behind (no flicker at the edge)
+      while (s > 0 && (u < s - 1 || u <= 0)) s--; // ...and go back only once it is left behind (no flicker at the edge; at the very start, the camera)
       if (s !== S.scene) { S.scene = s; setScene(s); }
     };
     // reduced motion: no scrubbing, each scene is shown finished as its stretch arrives
