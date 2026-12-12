@@ -124,11 +124,15 @@ export default function CoverageMap() {
     const vbx = cx.get() - (v.safe.x + v.safe.w / 2) / s, vby = cy.get() - (v.safe.y + v.safe.h / 2) / s;
     v.s = s; v.vb = [vbx, vby];
     svgRef.current?.setAttribute('viewBox', `${vbx} ${vby} ${v.W / s} ${v.H / s}`);
-    // strokes stay the same width on screen at every zoom
-    for (const [k, node] of Object.entries(E.widths)) node.setAttribute('stroke-width', (+node.dataset.px / s).toFixed(4));
-    if (E.tipDot) E.tipDot.setAttribute('r', (3.4 / s).toFixed(4));
-    if (E.cometHead) E.cometHead.setAttribute('r', (4.2 / s).toFixed(4));
-    if (E.pulses) for (const c of E.pulses.childNodes) c.setAttribute('r', (2.6 / s).toFixed(4));
+    // strokes stay the same width on screen at every zoom. (2026-12-12, speed) Rewritten only when the zoom has moved
+    // by more than 0.3%: each write re-laid out the whole drawing, and a pan (the tour's usual move) keeps the zoom
+    if (!v.ws || Math.abs(s / v.ws - 1) > 0.003) {
+      v.ws = s;
+      for (const [k, node] of Object.entries(E.widths)) node.setAttribute('stroke-width', (+node.dataset.px / s).toFixed(4));
+      if (E.tipDot) E.tipDot.setAttribute('r', (3.4 / s).toFixed(4));
+      if (E.cometHead) E.cometHead.setAttribute('r', (4.2 / s).toFixed(4));
+      if (E.pulses) for (const c of E.pulses.childNodes) c.setAttribute('r', (2.6 / s).toFixed(4));
+    }
     const toScreen = ([x, y]) => [(x - vbx) * s, (y - vby) * s];
     // markers
     const pts = {};
@@ -322,6 +326,7 @@ export default function CoverageMap() {
       const mp = document.createElementNS(NS, 'mpath'); mp.setAttribute('href', `#gx-r${i}`);
       a.append(mp); c.append(a); g.append(c);
     });
+    view.current.ws = 0; // the next frame sizes the new pulses
     schedule();
     return undefined;
   }, [phase, schedule]);
@@ -650,7 +655,7 @@ export default function CoverageMap() {
   }, [selected, region, showAll, step]);
 
   /* ---------- static geometry (rendered once) ---------- */
-  const W = (px, own) => ({ ref: (n) => { if (n) { n.dataset.px = px; el.current.widths[px + ':' + (n.id || n.dataset.k)] = n; own?.(n); } } });
+  const W = (px, own) => ({ ref: (n) => { if (n) { n.dataset.px = px; el.current.widths[px + ':' + (n.id || n.dataset.k)] = n; view.current.ws = 0; own?.(n); } } }); // a new stroke: the next frame sizes it
   const svg = useMemo(() => (
     <svg ref={svgRef} className="gx-svg" role="img" aria-labelledby="gx-svg-title" preserveAspectRatio="xMinYMin slice">
       <title id="gx-svg-title">Map of the Greater Toronto Area showing the {IDS.length} communities Cleanse Cleaning serves</title>

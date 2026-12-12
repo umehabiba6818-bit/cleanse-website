@@ -9,7 +9,10 @@
  *                          keeps its size, so nothing moves). The page held 250 to 360 layers at once, most of them far
  *                          off screen, and the phone rebuilt that list on every frame of a scroll.
  *   While scrolling        (2026-12-10) the service illustrations' little SVG loops hold still under a moving finger
- *                          and carry on when it stops (.ci.is-held; the rule is in stepped.css).
+ *                          and carry on when it stops (.ci.is-held; the rule is in stepped.css). (2026-12-12) The
+ *                          coverage map too: its glowing areas and rings (CSS) and its moving pulses (SVG animations,
+ *                          paused with pauseAnimations) held the map's drawing in a layout on every frame, the
+ *                          heaviest part of the page to scroll past on a phone.
  *
  * Loaded by the live showcase bundle (web/showcase/main.jsx, so it runs on the home page). */
 const touch = !matchMedia('(hover: hover) and (pointer: fine) and (min-width: 900px)').matches;
@@ -38,11 +41,16 @@ if (touch && 'IntersectionObserver' in window) {
   let settle = 0, held = [];
   addEventListener('scroll', () => {
     if (!settle) {
-      held = [...document.querySelectorAll('.ci:not(.is-off)')];
+      held = [...document.querySelectorAll('.ci:not(.is-off), .gx-sec:not(.is-offstage)')];
       held.forEach((c) => c.classList.add('is-held'));
+      held.forEach((c) => { if (c.matches('.gx-sec')) c.querySelectorAll('svg').forEach((v) => { if (!v.ownerSVGElement) v.pauseAnimations?.(); }); });
     }
     clearTimeout(settle);
-    settle = setTimeout(() => { settle = 0; held.forEach((c) => c.classList.remove('is-held')); held = []; }, 220);
+    settle = setTimeout(() => {
+      settle = 0;
+      held.forEach((c) => { c.classList.remove('is-held'); if (c.matches('.gx-sec')) c.querySelectorAll('svg').forEach((v) => { if (!v.ownerSVGElement) v.unpauseAnimations?.(); }); });
+      held = [];
+    }, 220);
   }, { passive: true });
 
   const hero = document.getElementById('top');

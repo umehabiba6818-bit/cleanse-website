@@ -98,8 +98,9 @@
 .gx-comet-head{fill:var(--gx-gold);opacity:0;pointer-events:none}
 /* the distance ring: centred on downtown, its ticks slowly crawl round */
 .gx-range{fill:var(--gx-route);fill-opacity:0;stroke:var(--gx-route);stroke-dasharray:.7 1.6;opacity:0;pointer-events:none;
-  transition:opacity .5s var(--ease),fill-opacity .5s var(--ease);animation:gx-crawl 18s linear infinite}
-.gx-range.is-on{opacity:.55;fill-opacity:.025}
+  transition:opacity .5s var(--ease),fill-opacity .5s var(--ease)}
+/* (2026-12-12) the ticks crawl only while the ring is shown: running hidden, they re-laid out the map on every frame */
+.gx-range.is-on{opacity:.55;fill-opacity:.025;animation:gx-crawl 18s linear infinite}
 @keyframes gx-crawl{to{stroke-dashoffset:-46}}
 .gx-range-label{position:absolute;left:0;top:0;padding:4px 8px 3px;border-radius:999px;background:var(--card);box-shadow:0 0 0 1px color-mix(in srgb,var(--gx-route) 35%,transparent);
   color:var(--accent-ink);font:500 10px/1 var(--f-mono);letter-spacing:.1em;text-transform:uppercase;white-space:nowrap;opacity:0;transition:opacity .4s var(--ease)}

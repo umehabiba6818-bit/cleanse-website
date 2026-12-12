@@ -131,7 +131,7 @@
 /* sections out of view pause their CSS loops (touch-perf.js marks them); they carry on when they come back */
 .is-touch-perf .is-offstage, .is-touch-perf .is-offstage *, .is-touch-perf .is-offstage *::before, .is-touch-perf .is-offstage *::after { animation-play-state: paused !important; }
 /* (2026-12-10) phones and tablets: the service illustrations' SVG loops hold still while a finger scrolls (touch-perf.js) */
-.is-touch-perf .ci.is-held * { animation-play-state: paused !important; }
+.is-touch-perf .ci.is-held *, .is-touch-perf .gx-sec.is-held *, .is-touch-perf .gx-sec.is-held *::before, .is-touch-perf .gx-sec.is-held *::after { animation-play-state: paused !important; }
 /* sections far off screen are not drawn (touch-perf.js; they keep their size) */
 .is-touch-perf .is-far { visibility: hidden; }
 /* the dimmed app screen while the live screen pushes in (replaces a brightness filter) */
