@@ -61,50 +61,46 @@
 /* narrower computers: Skip moves to the top right, so the feature bar has the bottom to itself */
 @media (max-width: 1239px) { .aps-skip { top: 24px; bottom: auto; right: 5.5vw; height: 46px; } }
 
-/* ---------- touch (2026-12-10: the story is scrolled; Next glides the page on to the next scene, Skip jumps past) ---------- */
-.aps-tap { position: absolute; left: 16px; right: 78px; bottom: calc(16px + env(safe-area-inset-bottom)); z-index: 14;
-  display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 8px; align-items: center; }
-.aps-tap.is-end { grid-template-columns: minmax(0, 1fr); }
-.aps-skipm, .aps-next { all: unset; box-sizing: border-box; height: 54px; border-radius: 999px; cursor: pointer; -webkit-tap-highlight-color: transparent;
-  transition: transform .16s cubic-bezier(.23, 1, .32, 1), background-color .2s, opacity .3s; }
-/* Skip: a quieter outline pill beside Next */
-.aps-skipm { display: inline-flex; align-items: center; justify-content: center; gap: 6px; height: 52px; padding: 0 15px 0 17px;
-  background: rgb(28 34 36 / .92); border: 1px solid rgb(242 241 236 / .3); color: var(--ink); font: 600 .9rem/1 var(--f-body); }
-.aps-skipm svg { flex: none; }
-.aps-next { position: relative; display: flex; align-items: center; gap: 12px; padding: 0 18px 0 22px; background: var(--ink); color: #0b0d0e; box-shadow: 0 14px 30px -16px rgb(95 224 224 / .75); }
-.aps-next > svg { flex: none; }
-.aps-next-t { position: relative; display: block; overflow: hidden; height: 34px; flex: 1; min-width: 0; }
-.aps-next-t > span { display: flex; flex-direction: column; justify-content: center; gap: 4px; height: 34px; }
-.aps-next-t small { font: 500 .6rem/1 var(--f-mono); letter-spacing: .14em; text-transform: uppercase; color: rgb(11 13 14 / .55); }
-.aps-next-t b { font: 600 .98rem/1.05 var(--f-body); letter-spacing: -.01em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.aps-skipm:active, .aps-next:active { transform: scale(.97); }
-.aps-skipm:active { background: rgb(242 241 236 / .14); }
-.aps-next:active { background: #d9d8d2; }
-.aps-skipm:focus-visible, .aps-next:focus-visible { outline: 2px solid var(--aqua); outline-offset: 3px; }
-.aps-ring { position: absolute; inset: -1px; border-radius: inherit; border: 1.5px solid var(--aqua); pointer-events: none; animation: aps-ring 2.6s cubic-bezier(.23, 1, .32, 1) infinite; }
-@keyframes aps-ring { 0% { opacity: .8; transform: scale(1); } 70%, 100% { opacity: 0; transform: scale(1.04, 1.3); } }
-/* phones: the features as five equal buttons above Back / Next */
+/* ---------- touch (2026-12-12): one slim bar at the bottom. Left: the features as a segmented progress bar, the
+   current one named above it (a tap on a segment cuts to that feature). Right: Skip App Demo, straight to Services.
+   It replaces the wide Next button, Skip and the five feature pills (128 px of the screen). ---------- */
+.aps.is-tap .ap-hud { display: none; }
+.aps-mbar { position: absolute; left: 12px; right: 12px; bottom: calc(12px + env(safe-area-inset-bottom)); z-index: 14; height: 48px;
+  display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 8px; }
+.aps-prog { position: relative; min-width: 0; border-radius: 16px; background: rgb(12 18 20 / .9); border: 1px solid rgb(242 241 236 / .14); }
+.aps-prog-t { position: absolute; left: 14px; right: 12px; top: 10px; display: flex; align-items: baseline; gap: 6px; pointer-events: none;
+  font: 600 .8rem/1 var(--f-body); color: var(--ink); white-space: nowrap; overflow: hidden; }
+.aps-prog-t b { font: 600 .66rem/1 var(--f-mono); letter-spacing: .06em; color: var(--aqua); }
+.aps-prog-t i { margin-right: 3px; font: 500 .66rem/1 var(--f-mono); font-style: normal; color: var(--ink2); }
+.aps-prog-segs { position: absolute; inset: 0; display: grid; grid-template-columns: repeat(5, 1fr); gap: 4px; padding: 0 10px; }
+.aps-seg { all: unset; position: relative; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+.aps-seg > i { position: absolute; left: 0; right: 0; bottom: 10px; height: 4px; border-radius: 4px; overflow: hidden; background: rgb(242 241 236 / .2); transition: background-color .2s; }
+.aps-seg > i > i { position: absolute; inset: 0; border-radius: inherit; background: var(--aqua); transform-origin: 0 50%; }
+.aps-seg:active > i { background: rgb(242 241 236 / .4); }
+.aps-seg:focus-visible { outline: 2px solid var(--aqua); outline-offset: -3px; border-radius: 12px; }
+.aps-skipapp { all: unset; box-sizing: border-box; display: inline-flex; align-items: center; gap: 8px; padding: 0 16px 0 18px; border-radius: 16px; cursor: pointer;
+  background: var(--ink); color: #0b0d0e; font: 600 .9rem/1 var(--f-body); white-space: nowrap; -webkit-tap-highlight-color: transparent;
+  box-shadow: 0 10px 24px -14px rgb(0 0 0 / .8); transition: transform .16s cubic-bezier(.23, 1, .32, 1), background-color .2s; }
+.aps-skipapp svg { flex: none; }
+.aps-skipapp:active { transform: scale(.97); background: #d9d8d2; }
+.aps-skipapp:focus-visible { outline: 2px solid var(--aqua); outline-offset: 3px; }
+@media (max-width: 374px) { .aps-mbar { gap: 6px; } .aps-skipapp { gap: 6px; padding: 0 12px 0 14px; font-size: .84rem; } .aps-prog-t { left: 11px; font-size: .76rem; } }
+/* a tablet: the same bar, bottom left */
+@media (min-width: 900px) { .aps-mbar { left: 5.5vw; right: auto; width: 460px; bottom: 30px; } }
+/* Skip on a computer keeps its place; the site's chat button steps aside while the demo is on screen (touch; the
+   driver marks .chatbot) and comes back when the story is left. An open chat is never hidden. */
+.chatbot.is-tucked .chat-toggle[aria-expanded="false"] { opacity: 0; visibility: hidden; pointer-events: none; transform: translateY(12px) scale(.96);
+  transition: opacity .2s, transform .2s, visibility 0s .2s; }
+/* phones: the chapter's feature is named in the bar, so the words above the phone start with the headline (more room
+   for the phone); headlines and body a little tighter */
 @media (max-width: 899px) {
-  .aps.is-tap .ap-hud { left: 16px; right: 16px; bottom: calc(80px + env(safe-area-inset-bottom)); transform: none; display: grid; grid-template-columns: repeat(5, 1fr); gap: 2px; padding: 3px;
-    -webkit-backdrop-filter: none; backdrop-filter: none; background: rgb(12 18 20 / .88); }
-  .aps.is-tap .ap-hud-b { justify-content: center; gap: 6px; height: 38px; padding: 0 4px; font-size: .78rem; }
-  .aps.is-tap .ap-hud-b .is-long { display: none; }
-  .aps.is-tap .ap-hud-b .is-short { display: inline; }
-  .aps.is-tap .ap-hud-fill { left: 10px; right: 10px; bottom: 5px; }
+  .aps.is-tap .ap-copy.is-top { padding-top: 80px; }
+  .aps.is-tap .ap-copy.is-top .ap-kick { display: none; }
+  .aps.is-tap .ap-copy.is-top .ap-title { font-size: clamp(1.6rem, 7.2vw, 2.1rem); line-height: 1.02; }
+  .aps.is-tap .ap-copy.is-top .ap-body { margin-top: 8px; font-size: .9rem; line-height: 1.42; }
+  .aps.is-tap .ap-copy.is-top .ap-count { margin-top: 8px; font-size: 1.5rem; }
 }
-/* the chat button carries its label from 561px: keep clear of it */
-@media (min-width: 561px) and (max-width: 899px) { .aps-tap { right: 168px; } }
-/* the narrowest phones (360px): a little more room for the next scene's name ("Take the photo" was cut short) */
-@media (max-width: 374px) { .aps-tap { gap: 6px; } .aps-next { gap: 8px; padding: 0 14px 0 18px; } .aps-skipm { padding: 0 12px 0 14px; } .aps-next-t b { font-size: .92rem; } }
-/* phones: the short names only (five fit across); very narrow phones: the feature numbers only */
-@media (max-width: 479px) { .aps.is-tap .ap-hud-b b { display: none; } .aps.is-tap .ap-hud-b { padding: 0 2px; font-size: .74rem; } }
-@media (max-width: 339px) { .aps.is-tap .ap-hud-b b { display: inline; } .aps.is-tap .ap-hud-b .is-short { display: none; } }
-/* a tablet or a touch laptop: one row at the bottom (features left, Back / Next right, clear of the chat button) */
-@media (min-width: 900px) {
-  .aps.is-tap .ap-hud { left: 5.5vw; transform: none; }
-  .aps-tap { left: auto; right: 176px; bottom: 30px; width: 330px; }
-}
-@media (min-width: 900px) and (max-width: 1239px) { .aps.is-tap .aps-tap { width: 290px; } }
+.ap-phrase { display: inline-block; }
 
 /* whose app is on the phone (feature 04): a label riding over the phone */
 .ap-who-row { position: absolute; left: 0; right: 0; top: -54px; z-index: 4; display: flex; justify-content: center; pointer-events: none; }
@@ -114,7 +110,7 @@
 .ap-who.is-cleaner { border-color: rgb(23 180 138 / .55); }
 .ap-who.is-cleaner i { background: #17b48a; box-shadow: 0 0 0 4px rgb(23 180 138 / .2); }
 .ap-who.is-you { border-color: rgb(95 224 224 / .5); }
-@media (max-width: 899px) { .ap-who-row { top: -36px; } .ap-who { padding: 7px 12px 7px 9px; font-size: .6rem; } }
+@media (max-width: 899px) { .ap-who-row { top: -27px; } .ap-who { padding: 6px 11px 6px 9px; font-size: .58rem; } }
 /* the cut between features (cue) */
 .ap-cut { position: absolute; inset: 0; z-index: 35; background: #030809; pointer-events: none; opacity: 0; }
 
@@ -144,7 +140,7 @@
 @media (prefers-reduced-motion: reduce) {
   .aps.is-tap .la-step b.is-on::after, .aps.is-tap .la-dot::after { animation: none; display: none; }
   .aps-ring, .aps-mouse i { animation: none; }
-  .aps-btn, .aps-btn svg, .ap-hud-b, .aps-skip, .aps-skipm, .aps-next { transition: none; }
+  .aps-btn, .aps-btn svg, .ap-hud-b, .aps-skip, .aps-skipapp, .aps-seg > i { transition: none; }
 }
 
 /* the live camera (2026-11-27): the owner's video of messy rooms. Same box and same crop as the phone's camera box
@@ -167,8 +163,8 @@
 /* the camera's corner brackets and the Before / After tags stay clear of the controls at the bottom */
 .aps.is-scroll .ap-brackets { bottom: max(12vh, 140px); }
 @media (max-width: 899px) {
-  .aps.is-tap .ap-brackets { bottom: calc(140px + env(safe-area-inset-bottom)); }
-  .aps.is-tap .ap-proof-tag { bottom: calc(142px + env(safe-area-inset-bottom)); }
+  .aps.is-tap .ap-brackets { bottom: calc(84px + env(safe-area-inset-bottom)); }
+  .aps.is-tap .ap-proof-tag { bottom: calc(86px + env(safe-area-inset-bottom)); }
 }
 @media (min-width: 900px) { .aps .ap-proof-tag { bottom: 104px; } }
 /* the stage clips with overflow: clip, so focusing or clicking a control can never scroll its contents sideways

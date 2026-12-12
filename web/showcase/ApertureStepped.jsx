@@ -166,12 +166,14 @@ function geometry(W, H, mobile, pad = 0, wordsH = 0) {
   if (!W || !H) return null;
   // phones: the words live above the phone. Their room is at least what the longest chapter's words measure at this
   // width (`wordsH`, see the sizer in Stage), so a third line or a narrow screen never runs them into the phone.
-  const top = mobile ? Math.max(Math.min(236, H * 0.3), Math.min(wordsH + 10, H * 0.4)) : 0;
-  // stepped: on a phone the tap controls take the bottom `pad` px, so the phone sits above them
-  const ph = mobile ? Math.min((H - top - 20 - pad) * 0.95, ((W - 92) * APP_H) / APP_W) : Math.min(H * 0.8, 720);
+  // (2026-12-12, a bigger phone) the words' floor is lower and the phone takes all the room between them and the
+  // controls at the bottom (`pad`), less a 24 px gap for the "Your app" label above it and a few px of air below
+  const top = mobile ? Math.max(Math.min(150, H * 0.2), Math.min(wordsH + 6, H * 0.4)) : 0;
+  const GAP = 24, AIR = 8;
+  const ph = mobile ? Math.min((H - top - GAP - pad - AIR) / (1 + 21 / APP_H), ((W - 56) * APP_H) / APP_W) : Math.min(H * 0.8, 720);
   const s = ph / APP_H, pw = APP_W * s;
   const b = 10.5 * s, t = 3.6 * s, r = 55 * s;
-  const cx = W / 2, cy = mobile ? top + (H - top - pad) / 2 : H / 2;
+  const cx = W / 2, cy = mobile ? top + GAP + ph / 2 + b : H / 2;
   const vf = { dy: (FOCUS.cam - APP_H / 2) * s, w: CAM.w * s, h: CAM.h * s };
   const k0 = Math.max(W / vf.w, H / vf.h) * 1.04;
   const card = mobile ? { w: Math.min(124, W * 0.3), h: Math.min(124, W * 0.3) * 1.25 } : { w: Math.min(214, W * 0.15), h: Math.min(214, W * 0.15) * 1.25 };
@@ -189,7 +191,8 @@ function geometry(W, H, mobile, pad = 0, wordsH = 0) {
 const POSE_AT = [0, 0.2, 0.235, 0.33, 0.37, 0.49, 0.53, 0.63, 0.67, 0.79, 0.83, 1];
 function pose(v, g, still) {
   const d = g.mobile
-    ? { x: [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0], y: [0, 0, 0, 0, 0, 0, 0.05, 0.05, 0, 0, 0.16, 0.16], ry: [0, 0, -7, -7, 0, 0, 0, 0, 0, 0, 0, 0], rx: [0, 0, 2, 2, 0, 0, 8, 8, 0, 0, 24, 24], sc: [1, 1, 0.95, 0.95, 0.9, 0.9, 0.84, 0.84, 1, 1, 0.66, 0.66], op: [1, 1, 1, 1, 0.22, 0.22, 1, 1, 1, 1, 0, 0] }
+    // phones (2026-12-12): the phone keeps its full size through the features (it used to shrink to 84-95%)
+    ? { x: [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0], y: [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0.16, 0.16], ry: [0, 0, -5, -5, 0, 0, 0, 0, 0, 0, 0, 0], rx: [0, 0, 2, 2, 0, 0, 3, 3, 0, 0, 24, 24], sc: [1, 1, 1, 1, 0.9, 0.9, 1, 1, 1, 1, 0.66, 0.66], op: [1, 1, 1, 1, 0.22, 0.22, 1, 1, 1, 1, 0, 0] }
     : { x: [0, 0, 0.01, 0.01, -0.02, -0.02, 0.25, 0.25, 0, 0, 0.25, 0.25], y: [0, 0, 0, 0, 0, 0, 0.035, 0.035, 0, 0, 0, 0], /* special instructions: the phone sits a little lower */ ry: [0, 0, -13, -13, 0, 0, -16, -16, 0, 0, -21, -21], rx: [0, 0, 3, 3, 0, 0, 4, 4, 0, 0, 6, 6], sc: [1, 1, 0.97, 0.97, 0.88, 0.88, 0.92, 0.92, 1, 1, 0.9, 0.9], op: [1, 1, 1, 1, 0.3, 0.3, 1, 1, 1, 1, 1, 1] };
   return {
     x: kf(v, POSE_AT, d.x) * g.W, y: kf(v, POSE_AT, d.y) * g.H, scale: kf(v, POSE_AT, d.sc), opacity: kf(v, POSE_AT, d.op),
@@ -216,8 +219,18 @@ const PhoneApp = memo(PhoneAppView);
 /* words rising out of a mask (the lead of every chapter) */
 // (2026-12-07: words rise over 1.1 s, was 0.9 s, a little further apart: the reference site's pace, 1.25 s)
 const REVEAL = [0.16, 1, 0.3, 1];
+// phones and tablets (2026-12-12): a headline arrives as one phrase, not word by word (easier to read while scrolling)
+const Phrase = createContext(false);
 const Rise = memo(function Rise({ text, delay = 0, step = 0.06, className, as: Tag = 'span' }) {
   const k = useContext(Tempo);
+  const whole = useContext(Phrase);
+  if (whole) {
+    return (
+      <Tag className={className}>
+        <motion.span className="ap-phrase" initial={{ opacity: 0, y: 14 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.7, ease: REVEAL, delay: delay * 0.6 }}>{text}</motion.span>
+      </Tag>
+    );
+  }
   const words = text.split(' ');
   return (
     <Tag className={className}>
@@ -506,6 +519,7 @@ function Stage({ sp, p, still, mobile, copyScene, finaleOn, who, dsp, d, lsp, q,
 
   return (
     <Tempo.Provider value={k}>
+    <Phrase.Provider value={tap}>
     <div className="ap-stagebox" ref={ref}>
       {mobile && (
         <div className="ap-copy is-top aps-sizer" ref={sizer} aria-hidden="true">
@@ -647,6 +661,7 @@ function Stage({ sp, p, still, mobile, copyScene, finaleOn, who, dsp, d, lsp, q,
         </>
       )}
     </div>
+    </Phrase.Provider>
     </Tempo.Provider>
   );
 }
@@ -1000,9 +1015,14 @@ function useSwipeDriver({ enabled, track, stage, sec, rv, cut, still }) {
     // (2026-12-10, speed) far from the story the stage is not measured on every scroll (each measure forced a layout of
     // the whole page); an observer says when it is near, and while it is away the story simply rests at its start or end
     let near = true;
+    // (2026-12-12) while the stage is on screen the site's chat button steps aside (it sat on the controls); it comes
+    // back as soon as the story is left. Toggled only when that changes, on the chat's own box (no page-wide restyle)
+    const chat = document.querySelector('.chatbot');
+    const tuck = (on) => { if (S.tucked !== on) { S.tucked = on; chat?.classList.toggle('is-tucked', on); } };
     const read = () => {
       if (!near) return;
       const z = geo(); if (!z) return;
+      tuck(z.on);
       S.target = uOfFrac(clamp01(-z.top / z.span));
       // off screen (or reduced motion) there is nothing to play: the stage simply takes up the scroll position. The same
       // when it comes back on screen far from where it was left (a menu link, a jump from further down the page): it cuts
@@ -1035,14 +1055,28 @@ function useSwipeDriver({ enabled, track, stage, sec, rv, cut, still }) {
       cue: (to) => { to = Math.max(1, Math.min(LAST, to)); cutTo(startU(to), () => glide(yOf(holdU(to)))); },
       // Replay: cut back to the camera
       replay: () => cutTo(0),
-      // Skip: cut to the finale, then glide on to the sheet that rises over it
-      skip: () => cutTo(LAST, () => { const s = sec.current; if (s) glide(Math.round(s.getBoundingClientRect().bottom + scrollY - innerHeight)); }),
+      // Skip App Demo (2026-12-12): a short fade, then the page is at Services (#estimate), its heading in focus. It used
+      // to glide on to the sheet over the finale, which left the visitor above the Download bar, not at Services
+      skip: () => {
+        const tok = ++S.tok;
+        const go = () => {
+          if (tok !== S.tok) return;
+          const el = document.getElementById('estimate');
+          if (el) {
+            el.scrollIntoView({ block: 'start', behavior: 'instant' });
+            if (!el.hasAttribute('tabindex')) el.setAttribute('tabindex', '-1');
+            el.focus({ preventScroll: true });
+          }
+          animate(cut, 0, { duration: 0.25, ease: 'easeOut', delay: 0.05 });
+        };
+        if (still) go(); else animate(cut, 1, { duration: CUT.out, ease: 'easeIn', onComplete: go });
+      },
       at: { get current() { return S.scene; } },
     };
     const io = new IntersectionObserver(([e]) => {
       near = e.isIntersecting;
       if (near) { read(); return; }
-      S.wasOn = false;
+      S.wasOn = false; tuck(false);
       S.target = S.u = uOfFrac(e.boundingClientRect.top > 0 ? 0 : 1);
       cancelAnimationFrame(S.raf); S.raf = 0; S.last = 0; pick(); apply();
     }, { rootMargin: '50% 0px' });
@@ -1050,7 +1084,7 @@ function useSwipeDriver({ enabled, track, stage, sec, rv, cut, still }) {
     addEventListener('scroll', read, { passive: true });
     addEventListener('resize', read);
     read();
-    return () => { io.disconnect(); removeEventListener('scroll', read); removeEventListener('resize', read); cancelAnimationFrame(S.raf); S.raf = 0; S.tok++; };
+    return () => { io.disconnect(); removeEventListener('scroll', read); removeEventListener('resize', read); cancelAnimationFrame(S.raf); S.raf = 0; S.tok++; tuck(false); };
   }, [enabled, track, stage, sec, rv, cut, still]);
   return { scene, nav };
 }
@@ -1081,7 +1115,7 @@ const Chev = ({ d = 'r' }) => (
              it, and Skip, which jumps past the demo. Back is the visitor's own scroll up. */
 const nextName = (scene) => (scene === 0 ? 'Take the photo' : SCENES[scene + 1].label);
 const Ico2 = { skip: <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M12 4v11M6.5 10l5.5 5.5 5.5-5.5M5 20h14" /></svg> };
-const Controls = memo(function Controls({ mode, scene, nav, still }) {
+const Controls = memo(function Controls({ scene, nav }) {
   const num = (n) => String(n).padStart(2, '0');
   const end = scene === LAST;
   const replay = nav.replay;
@@ -1090,8 +1124,6 @@ const Controls = memo(function Controls({ mode, scene, nav, still }) {
   return (
     <>
       <p className="sr-only" aria-live="polite">Scene {scene + 1} of {SCENES.length}: {SCENES[scene].label}</p>
-      {mode === 'scroll' ? (
-        <>
           <div className="aps-desk" data-no-tap>
             <span className="aps-meta" aria-hidden="true">
               <span className="aps-count">
@@ -1105,27 +1137,42 @@ const Controls = memo(function Controls({ mode, scene, nav, still }) {
               <span>{end ? 'Replay' : scene === 0 ? 'Start the demo' : 'Next'}</span>{end ? <Chev d="o" /> : <Chev />}
             </button>
           </div>
-          {!end && <button type="button" className="aps-skip" data-no-tap onClick={nav.skip}>Skip the demo<Chev d="d" /></button>}
-        </>
-      ) : (
-        <div className={`aps-tap${end ? ' is-end' : ''}`} data-no-tap>
-          <button type="button" className={`aps-next${end ? ' is-replay' : ''}`} onClick={next} aria-label={end ? 'Replay the demo' : `Next: ${nextName(scene)}`}>
-            {!still && scene === 0 && <span className="aps-ring" aria-hidden="true" />}
-            <span className="aps-next-t">
-              <AnimatePresence mode="popLayout" initial={false}>
-                <motion.span key={scene} initial={{ y: 16, opacity: 0 }} animate={{ y: 0, opacity: 1 }} exit={{ y: -16, opacity: 0 }} transition={{ duration: 0.32, ease: EASE }}>
-                  <small>{end ? 'Watch again' : scene === 0 ? 'Start' : 'Next'}</small><b>{end ? 'Replay the demo' : nextName(scene)}</b>
-                </motion.span>
-              </AnimatePresence>
-            </span>
-            {end ? <Chev d="o" /> : <Chev d="d" />}
-          </button>
-          {!end && <button type="button" className="aps-skipm" onClick={nav.skip} aria-label="Skip the demo"><span>Skip</span>{Ico2.skip}</button>}
-        </div>
-      )}
+          {!end && <button type="button" className="aps-skip" data-no-tap onClick={nav.skip}>Skip App Demo<Chev d="d" /></button>}
     </>
   );
 });
+
+/* touch (2026-12-12): one slim bar at the bottom instead of a Next button, Skip and five pills (they took 128 px).
+   Left: the features as a segmented progress bar, the current one named above it; a tap on a segment cuts to that
+   feature. Right: "Skip App Demo", straight to Services. The story itself is scrolled, so there is no Next. */
+const TOUCH_BAR = 72; // px the bar keeps clear at the bottom of the stage (48 high, 12 from the edge, 12 of air)
+const TouchBar = memo(function TouchBar({ rv, scene, nav }) {
+  const cur = featureOf(scene);
+  const F = FEATURES[Math.min(FEATURES.length - 1, Math.max(0, cur))]; // the finale counts as past the last feature
+  return (
+    <div className="aps-mbar" data-no-tap>
+      <p className="sr-only" aria-live="polite">Scene {scene + 1} of {SCENES.length}: {SCENES[scene].label}</p>
+      <nav className="aps-prog" aria-label="App features in the demo">
+        <span className="aps-prog-t" aria-hidden="true"><b>{F.n}</b><i>/ 0{FEATURES.length}</i>{F.label}</span>
+        <span className="aps-prog-segs">
+          {FEATURES.map((G, i) => (
+            <ProgSeg key={G.n} G={G} i={i} rv={rv} state={i === cur ? 'is-on' : i < cur ? 'is-past' : ''} onGo={() => nav.cue(G.first)} />
+          ))}
+        </span>
+      </nav>
+      <button type="button" className="aps-skipapp" onClick={nav.skip}><span>Skip App Demo</span>{Ico2.skip}</button>
+    </div>
+  );
+});
+function ProgSeg({ G, i, rv, state, onGo }) {
+  const span = FEATURE_SPAN[i];
+  const fill = useTransform(rv, (v) => clamp01((v - span.from) / (span.to - span.from)));
+  return (
+    <button type="button" className={`aps-seg ${state}`} onClick={onGo} aria-current={state === 'is-on' ? 'step' : undefined} aria-label={`Feature ${G.n}: ${G.name}`}>
+      <i><motion.i style={{ scaleX: fill }} /></i>
+    </button>
+  );
+}
 
 /* the four features as buttons: each shows its own progress and jumps straight to its first scene */
 const Hud = memo(function Hud({ rv, scene, nav }) {
@@ -1259,14 +1306,13 @@ export default function ApertureStepped() {
         <div className="ap-measure" ref={track} style={{ height: mode === 'scroll' ? '150svh' : `${Math.round((1 + TOUCH_SPAN) * 100)}svh` }} aria-hidden="true" />
         <motion.div className="ap-stage" ref={stageRef} style={still ? undefined : { clipPath: iris, scale: recede, borderRadius: recedeR }}>
           <motion.div className="aps-cam" style={still || tap ? undefined : { scale: camScale }}>
-            <Stage sp={spOld} p={p} still={still} mobile={mobile} copyScene={copyScene} finaleOn={finaleOn} who={who} dsp={dsp} d={d} lsp={lsp} q={q} mode={mode} par={par} pad={tap && mobile ? 128 : 0} />
+            <Stage sp={spOld} p={p} still={still} mobile={mobile} copyScene={copyScene} finaleOn={finaleOn} who={who} dsp={dsp} d={d} lsp={lsp} q={q} mode={mode} par={par} pad={tap && mobile ? TOUCH_BAR : 0} />
           </motion.div>
           {!still && !tap && <motion.div className="aps-vig" style={{ opacity: vig }} aria-hidden="true" />}
           {/* a jump to a feature: a short fade to black and back (cue) */}
           {!still && <motion.div className="ap-cut" style={{ opacity: cut }} aria-hidden="true" />}
           {!still && <motion.div className="ap-dim" style={{ opacity: dim }} aria-hidden="true" />}
-          <Hud rv={rv} scene={scene} nav={nav} />
-          <Controls mode={mode} scene={scene} nav={nav} still={still} />
+          {tap ? <TouchBar rv={rv} scene={scene} nav={nav} /> : <><Hud rv={rv} scene={scene} nav={nav} /><Controls scene={scene} nav={nav} /></>}
         </motion.div>
       </div>
       <div className="sr-only">
