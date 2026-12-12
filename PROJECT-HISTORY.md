@@ -271,6 +271,13 @@ These private pages were built for customers, cleaners and the admin. They are *
 - **Still open:** on a slowed phone the largest paint is the hero video's first frame (about 13 s at 4x CPU in tests; the text paints at about 5 s). Worth a poster or a smaller first video before publishing.
 - **Backup:** `backups/mobile-scroll-perf-2026-12-10/`.
 
+**2026-12-12: the app demo on phones, second pass.** Nothing was published. Checkpoint: git tag `pre-mobile-overhaul-2026-12-12`.
+- **Bigger phone:** on a 390 px phone the mockup is about 240 px wide (it was about 170). The words above it start with the headline (the feature's name moved into the bar), and the phone no longer shrinks between chapters.
+- **One slim bar at the bottom** replaces the wide Next button, Skip and the five feature pills (128 px of the screen): a segmented progress bar that names the current feature (tap a segment to jump to it) and a "Skip App Demo" button that lands on Services (`#estimate`) with its heading focused. The story is scrolled; there is no Next on touch. The site's chat button steps aside while the demo is on screen.
+- **Reading:** headlines on touch arrive as whole phrases, not word by word. "Ask for proof" now waits for the special-instructions quote to leave (they overlapped on phones).
+- **Map, speed:** its line widths are rewritten only when the zoom changes; the distance ring's ticks crawl only while it is shown; on touch its CSS and SVG loops and its camera frames hold while a finger scrolls. Still open: the map's tour zooms the camera, and each zoom frame re-lays out the whole drawing (a deeper rewrite would draw the camera with a CSS transform).
+- **Tests:** all 18 scenes in order with ordinary swipes; segment jump; Skip; no overflow and no console errors at 360, 375, 390, 430, 768, 1024 and 1440; desktop wheel steps one scene per gesture; reduced motion; dark theme; booking pages load with prices. Booking, pricing, payments and careers files were not changed.
+
 ## Where things are
 
 | Folder or file | What it is |
