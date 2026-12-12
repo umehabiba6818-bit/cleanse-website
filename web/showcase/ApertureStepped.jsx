@@ -690,7 +690,7 @@ const SCENES = [
   { r: rawOfOld(0.472), label: 'Photo notes', f: 1, ms: 4400,
     copy: { title: 'Every detail matters. Tell us more.', body: 'Add a note to a photo and it stays with that picture, so your cleaner knows exactly what you mean.' } },
   { r: rawOfOld(0.628), label: 'Special instructions', f: 1, ms: 4800 }, // its words are the giant instruction itself
-  { r: rawOfOld(0.6995), label: 'Ask for proof', f: 2, ms: 3000,
+  { r: rawOfOld(0.6995), label: 'Ask for proof', f: 2, ms: 3000, waitM: rawOfOld(0.656), // phones: its words wait until the giant instruction above the phone has gone (they shared that space)
     copy: { title: 'Ask for proof.', body: 'Switch on Require Before & After Photos and your cleaner documents their work before and after the clean.' } },
   { r: rawOfOld(0.788), label: 'See the difference', f: 2, ms: 3400,
     copy: { title: 'See the difference. Every time.', body: 'The before and the after, from the same spot, so you can see exactly what your clean changed.' } },
@@ -1204,7 +1204,7 @@ function HudButton({ F, i, rv, state, onGo }) {
 function sigOf(r) {
   const p = oldOf(r), d = dayOf(r), q = liveOf(r);
   return [
-    +(r > A + 1e-4 && r < B), ...SCENES.filter((S) => S.wait != null).map((S) => +(r >= S.wait - 1e-4)),
+    +(r > A + 1e-4 && r < B), ...SCENES.filter((S) => S.wait != null).map((S) => +(r >= S.wait - 1e-4)), ...SCENES.filter((S) => S.waitM != null).map((S) => +(r >= S.waitM - 1e-4)),
     p < CH[3] ? 0 : p < CH[4] ? 1 : 2, +(p < T.bare), +(p >= T.shot - 0.006), +(p >= T.shot), +(p < T.shot + 0.012), +(p < T.fan[0]),
     +(p >= T.press[0] && p < T.press[1]), Math.round(INSTRUCTION.length * seg(p, T.words)), Math.round(WORDS.length * seg(p, T.words)),
     +(p >= T.instrIn[0]), +(p >= T.added), +(p >= T.flip), Math.max(1, Math.min(5, Math.ceil((seg(p, T.fan) * 5) / 0.85))),
@@ -1281,7 +1281,8 @@ export default function ApertureStepped() {
   }, [q]);
   // what the words show: the scene's own (some wait for the camera to reach a point first), the finale, whose app it is
   const S = SCENES[scene];
-  const copyScene = S.wait != null && r < S.wait - 1e-4 ? null : scene;
+  const waitAt = S.wait ?? (tap && mobile ? S.waitM : null);
+  const copyScene = waitAt != null && r < waitAt - 1e-4 ? null : scene;
   const finaleOn = scene === LAST && r >= S.wait - 1e-4;
   const who = r > A + 1e-4 && r < B ? S.who ?? null : null;
 
