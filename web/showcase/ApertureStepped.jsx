@@ -1065,7 +1065,9 @@ function useSwipeDriver({ enabled, track, stage, sec, rv, cut, still }) {
           if (el) {
             el.scrollIntoView({ block: 'start', behavior: 'instant' });
             if (!el.hasAttribute('tabindex')) el.setAttribute('tabindex', '-1');
-            el.focus({ preventScroll: true });
+            // a moment later: until touch-perf.js sees it on screen the section is still marked far (hidden), and a
+            // hidden element can't take focus
+            setTimeout(() => el.focus({ preventScroll: true }), 150);
           }
           animate(cut, 0, { duration: 0.25, ease: 'easeOut', delay: 0.05 });
         };
