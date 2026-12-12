@@ -112,9 +112,13 @@ export default function CoverageMap() {
   }, [fit, cx, cy, cz]);
 
   /* ---------- render one frame of the camera ---------- */
-  const frame = useRef(0);
+  const frame = useRef(0), late = useRef(0);
   const render = useCallback(() => {
     frame.current = 0;
+    // phones (2026-12-12, speed): while a finger scrolls the page the camera's frame waits (each frame restyles every
+    // marker, label and road on the map, the heaviest work on the page while scrolling); it catches up once the
+    // scroll rests, from wherever the camera's springs have got to
+    if (scrolling()) { clearTimeout(late.current); late.current = setTimeout(() => { if (!frame.current) frame.current = requestAnimationFrame(render); }, 320); return; }
     const v = view.current, E = el.current;
     const s = Math.exp(cz.get());
     const vbx = cx.get() - (v.safe.x + v.safe.w / 2) / s, vby = cy.get() - (v.safe.y + v.safe.h / 2) / s;
