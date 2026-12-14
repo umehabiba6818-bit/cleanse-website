@@ -74,9 +74,11 @@ export function emailConfigured(): { ok: boolean; reason?: string } {
 }
 
 export function storageConfig() {
-  const driver = (process.env.STORAGE_DRIVER || 'local').toLowerCase() as 'local' | 's3'
+  const driver = (process.env.STORAGE_DRIVER || 'local').toLowerCase() as 'local' | 's3' | 'replit'
   return {
     driver,
+    // Replit App Storage: the bucket ID shown in Tools → App Storage. Found automatically on Replit when left empty.
+    replitBucket: process.env.REPLIT_BUCKET_ID || process.env.DEFAULT_OBJECT_STORAGE_BUCKET_ID || '',
     localDir: path.resolve(/*turbopackIgnore: true*/ process.env.STORAGE_DIR || path.join(DATA_DIR, 'uploads')),
     s3: {
       bucket: process.env.S3_BUCKET || '',

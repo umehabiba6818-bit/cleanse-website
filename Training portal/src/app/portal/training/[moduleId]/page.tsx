@@ -76,7 +76,15 @@ export default async function ModulePage(props: { params: Promise<{ moduleId: st
         checkDone={!!ms.progress?.knowledgeCheckAt}
         checkScore={ms.progress?.knowledgeCheckScore ?? null}
         checkQuestions={checkQs}
-        attachments={atts.map(({ a, m: f }) => ({ id: a.id, title: a.title, url: mediaUrl(f.id, { download: true }), size: formatBytes(f.sizeBytes), kind: f.kind }))}
+        attachments={atts.map(({ a, m: f }) => ({
+          id: a.id,
+          title: a.title,
+          url: mediaUrl(f.id, { download: true }),
+          // Video files play in the page, under the main video.
+          playUrl: f.kind === 'video' ? mediaUrl(f.id, { ttlSeconds: 6 * 3600 }) : undefined,
+          size: formatBytes(f.sizeBytes),
+          kind: f.kind,
+        }))}
         nextModule={next ? { id: next.module.id, title: next.module.title } : null}
       />
     </div>

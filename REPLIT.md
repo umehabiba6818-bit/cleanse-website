@@ -11,7 +11,7 @@ is not used.** Work still happens on the laptop in VS Code with Claude; Replit o
 | The code | GitHub (private repository `cleanse-website`). The laptop pushes to it, Replit pulls from it. |
 | The running site | Replit, as a **Reserved VM** (always on). One app runs both the website and `/careers`. |
 | Bookings, careers applications, training modules | Replit's built-in **PostgreSQL** database. Replit sets `DATABASE_URL` itself. |
-| Files uploaded in `/careers` (training videos, résumés, recordings) | The server's disk for now. They are lost at each publish until Replit App Storage support is added to `Training portal/src/lib/storage.ts`. |
+| Files uploaded in `/careers` (training videos, résumés, recordings) | Replit App Storage (Tools → App Storage), with the secret `STORAGE_DRIVER=replit`. Without it they sit on the server's disk and are lost at each publish. |
 | Passwords and keys | Replit **Secrets**. Never in the code, never on GitHub. |
 
 **Why Reserved VM:** Cleanse Careers sends reminders from a timer inside the running app, and the website keeps its
@@ -45,6 +45,7 @@ When publishing, never approve a database change that deletes data.
 | `SETUP_TOKEN` | Another random string |
 | `CRON_SECRET` | Another random string |
 | `EMAIL_PROVIDER` | `none` for now. Emails need a provider such as Resend later. |
+| `STORAGE_DRIVER` | `replit`. First create a bucket in Tools → App Storage. Training videos and other uploads are kept there. |
 
 Optional, only if you want these switched on (they're off on the laptop too): `OPENAI_API_KEY` and `OPENAI_MODEL`,
 `ADMIN_TOKEN`, `STRIPE_SECRET_KEY` and `STRIPE_PUBLISHABLE_KEY`, `GOOGLE_MAPS_BROWSER_KEY`.

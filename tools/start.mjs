@@ -26,7 +26,7 @@ if (process.env.REPLIT_DEPLOYMENT && !process.env.DATABASE_URL) {
   process.exit(1);
 }
 if (process.env.REPLIT_DEPLOYMENT && (process.env.STORAGE_DRIVER || 'local').toLowerCase() === 'local') {
-  say('careers', 'note: files uploaded in /careers are kept on this server\'s disk until Replit App Storage support is added (see REPLIT.md)');
+  say('careers', 'warning: STORAGE_DRIVER is not "replit", so files uploaded in /careers (training videos too) are lost at the next publish. Add App Storage in Tools and the secret STORAGE_DRIVER=replit (see REPLIT.md)');
 }
 
 function keepRunning(name, command, args, options) {

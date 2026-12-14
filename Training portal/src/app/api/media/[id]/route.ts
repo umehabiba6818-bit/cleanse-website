@@ -1,5 +1,3 @@
-import fs from 'node:fs'
-import fsp from 'node:fs/promises'
 import { Readable } from 'node:stream'
 import { loadMedia, canReadMedia } from '@/lib/uploads'
 import { verifyMediaSignature } from '@/lib/security'
@@ -33,13 +31,10 @@ export async function GET(req: Request, ctx: { params: Promise<{ id: string }> }
     return new Response(null, { status: 302, headers: { Location: signed, 'Cache-Control': 'private, no-store' } })
   }
 
-  const file = st.localPath!(m.storageKey)
-  let size: number
-  try {
-    size = (await fsp.stat(file)).size
-  } catch {
-    return new Response('Not found', { status: 404 })
-  }
+  // Local disk and Replit App Storage: stream the file through this server.
+  const info = await st.stat(m.storageKey)
+  if (!info) return new Response('Not found', { status: 404 })
+  const size = info.size
   const headers: Record<string, string> = {
     'Content-Type': m.contentType,
     'Accept-Ranges': 'bytes',
@@ -60,12 +55,12 @@ export async function GET(req: Request, ctx: { params: Promise<{ id: string }> }
     }
     end = Math.min(end, size - 1)
     if (start > end || start >= size) return new Response(null, { status: 416, headers: { 'Content-Range': `bytes */${size}` } })
-    const stream = fs.createReadStream(file, { start, end })
+    const stream = await st.openRead!(m.storageKey, start, end)
     return new Response(Readable.toWeb(stream) as ReadableStream, {
       status: 206,
       headers: { ...headers, 'Content-Range': `bytes ${start}-${end}/${size}`, 'Content-Length': String(end - start + 1) },
     })
   }
-  const stream = fs.createReadStream(file)
+  const stream = await st.openRead!(m.storageKey)
   return new Response(Readable.toWeb(stream) as ReadableStream, { status: 200, headers: { ...headers, 'Content-Length': String(size) } })
 }

@@ -12,16 +12,20 @@ import { withBase } from './base-path'
  *  - local: files on the server's disk (default; set STORAGE_DIR to a persistent volume).
  *  - s3:    any S3-compatible bucket (AWS S3, Cloudflare R2, Backblaze B2, Supabase Storage),
  *           accessed only through short-lived presigned URLs.
+ *  - replit: Replit App Storage. Files go through this server (same routes as local) into the
+ *           project's bucket, so they survive every republish.
  */
 
 export type UploadTarget = { url: string; method: 'PUT'; headers: Record<string, string> }
 
 export interface StorageDriver {
-  name: 'local' | 's3'
+  name: 'local' | 's3' | 'replit'
   uploadTarget(key: string, contentType: string, mediaId: string): Promise<UploadTarget>
   writeFromStream(key: string, body: Readable, maxBytes: number): Promise<number>
   stat(key: string): Promise<{ size: number } | null>
   readHead(key: string, bytes: number): Promise<Buffer>
+  /** Reads bytes start..end (inclusive), or the whole file. Used to serve files through this server. */
+  openRead?(key: string, start?: number, end?: number): Promise<Readable>
   localPath?(key: string): string
   downloadUrl?(key: string, opts: { filename: string; inline: boolean; contentType: string }): Promise<string>
   downloadToFile(key: string, dest: string): Promise<void>
@@ -82,6 +86,9 @@ function localDriver(): StorageDriver {
       }
     },
     localPath: full,
+    async openRead(key, start, end) {
+      return fs.createReadStream(full(key), { start, end })
+    },
     async downloadToFile(key, dest) {
       await fsp.copyFile(full(key), dest)
     },
@@ -192,14 +199,110 @@ function s3Driver(): StorageDriver {
   }
 }
 
+// Replit's local sidecar hands out short-lived Google Cloud credentials for the project's App Storage bucket.
+const REPLIT_SIDECAR = 'http://127.0.0.1:1106'
+
+function limitBytes(maxBytes: number, counter: { total: number }) {
+  return new Transform({
+    transform(chunk, _enc, cb) {
+      counter.total += chunk.length
+      if (counter.total > maxBytes) cb(new UploadTooLargeError('File is too large'))
+      else cb(null, chunk)
+    },
+  })
+}
+
+function replitDriver(): StorageDriver {
+  let bucketPromise: Promise<import('@google-cloud/storage').Bucket> | null = null
+  const bucket = () => {
+    if (!bucketPromise) {
+      bucketPromise = (async () => {
+        const { Storage } = await import('@google-cloud/storage')
+        const client = new Storage({
+          credentials: {
+            audience: 'replit',
+            subject_token_type: 'access_token',
+            token_url: `${REPLIT_SIDECAR}/token`,
+            type: 'external_account',
+            credential_source: {
+              url: `${REPLIT_SIDECAR}/credential`,
+              format: { type: 'json', subject_token_field_name: 'access_token' },
+            },
+            universe_domain: 'googleapis.com',
+          },
+          projectId: '',
+        })
+        let id = storageConfig().replitBucket
+        if (!id) {
+          const res = await fetch(`${REPLIT_SIDECAR}/object-storage/default-bucket`).catch(() => null)
+          const body = res?.ok ? ((await res.json().catch(() => null)) as { bucketId?: string } | null) : null
+          id = body?.bucketId || ''
+        }
+        if (!id) throw new Error('No Replit App Storage bucket. Create one in Tools → App Storage, or set REPLIT_BUCKET_ID.')
+        return client.bucket(id)
+      })().catch((err) => {
+        bucketPromise = null
+        throw err
+      })
+    }
+    return bucketPromise
+  }
+  const file = async (key: string) => (await bucket()).file(safeKey(key))
+  return {
+    name: 'replit',
+    async uploadTarget(_key, contentType, mediaId) {
+      return { url: withBase(`/api/uploads/${mediaId}`), method: 'PUT', headers: { 'Content-Type': contentType } }
+    },
+    async writeFromStream(key, body, maxBytes) {
+      const f = await file(key)
+      const counter = { total: 0 }
+      try {
+        await pipeline(body, limitBytes(maxBytes, counter), f.createWriteStream({ resumable: true }))
+      } catch (err) {
+        await f.delete({ ignoreNotFound: true }).catch(() => {})
+        throw err
+      }
+      return counter.total
+    },
+    async stat(key) {
+      try {
+        const [meta] = await (await file(key)).getMetadata()
+        return { size: Number(meta.size || 0) }
+      } catch {
+        return null
+      }
+    },
+    async readHead(key, bytes) {
+      const [buf] = await (await file(key)).download({ start: 0, end: bytes - 1, validation: false })
+      return buf
+    },
+    async openRead(key, start, end) {
+      return (await file(key)).createReadStream({ start, end, validation: false })
+    },
+    async downloadToFile(key, dest) {
+      await (await file(key)).download({ destination: dest })
+    },
+    async uploadFromFile(key, src, contentType) {
+      await (await bucket()).upload(src, { destination: safeKey(key), metadata: { contentType } })
+    },
+    async remove(key) {
+      await (await file(key)).delete({ ignoreNotFound: true })
+    },
+  }
+}
+
 let driver: StorageDriver | null = null
 export function storage(): StorageDriver {
-  if (!driver) driver = storageConfig().driver === 's3' ? s3Driver() : localDriver()
+  if (!driver) {
+    const d = storageConfig().driver
+    driver = d === 's3' ? s3Driver() : d === 'replit' ? replitDriver() : localDriver()
+  }
   return driver
 }
 
-export function storageStatus(): { driver: 'local' | 's3'; ok: boolean; reason?: string } {
+export function storageStatus(): { driver: 'local' | 's3' | 'replit'; ok: boolean; reason?: string } {
   const cfg = storageConfig()
+  if (cfg.driver === 'replit') return { driver: 'replit', ok: true }
   if (cfg.driver === 's3') {
     const missing = ['bucket', 'accessKeyId', 'secretAccessKey'].filter((k) => !cfg.s3[k as keyof typeof cfg.s3])
     return missing.length

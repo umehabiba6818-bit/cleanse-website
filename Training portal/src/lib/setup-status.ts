@@ -159,8 +159,8 @@ export function integrationStatus(): IntegrationRow[] {
     {
       name: 'File storage',
       ok: storage.ok,
-      status: storage.ok ? (storage.driver === 's3' ? 'S3-compatible bucket' : 'This server’s disk (private folder)') : (storage.reason ?? 'Not configured'),
-      needs: storage.driver === 's3' ? ['S3_BUCKET', 'S3_REGION', 'S3_ACCESS_KEY_ID', 'S3_SECRET_ACCESS_KEY', 'S3_ENDPOINT (for non-AWS providers)'] : ['Optional: STORAGE_DRIVER=s3 and the S3_* values to store files in a bucket'],
+      status: storage.ok ? (storage.driver === 's3' ? 'S3-compatible bucket' : storage.driver === 'replit' ? 'Replit App Storage' : 'This server’s disk (private folder)') : (storage.reason ?? 'Not configured'),
+      needs: storage.driver === 's3' ? ['S3_BUCKET', 'S3_REGION', 'S3_ACCESS_KEY_ID', 'S3_SECRET_ACCESS_KEY', 'S3_ENDPOINT (for non-AWS providers)'] : ['On Replit: STORAGE_DRIVER=replit (needs App Storage in Tools)', 'Or STORAGE_DRIVER=s3 and the S3_* values'],
     },
     {
       name: 'Video processing (ffmpeg)',

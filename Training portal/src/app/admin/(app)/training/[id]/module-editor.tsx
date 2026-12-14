@@ -238,7 +238,7 @@ export function ModuleEditor({
         </Card>
 
         <Card>
-          <CardHeader title="Downloads" description="Files candidates can download from this module." />
+          <CardHeader title="More videos and downloads" description="Videos (.mp4, .mov) play one after another under the main video, in the order you add them. Other files are downloads." />
           <div className="space-y-3 p-5">
             {attachments.length ? (
               <ul className="divide-y divide-line rounded-xl border border-line">
@@ -264,12 +264,12 @@ export function ModuleEditor({
             )}
             <div>
               <label className="label" htmlFor="att-title">
-                Title for the next file <span className="ml-1 text-xs font-normal text-muted">Optional</span>
+                Title for the next video or file <span className="ml-1 text-xs font-normal text-muted">Optional</span>
               </label>
-              <input id="att-title" className="input mb-2" value={attTitle} onChange={(e) => setAttTitle(e.target.value)} placeholder="e.g. Shift checklist (PDF)" />
+              <input id="att-title" className="input mb-2" value={attTitle} onChange={(e) => setAttTitle(e.target.value)} placeholder="e.g. How to assign a cleaner" />
               <UploadButton
                 purpose="module_attachment"
-                accept=".pdf,.doc,.docx,.ppt,.pptx,.xls,.xlsx,.txt,.csv,.png,.jpg,.jpeg,.mp3,.m4a,.mp4"
+                accept=".pdf,.doc,.docx,.ppt,.pptx,.xls,.xlsx,.txt,.csv,.png,.jpg,.jpeg,.mp3,.m4a,.mp4,.mov,.m4v,.webm"
                 label="Upload a file"
                 size="sm"
                 onUploaded={async (r) => {

@@ -29,7 +29,7 @@ export function ModuleView(props: {
   checkDone: boolean
   checkScore: number | null
   checkQuestions: Q[]
-  attachments: { id: string; title: string; url: string; size: string; kind: string }[]
+  attachments: { id: string; title: string; url: string; playUrl?: string; size: string; kind: string }[]
   nextModule: { id: string; title: string } | null
 }) {
   const router = useRouter()
@@ -54,6 +54,8 @@ export function ModuleView(props: {
     localStorage.setItem(storeKey, JSON.stringify(next))
   }
 
+  const videos = props.attachments.filter((a) => a.playUrl)
+  const downloads = props.attachments.filter((a) => !a.playUrl)
   const videoOk = !props.source || percent >= props.threshold
   const checkOk = !props.requireCheck || checkDone
   const canComplete = props.canEdit && !completed && videoOk && checkOk
@@ -86,7 +88,7 @@ export function ModuleView(props: {
             />
             {props.processing && <p className="-mt-3 text-xs text-muted">This video is being optimized for phones. It plays now; quality may improve shortly.</p>}
           </>
-        ) : (
+        ) : videos.length ? null : (
           <div className="grid aspect-video place-items-center rounded-2xl border border-dashed border-slate-300 bg-white p-6 text-center">
             <div>
               <div className="mx-auto grid size-12 place-items-center rounded-2xl bg-brand-50 text-brand-600">
@@ -97,6 +99,15 @@ export function ModuleView(props: {
             </div>
           </div>
         )}
+
+        {videos.map((v, i) => (
+          <section key={v.id} className="space-y-2">
+            <h2 className="text-base font-semibold">
+              <span className="text-muted">Video {i + (props.source ? 2 : 1)}</span> · {v.title}
+            </h2>
+            <video src={v.playUrl} controls playsInline preload="metadata" className="aspect-video w-full rounded-2xl bg-black" />
+          </section>
+        ))}
 
         <Card>
           <CardHeader title="What you'll learn" />
@@ -183,11 +194,11 @@ export function ModuleView(props: {
           )}
         </Card>
 
-        {props.attachments.length > 0 && (
+        {downloads.length > 0 && (
           <Card>
             <CardHeader title="Downloads" />
             <ul className="divide-y divide-line">
-              {props.attachments.map((a) => (
+              {downloads.map((a) => (
                 <li key={a.id}>
                   <a href={a.url} className="flex items-center gap-3 px-5 py-3 text-sm transition-colors hover:bg-brand-50/60">
                     <FileText className="size-4 shrink-0 text-brand-600" />

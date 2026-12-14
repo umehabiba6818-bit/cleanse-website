@@ -65,9 +65,9 @@ export function purposeRule(purpose: MediaPurpose, recordingMaxMb: number): Purp
       }
     case 'module_attachment':
       return {
-        exts: ['pdf', 'doc', 'docx', 'ppt', 'pptx', 'xls', 'xlsx', 'txt', 'csv', 'png', 'jpg', 'jpeg', 'mp3', 'm4a', 'mp4'],
-        maxBytes: 200 * 1024 * 1024,
-        label: 'PDF, Word, PowerPoint, Excel, text, image or audio',
+        exts: ['pdf', 'doc', 'docx', 'ppt', 'pptx', 'xls', 'xlsx', 'txt', 'csv', 'png', 'jpg', 'jpeg', 'mp3', 'm4a', 'mp4', 'mov', 'm4v', 'webm'],
+        maxBytes: 500 * 1024 * 1024,
+        label: 'PDF, Word, PowerPoint, Excel, text, image, audio or video',
         uploader: 'admin',
       }
     case 'scenario_attachment':
