@@ -5,6 +5,7 @@ import { useRouter } from 'next/navigation'
 import Link from 'next/link'
 import { ArrowRight, CheckCircle2, Download, FileText, ListChecks, Lightbulb, Clapperboard, XCircle } from 'lucide-react'
 import { TrainingPlayer } from '@/components/training-player'
+import { StoreButtons } from '@/app/cleaner/store-buttons'
 import { Button, Card, CardHeader, cx } from '@/components/ui'
 import { Spinner } from '@/components/client-ui'
 import { toast } from '@/components/toaster'
@@ -114,7 +115,9 @@ export function ModuleView(props: {
           <div className="p-5 sm:p-6">
             <p className="leading-relaxed">{props.objectives}</p>
             {props.summary ? (
-              <div className="prose-body mt-4 border-t border-line pt-4 whitespace-pre-line text-[15px] leading-relaxed text-ink/90">{props.summary}</div>
+              <div className="prose-body mt-4 border-t border-line pt-4 whitespace-pre-line text-[15px] leading-relaxed text-ink/90">
+                <Linked text={props.summary} />
+              </div>
             ) : (
               <p className="mt-4 rounded-xl bg-canvas px-4 py-3 text-sm text-muted">The written summary for this module hasn&apos;t been added yet.</p>
             )}
@@ -194,6 +197,14 @@ export function ModuleView(props: {
           )}
         </Card>
 
+        {/apps\.apple\.com|play\.google\.com/.test(props.summary) && (
+          <Card className="p-5">
+            <div className="font-semibold">Get the Cleanse Co app</div>
+            <p className="mt-1 text-sm text-muted">Download it on your phone.</p>
+            <StoreButtons className="mt-4" />
+          </Card>
+        )}
+
         {downloads.length > 0 && (
           <Card>
             <CardHeader title="Downloads" />
@@ -213,6 +224,23 @@ export function ModuleView(props: {
         )}
       </aside>
     </div>
+  )
+}
+
+/** Text with its web addresses turned into links. */
+function Linked({ text }: { text: string }) {
+  return (
+    <>
+      {text.split(/(https?:\/\/[^\s)]+)/g).map((part, i) =>
+        /^https?:\/\//.test(part) ? (
+          <a key={i} href={part} target="_blank" rel="noopener noreferrer" className="break-all font-medium text-brand-700 underline underline-offset-2">
+            {part}
+          </a>
+        ) : (
+          part
+        ),
+      )}
+    </>
   )
 }
 
