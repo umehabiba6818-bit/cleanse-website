@@ -1,7 +1,8 @@
 'use server'
 
 import { revalidatePath } from 'next/cache'
-import { and, asc, eq, max } from 'drizzle-orm'
+import { and, asc, eq, inArray, max } from 'drizzle-orm'
+import { z } from 'zod'
 import { getDb } from '@/lib/db'
 import { media, moduleAttachments, moduleProgress, modules, questions, roleplayResponses, scenarios, type QuestionOption } from '@/lib/db/schema'
 import { requireAdmin } from '@/lib/auth/guards'
@@ -171,11 +172,15 @@ export type QuestionInput = {
   options: QuestionOption[]
   correctOptionId: string
   explanation?: string
+  /** Second of the module's video that answers it. */
+  videoAtSec?: number | null
   moduleId?: string | null
   useInQuiz: boolean
   useInKnowledgeCheck: boolean
   isActive: boolean
 }
+
+const videoSecond = (v: unknown) => (typeof v === 'number' && Number.isFinite(v) && v >= 0 && v <= 36000 ? Math.floor(v) : null)
 
 export async function saveQuestion(id: string | null, input: QuestionInput) {
   return run(async () => {
@@ -191,20 +196,21 @@ export async function saveQuestion(id: string | null, input: QuestionInput) {
     if (options.length > 6) throw new UserError('Use at most six answers.')
     if (new Set(options.map((o) => o.id)).size !== options.length) throw new UserError('Answers must be unique.')
     if (!options.some((o) => o.id === input.correctOptionId)) throw new UserError('Mark the correct answer.')
-    if (!input.useInQuiz && !input.useInKnowledgeCheck) throw new UserError('Use the question in the final quiz, a knowledge check, or both.')
+    if (!input.useInQuiz && !input.useInKnowledgeCheck) throw new UserError('Use the question in the module quiz, the final quiz, or both.')
     const db = await getDb()
     let moduleId: string | null = null
     if (input.moduleId) {
       const [m] = await db.select({ id: modules.id }).from(modules).where(eq(modules.id, input.moduleId))
       moduleId = m?.id ?? null
     }
-    if (input.useInKnowledgeCheck && !moduleId) throw new UserError('Pick the module whose knowledge check should use this question.')
+    if (input.useInKnowledgeCheck && !moduleId) throw new UserError('Pick the module whose quiz should use this question.')
     const values = {
       kind,
       text,
       options,
       correctOptionId: input.correctOptionId,
       explanation: str(input.explanation, 2000) || null,
+      videoAtSec: videoSecond(input.videoAtSec),
       moduleId,
       useInQuiz: !!input.useInQuiz,
       useInKnowledgeCheck: !!input.useInKnowledgeCheck,
@@ -223,6 +229,81 @@ export async function saveQuestion(id: string | null, input: QuestionInput) {
     refresh()
     return { id: qid! }
   }, 'Question saved')
+}
+
+const ImportFile = z.object({
+  questions: z
+    .array(
+      z.object({
+        module: z.string().trim().min(1).max(200),
+        question: z.string().trim().min(1).max(1000),
+        answers: z.array(z.string().trim().min(1).max(500)).min(2).max(6),
+        correct: z.number().int().min(1),
+        explanation: z.string().trim().max(2000).optional(),
+        videoAt: z.number().min(0).max(36000).nullish(),
+      }),
+    )
+    .min(1)
+    .max(1000),
+})
+
+/**
+ * Adds module quiz questions from a file: { "questions": [{ module, question, answers, correct (1 = the first answer), explanation, videoAt }] }.
+ * Modules are matched by title. A question its module already has is skipped, so the same file can be added twice.
+ */
+export async function importQuestions(json: string, requireQuiz: boolean) {
+  return run(async () => {
+    const a = await admin()
+    let raw: unknown
+    try {
+      raw = JSON.parse(String(json).replace(/^\uFEFF/, ''))
+    } catch {
+      throw new UserError('That file is not a question file.')
+    }
+    const parsed = ImportFile.safeParse(raw)
+    if (!parsed.success) {
+      const at = parsed.error.issues[0]?.path
+      throw new UserError(at?.[0] === 'questions' && typeof at[1] === 'number' ? `Question ${at[1] + 1} in the file is not complete.` : 'That file is not a question file.')
+    }
+    const list = parsed.data.questions
+    const bad = list.findIndex((q) => q.correct > q.answers.length)
+    if (bad >= 0) throw new UserError(`Question ${bad + 1} in the file has no correct answer.`)
+    const db = await getDb()
+    const norm = (s: string) => s.trim().toLowerCase().replace(/\s+/g, ' ')
+    const mods = await db.select({ id: modules.id, title: modules.title }).from(modules)
+    const byTitle = new Map(mods.map((m) => [norm(m.title), m.id]))
+    const missing = [...new Set(list.map((q) => q.module).filter((t) => !byTitle.has(norm(t))))]
+    if (missing.length) throw new UserError(`No module is called ${missing.map((t) => `"${t}"`).join(', ')}. Add it under Training first, with the same title.`)
+    const have = new Set((await db.select({ m: questions.moduleId, t: questions.text }).from(questions)).map((q) => `${q.m}|${norm(q.t)}`))
+    const touched = new Set<string>()
+    const rows: (typeof questions.$inferInsert)[] = []
+    for (const q of list) {
+      const moduleId = byTitle.get(norm(q.module))!
+      touched.add(moduleId)
+      const key = `${moduleId}|${norm(q.question)}`
+      if (have.has(key)) continue
+      have.add(key)
+      const options = q.answers.map((text) => ({ id: crypto.randomUUID().slice(0, 8), text }))
+      rows.push({
+        kind: 'multiple_choice',
+        text: q.question,
+        options,
+        correctOptionId: options[q.correct - 1].id,
+        explanation: q.explanation || null,
+        videoAtSec: videoSecond(q.videoAt),
+        moduleId,
+        useInQuiz: false,
+        useInKnowledgeCheck: true,
+      })
+    }
+    await db.transaction(async (tx) => {
+      if (rows.length) await tx.insert(questions).values(rows)
+      if (requireQuiz) await tx.update(modules).set({ requireKnowledgeCheck: true, updatedAt: new Date() }).where(inArray(modules.id, [...touched]))
+    })
+    await audit(a, 'question.imported', 'question', '', { added: rows.length, skipped: list.length - rows.length })
+    refresh()
+    return { added: rows.length, skipped: list.length - rows.length }
+  }, 'Questions added')
 }
 
 export async function deleteQuestion(id: string) {

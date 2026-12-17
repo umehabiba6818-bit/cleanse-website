@@ -11,6 +11,8 @@ const RANGES: Partial<Record<keyof Settings, [number, number, string]>> = {
   training_deadline_days: [1, 90, 'Training deadline'],
   training_reminder_hours: [1, 240, 'Reminder timing'],
   watch_threshold_percent: [50, 100, 'Watch requirement'],
+  module_quiz_question_count: [1, 50, 'Questions per module quiz'],
+  module_quiz_pass_mark: [1, 100, 'Module quiz pass mark'],
   quiz_question_count: [1, 200, 'Questions per quiz'],
   quiz_time_limit_minutes: [1, 240, 'Quiz time limit'],
   quiz_pass_mark: [1, 100, 'Pass mark'],

@@ -36,6 +36,7 @@ import {
 } from '@/lib/db/schema'
 import { STAGE_LABELS, STAGES, type Stage } from '@/lib/constants'
 import { trainingState } from '@/lib/training'
+import { moduleAttempts } from '@/lib/module-quiz'
 import { quizRequirement, roleplayRequirement } from '@/lib/pipeline'
 import { mediaUrl, formatBytes } from '@/lib/media'
 import { getSettings } from '@/lib/settings'
@@ -381,6 +382,8 @@ async function TrainingTab({ c, threshold }: { c: Cand; threshold: number }) {
     )
   }
   const t = await trainingState(c.id)
+  const tries = (await moduleAttempts(c.id)).filter((a) => a.status === 'submitted')
+  const triesOf = (moduleId: string) => tries.filter((a) => a.moduleId === moduleId)
   const overdue = !c.trainingCompletedAt && c.trainingDeadline && c.trainingDeadline.getTime() < Date.now()
   return (
     <Card>
@@ -403,7 +406,7 @@ async function TrainingTab({ c, threshold }: { c: Cand; threshold: number }) {
             <tr className="text-left text-xs font-semibold tracking-wide text-muted uppercase">
               <th className="px-3 py-2">Module</th>
               <th className="px-3 py-2">Watched</th>
-              <th className="px-3 py-2">Knowledge check</th>
+              <th className="px-3 py-2">Quiz</th>
               <th className="px-3 py-2">Completed</th>
             </tr>
           </thead>
@@ -429,8 +432,10 @@ async function TrainingTab({ c, threshold }: { c: Cand; threshold: number }) {
                   )}
                 </td>
                 <td className="px-3 py-3 text-xs">
-                  {m.progress?.knowledgeCheckScore !== null && m.progress?.knowledgeCheckScore !== undefined ? (
-                    <span className="font-semibold">{m.progress.knowledgeCheckScore}%</span>
+                  {triesOf(m.module.id).length ? (
+                    <span className={m.progress?.knowledgeCheckAt ? 'font-semibold text-emerald-700' : 'font-semibold text-amber-700'}>
+                      {m.progress?.knowledgeCheckAt ? 'Passed' : 'Not passed'} · {m.progress?.knowledgeCheckScore ?? 0}% · {triesOf(m.module.id).length} {triesOf(m.module.id).length === 1 ? 'try' : 'tries'}
+                    </span>
                   ) : m.knowledgeCheckCount ? (
                     <span className="text-muted">Not taken</span>
                   ) : (
@@ -443,6 +448,57 @@ async function TrainingTab({ c, threshold }: { c: Cand; threshold: number }) {
           </tbody>
         </table>
       </div>
+      {tries.length > 0 && (
+        <div className="border-t border-line px-5 py-5 sm:px-6">
+          <h3 className="font-semibold">Quiz answers</h3>
+          <ul className="mt-2 divide-y divide-line">
+            {t.modules
+              .filter((m) => triesOf(m.module.id).length)
+              .map((m) => (
+                <li key={m.module.id}>
+                  <details className="group py-3">
+                    <summary className="flex cursor-pointer list-none items-center justify-between gap-3 text-sm">
+                      <span className="font-medium">
+                        {m.index + 1}. {m.module.title}
+                      </span>
+                      <span className="flex items-center gap-2 text-xs text-muted">
+                        {triesOf(m.module.id).length} {triesOf(m.module.id).length === 1 ? 'try' : 'tries'}
+                        <ChevronDown className="size-4 transition-transform group-open:rotate-180" />
+                      </span>
+                    </summary>
+                    <ol className="mt-3 space-y-4">
+                      {triesOf(m.module.id).map((a) => {
+                        const wrong = a.items.filter((q) => a.answers[q.questionId] !== q.correctOptionId)
+                        return (
+                          <li key={a.id} className="rounded-xl bg-canvas px-4 py-3 text-sm">
+                            <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
+                              <Badge tone={a.passed ? 'green' : 'amber'}>{a.passed ? 'Passed' : 'Not passed'}</Badge>
+                              <span className="font-semibold">
+                                {a.correctCount} of {a.total} right
+                              </span>
+                              <span className="text-xs text-muted">{fmtDateTime(a.submittedAt)}</span>
+                            </div>
+                            {wrong.length > 0 && (
+                              <ul className="mt-2.5 space-y-2">
+                                {wrong.map((q) => (
+                                  <li key={q.questionId}>
+                                    <p className="font-medium">{q.text}</p>
+                                    <p className="text-red-700">Their answer: {q.options.find((o) => o.id === a.answers[q.questionId])?.text ?? 'None'}</p>
+                                    <p className="text-emerald-700">Right answer: {q.options.find((o) => o.id === q.correctOptionId)?.text}</p>
+                                  </li>
+                                ))}
+                              </ul>
+                            )}
+                          </li>
+                        )
+                      })}
+                    </ol>
+                  </details>
+                </li>
+              ))}
+          </ul>
+        </div>
+      )}
     </Card>
   )
 }

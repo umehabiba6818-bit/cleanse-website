@@ -13,7 +13,10 @@ export type ModuleState = {
   completed: boolean
   index: number
   hasVideo: boolean
+  /** Questions in the module's own quiz bank. */
   knowledgeCheckCount: number
+  /** The candidate must pass the module quiz before the next module opens. */
+  quizRequired: boolean
 }
 
 export async function activeModules() {
@@ -25,7 +28,7 @@ export function moduleHasVideo(m: ModuleRow) {
   return (m.videoSource === 'upload' && !!m.videoMediaId) || ((m.videoSource === 'youtube' || m.videoSource === 'vimeo') && !!m.videoUrl)
 }
 
-/** Training state for one candidate: modules unlock in order; finishing module N unlocks N+1. */
+/** Training state for one candidate: modules unlock in order; finishing module N (its video, and its quiz when it has one) unlocks N+1. */
 export async function trainingState(candidateId: string) {
   const db = await getDb()
   const mods = await activeModules()
@@ -51,7 +54,8 @@ export async function trainingState(candidateId: string) {
       completed,
       index: i,
       hasVideo: moduleHasVideo(m),
-      knowledgeCheckCount: Math.min(3, checkCounts.get(m.id) || 0),
+      knowledgeCheckCount: checkCounts.get(m.id) || 0,
+      quizRequired: m.requireKnowledgeCheck && !!checkCounts.get(m.id),
     }
   })
   const completedCount = states.filter((s) => s.completed).length

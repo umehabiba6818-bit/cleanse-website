@@ -4,6 +4,7 @@ import { CheckCircle2, Clock, Lock, PlayCircle, CalendarClock, ArrowRight } from
 import { requireCandidatePage } from '@/lib/auth/guards'
 import { portalSections, visibleStage } from '@/lib/portal'
 import { trainingState } from '@/lib/training'
+import { getSetting } from '@/lib/settings'
 import { fmtDateTime } from '@/lib/format'
 import { Badge, Card, EmptyState, PageHeader, ProgressBar, LinkButton, Alert, cx } from '@/components/ui'
 
@@ -12,13 +13,14 @@ export default async function TrainingPage() {
   const stage = await visibleStage(c)
   if (!portalSections(c, stage).training) redirect('/portal')
   const t = await trainingState(c.id)
+  const threshold = Number(await getSetting('watch_threshold_percent'))
   const pct = t.total ? (t.completedCount / t.total) * 100 : 0
   const overdue = stage === 'training' && c.trainingDeadline && c.trainingDeadline.getTime() < Date.now() && !t.allComplete
   const nextUp = t.modules.find((m) => m.unlocked && !m.completed)
 
   return (
     <div>
-      <PageHeader eyebrow="Training" title="Your training modules" description="Watch each video, read the summary, then mark the module complete. Finishing a module unlocks the next one." />
+      <PageHeader eyebrow="Training" title="Your training modules" description={t.modules.some((m) => m.quizRequired) ? 'Watch each video, then pass its short quiz. Passing opens the next module.' : 'Watch each video, read the summary, then mark the module complete. Finishing a module unlocks the next one.'} />
 
       <Card className="mb-6 p-5 sm:p-6">
         <div className="flex flex-wrap items-center justify-between gap-4">
@@ -99,6 +101,8 @@ export default async function TrainingPage() {
                     <Badge tone="green">Completed</Badge>
                   ) : locked ? (
                     <Badge>Locked</Badge>
+                  ) : m.quizRequired && (!m.hasVideo || watched >= threshold) ? (
+                    <Badge tone="amber">Quiz is next</Badge>
                   ) : watched > 0 ? (
                     <Badge tone="blue">{watched}% watched</Badge>
                   ) : (

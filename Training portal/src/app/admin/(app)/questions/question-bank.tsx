@@ -1,14 +1,21 @@
 'use client'
 
 import { useMemo, useState } from 'react'
-import { CheckCircle2, HelpCircle, Pencil, Plus, Search, Trash2, X } from 'lucide-react'
+import { CheckCircle2, HelpCircle, Pencil, Plus, Search, Trash2, Upload, X } from 'lucide-react'
 import { Badge, Button, Card, EmptyState, cx } from '@/components/ui'
 import { Modal, Spinner } from '@/components/client-ui'
 import type { QuestionOption } from '@/lib/db/schema'
-import { deleteQuestion, saveQuestion, type QuestionInput } from '../_actions/content'
+import { deleteQuestion, importQuestions, saveQuestion, type QuestionInput } from '../_actions/content'
 import { useAction } from '../_components/use-action'
 
 type Q = QuestionInput & { id: string; explanation: string }
+
+/** 64 <-> "1:04" */
+const toClock = (sec: number | null | undefined) => (sec === null || sec === undefined ? '' : `${Math.floor(sec / 60)}:${String(sec % 60).padStart(2, '0')}`)
+const fromClock = (text: string) => {
+  const m = /^\s*(\d{1,3}):([0-5]?\d)\s*$/.exec(text)
+  return m ? +m[1] * 60 + +m[2] : null
+}
 
 const rid = () => Math.random().toString(36).slice(2, 10)
 
@@ -24,6 +31,7 @@ const blank = (moduleId: string): Q => ({
   ],
   correctOptionId: '',
   explanation: '',
+  videoAtSec: null,
   moduleId: moduleId || null,
   useInQuiz: true,
   useInKnowledgeCheck: !!moduleId,
@@ -36,6 +44,9 @@ export function QuestionBank({ questions, modules, canEdit, initialModule }: { q
   const [use, setUse] = useState<'' | 'quiz' | 'check' | 'hidden'>('')
   const [editing, setEditing] = useState<Q | null>(null)
   const [confirmDelete, setConfirmDelete] = useState<Q | null>(null)
+  const [file, setFile] = useState<{ name: string; json: string; count: number } | null>(null)
+  const [importing, setImporting] = useState(false)
+  const [requireQuiz, setRequireQuiz] = useState(true)
   const { exec, pending } = useAction()
   const modName = new Map(modules.map((m, i) => [m.id, `${i + 1}. ${m.title}`]))
 
@@ -75,15 +86,20 @@ export function QuestionBank({ questions, modules, canEdit, initialModule }: { q
         </select>
         <select value={use} onChange={(e) => setUse(e.target.value as typeof use)} className="input h-10 w-auto text-sm" aria-label="Used in">
           <option value="">Used in: all</option>
+          <option value="check">Module quizzes</option>
           <option value="quiz">Final quiz</option>
-          <option value="check">Knowledge checks</option>
           <option value="hidden">Switched off</option>
         </select>
         <span className="text-sm text-muted">{list.length} shown</span>
         {canEdit && (
-          <Button className="ml-auto" onClick={() => setEditing(blank(mod))}>
-            <Plus className="size-4" /> Add question
-          </Button>
+          <div className="ml-auto flex flex-wrap gap-2">
+            <Button variant="secondary" onClick={() => setImporting(true)}>
+              <Upload className="size-4" /> Add from a file
+            </Button>
+            <Button onClick={() => setEditing(blank(mod))}>
+              <Plus className="size-4" /> Add question
+            </Button>
+          </div>
         )}
       </div>
 
@@ -104,8 +120,9 @@ export function QuestionBank({ questions, modules, canEdit, initialModule }: { q
                   </ul>
                   <div className="mt-2.5 flex flex-wrap gap-1.5">
                     {x.useInQuiz && <Badge tone="blue">Final quiz</Badge>}
-                    {x.useInKnowledgeCheck && <Badge tone="teal">Knowledge check</Badge>}
+                    {x.useInKnowledgeCheck && <Badge tone="teal">Module quiz</Badge>}
                     {x.moduleId && <Badge>{modName.get(x.moduleId) ?? 'Module'}</Badge>}
+                    {!!x.videoAtSec && <Badge>Video {toClock(x.videoAtSec)}</Badge>}
                     {!x.isActive && <Badge tone="neutral">Off</Badge>}
                   </div>
                 </div>
@@ -125,7 +142,7 @@ export function QuestionBank({ questions, modules, canEdit, initialModule }: { q
         </Card>
       ) : (
         <EmptyState icon={<HelpCircle className="size-6" />} title={questions.length ? 'No questions match' : 'No questions yet'} action={canEdit && !questions.length && <Button onClick={() => setEditing(blank(mod))}>Add the first question</Button>}>
-          {questions.length ? 'Try a different filter.' : 'Write questions based on your training content. Each one can be used in the final quiz, a module’s knowledge check, or both.'}
+          {questions.length ? 'Try a different filter.' : 'Write questions based on your training content. Each one can be used in its module’s quiz, the final quiz, or both.'}
         </EmptyState>
       )}
 
@@ -142,6 +159,55 @@ export function QuestionBank({ questions, modules, canEdit, initialModule }: { q
           )}
           <Button onClick={() => save(false)} disabled={pending}>
             {pending && <Spinner />} Save question
+          </Button>
+        </div>
+      </Modal>
+
+      <Modal open={importing} onClose={() => !pending && setImporting(false)} title="Add questions from a file" description="Use a question file (.json). Questions that are already here are skipped.">
+        <label className="flex cursor-pointer items-center gap-3 rounded-xl border border-dashed border-slate-300 px-4 py-4 text-sm hover:border-brand-300 hover:bg-brand-50/40">
+          <Upload className="size-5 shrink-0 text-brand-600" />
+          <span className="min-w-0 flex-1">
+            <span className="block truncate font-semibold">{file?.name ?? 'Choose the file'}</span>
+            {file && <span className="text-muted">{file.count ? `${file.count} questions` : 'No questions found in this file'}</span>}
+          </span>
+          <input
+            type="file"
+            accept=".json,application/json"
+            className="sr-only"
+            onChange={async (e) => {
+              const f = e.target.files?.[0]
+              e.target.value = ''
+              if (!f) return
+              const json = await f.text()
+              let count = 0
+              try {
+                count = JSON.parse(json.replace(/^\uFEFF/, '')).questions?.length ?? 0
+              } catch {
+                /* shown as 0 questions */
+              }
+              setFile({ name: f.name, json, count })
+            }}
+          />
+        </label>
+        <label className="mt-4 flex items-start gap-2.5 text-sm">
+          <input type="checkbox" checked={requireQuiz} onChange={(e) => setRequireQuiz(e.target.checked)} className="mt-0.5 size-4 accent-brand-600" />
+          <span>Candidates must pass these modules’ quizzes before the next module opens</span>
+        </label>
+        <div className="mt-6 flex justify-end gap-2">
+          <Button variant="secondary" onClick={() => setImporting(false)} disabled={pending}>
+            Cancel
+          </Button>
+          <Button
+            disabled={pending || !file?.count}
+            onClick={async () => {
+              const r = await exec(() => importQuestions(file!.json, requireQuiz))
+              if (r) {
+                setImporting(false)
+                setFile(null)
+              }
+            }}
+          >
+            {pending && <Spinner />} Add questions
           </Button>
         </div>
       </Modal>
@@ -235,12 +301,19 @@ function QuestionForm({ value: v, onChange, modules }: { value: Q; onChange: (q:
         <label className="label" htmlFor="q-exp">
           Explanation <span className="ml-1 text-xs font-normal text-muted">Optional</span>
         </label>
-        <input id="q-exp" className="input" value={v.explanation} onChange={(e) => set('explanation', e.target.value)} placeholder="Why the answer is right. Shown after a knowledge check, never in the final quiz." />
+        <input id="q-exp" className="input" value={v.explanation} onChange={(e) => set('explanation', e.target.value)} placeholder="Why the answer is right. Shown after the module quiz, never in the final quiz." />
+      </div>
+      <div>
+        <label className="label" htmlFor="q-at">
+          Video time <span className="ml-1 text-xs font-normal text-muted">Optional</span>
+        </label>
+        <input id="q-at" className="input w-32" defaultValue={toClock(v.videoAtSec)} onChange={(e) => set('videoAtSec', fromClock(e.target.value))} placeholder="1:04" inputMode="numeric" aria-describedby="q-at-hint" />
+        <p id="q-at-hint" className="mt-1.5 text-xs text-muted">Where the module’s video answers this. Candidates who get it wrong can jump there. Check it again when you replace the video.</p>
       </div>
       <div className="grid gap-4 sm:grid-cols-2">
         <div>
           <label className="label" htmlFor="q-mod">
-            Module <span className="ml-1 text-xs font-normal text-muted">Needed for knowledge checks</span>
+            Module <span className="ml-1 text-xs font-normal text-muted">Needed for module quizzes</span>
           </label>
           <select id="q-mod" className="input" value={v.moduleId ?? ''} onChange={(e) => set('moduleId', e.target.value || null)}>
             <option value="">None</option>
@@ -254,10 +327,10 @@ function QuestionForm({ value: v, onChange, modules }: { value: Q; onChange: (q:
         <fieldset className="space-y-2 pt-1">
           <legend className="label">Use in</legend>
           <label className="flex items-center gap-2 text-sm">
-            <input type="checkbox" checked={v.useInQuiz} onChange={(e) => set('useInQuiz', e.target.checked)} className="size-4 accent-brand-600" /> Final quiz
+            <input type="checkbox" checked={v.useInQuiz} onChange={(e) => set('useInQuiz', e.target.checked)} className="size-4 accent-brand-600" /> The final quiz
           </label>
           <label className="flex items-center gap-2 text-sm">
-            <input type="checkbox" checked={v.useInKnowledgeCheck} onChange={(e) => set('useInKnowledgeCheck', e.target.checked)} className="size-4 accent-brand-600" /> The module’s knowledge check
+            <input type="checkbox" checked={v.useInKnowledgeCheck} onChange={(e) => set('useInKnowledgeCheck', e.target.checked)} className="size-4 accent-brand-600" /> The module’s own quiz
           </label>
           <label className="flex items-center gap-2 text-sm">
             <input type="checkbox" checked={v.isActive} onChange={(e) => set('isActive', e.target.checked)} className="size-4 accent-brand-600" /> Active

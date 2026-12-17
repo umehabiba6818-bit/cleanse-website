@@ -1,10 +1,11 @@
 import { notFound, redirect } from 'next/navigation'
-import { and, asc, eq } from 'drizzle-orm'
+import { asc, eq } from 'drizzle-orm'
 import { requireCandidatePage } from '@/lib/auth/guards'
 import { portalSections, visibleStage } from '@/lib/portal'
 import { trainingState } from '@/lib/training'
 import { getDb } from '@/lib/db'
-import { media, moduleAttachments, questions } from '@/lib/db/schema'
+import { media, moduleAttachments } from '@/lib/db/schema'
+import { moduleQuizInfo } from '@/lib/module-quiz'
 import { getSetting } from '@/lib/settings'
 import { mediaUrl, formatBytes } from '@/lib/media'
 import { parseVideoUrl, type VideoSource } from '@/lib/video-url'
@@ -42,17 +43,9 @@ export default async function ModulePage(props: { params: Promise<{ moduleId: st
     .where(eq(moduleAttachments.moduleId, m.id))
     .orderBy(asc(moduleAttachments.position), asc(moduleAttachments.createdAt))
 
-  const checkQs = ms.knowledgeCheckCount
-    ? (
-        await db
-          .select()
-          .from(questions)
-          .where(and(eq(questions.moduleId, m.id), eq(questions.useInKnowledgeCheck, true), eq(questions.isActive, true)))
-          .orderBy(asc(questions.createdAt))
-      )
-        .slice(0, 3)
-        .map((q) => ({ id: q.id, text: q.text, options: q.options }))
-    : []
+  // A module finished before it had a quiz stays finished, so its quiz is not shown.
+  const quizPassed = !!ms.progress?.knowledgeCheckAt
+  const quiz = ms.knowledgeCheckCount && (quizPassed || !ms.completed) ? await moduleQuizInfo(c.id, m.id) : null
 
   const threshold = Number(await getSetting('watch_threshold_percent'))
   const next = t.modules.find((x) => x.index === ms.index + 1)
@@ -72,10 +65,9 @@ export default async function ModulePage(props: { params: Promise<{ moduleId: st
         initialPosition={ms.progress?.lastPosition ?? 0}
         completed={ms.completed}
         canEdit={stage === 'training'}
-        requireCheck={m.requireKnowledgeCheck && checkQs.length > 0}
-        checkDone={!!ms.progress?.knowledgeCheckAt}
-        checkScore={ms.progress?.knowledgeCheckScore ?? null}
-        checkQuestions={checkQs}
+        quiz={quiz}
+        quizRequired={ms.quizRequired}
+        quizPassed={quizPassed}
         attachments={atts.map(({ a, m: f }) => ({
           id: a.id,
           title: a.title,

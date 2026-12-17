@@ -5,6 +5,7 @@ import { requireAdminPage } from '@/lib/auth/guards'
 import { getDb } from '@/lib/db'
 import { candidates, moduleProgress } from '@/lib/db/schema'
 import { activeModules } from '@/lib/training'
+import { triesByModule } from '@/lib/module-quiz'
 import { getSetting } from '@/lib/settings'
 import { fmtDate } from '@/lib/format'
 import { Avatar, EmptyState, PageHeader, cx } from '@/components/ui'
@@ -27,6 +28,7 @@ export default async function ProgressMatrix(props: { searchParams: Promise<{ sh
   const prog = people.length ? await db.select().from(moduleProgress).where(inArray(moduleProgress.candidateId, people.map((p) => p.id))) : []
   const key = (c: string, m: string) => `${c}:${m}`
   const pm = new Map(prog.map((p) => [key(p.candidateId, p.moduleId), p]))
+  const tries = await triesByModule(people.map((p) => p.id))
   const now = Date.now()
 
   return (
@@ -83,16 +85,19 @@ export default async function ProgressMatrix(props: { searchParams: Promise<{ sh
                       prevDone = prevDone && complete
                       if (complete) done++
                       const pct = Math.round(pr?.watchPercent ?? 0)
+                      const quiz = tries.get(key(p.id, m.id))
+                      const tried = quiz ? `, quiz ${quiz.passed ? 'passed' : 'not passed'} after ${quiz.tries} ${quiz.tries === 1 ? 'try' : 'tries'}` : ''
+                      const atQuiz = !complete && unlocked && m.requireKnowledgeCheck && (pct >= threshold || !!quiz)
                       return (
                         <td key={m.id} className="px-1.5 py-2.5 text-center">
                           <span
-                            title={`${m.title}: ${complete ? 'complete' : unlocked ? `${pct}% watched` : 'locked'}`}
+                            title={`${m.title}: ${complete ? 'complete' : unlocked ? `${pct}% watched` : 'locked'}${tried}`}
                             className={cx(
                               'mx-auto grid size-8 place-items-center rounded-lg text-[10px] font-bold tabular-nums',
-                              complete ? 'bg-emerald-500 text-white' : unlocked ? 'bg-brand-50 text-brand-800 ring-1 ring-brand-200 ring-inset' : 'bg-slate-100 text-slate-300',
+                              complete ? 'bg-emerald-500 text-white' : atQuiz ? 'bg-amber-50 text-amber-800 ring-1 ring-amber-200 ring-inset' : unlocked ? 'bg-brand-50 text-brand-800 ring-1 ring-brand-200 ring-inset' : 'bg-slate-100 text-slate-300',
                             )}
                           >
-                            {complete ? <Check className="size-4" /> : unlocked ? `${pct}%` : <Lock className="size-3" />}
+                            {complete ? <Check className="size-4" /> : atQuiz ? 'Quiz' : unlocked ? `${pct}%` : <Lock className="size-3" />}
                           </span>
                         </td>
                       )

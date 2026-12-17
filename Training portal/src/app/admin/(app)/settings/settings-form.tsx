@@ -77,6 +77,13 @@ const SECTIONS: Record<TabId, Section[]> = {
       ],
     },
     {
+      title: 'Module quizzes',
+      fields: [
+        { key: 'module_quiz_question_count', type: 'number', label: 'Questions per module quiz', suffix: 'questions', min: 1, max: 50, hint: 'Picked from the module’s own questions. Every new try gets different ones.' },
+        { key: 'module_quiz_pass_mark', type: 'number', label: 'Pass mark', suffix: '%', min: 1, max: 100, hint: 'Candidates can try as many times as they need.' },
+      ],
+    },
+    {
       title: 'Final quiz',
       fields: [
         { key: 'quiz_enabled', type: 'boolean', label: 'Candidates take a final quiz', hint: 'When off, only the roleplays are required after training.' },

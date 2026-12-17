@@ -82,7 +82,7 @@ export function ModuleList({ rows: initial, canEdit }: { rows: ModuleRowView[]; 
                     )}
                     {m.knowledgeCheck > 0 && (
                       <span className="inline-flex items-center gap-1">
-                        <HelpCircle className="size-3.5" /> {m.knowledgeCheck} check questions
+                        <HelpCircle className="size-3.5" /> {m.knowledgeCheck} quiz questions
                       </span>
                     )}
                   </div>

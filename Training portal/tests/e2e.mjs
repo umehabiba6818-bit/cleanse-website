@@ -360,6 +360,28 @@ async function main() {
     await admin.getByText('Test question 3?').first().waitFor()
     ok('3 questions in the bank')
 
+    step('Owner adds a quiz to module 1 from a file')
+    const quizFile = path.join(ART, 'module-quiz.json')
+    const MODULE_1 = 'Welcome to Cleanse Co'
+    fs.writeFileSync(
+      quizFile,
+      JSON.stringify({ questions: Array.from({ length: 7 }, (_, i) => ({ module: MODULE_1, question: `Module question ${i + 1}?`, answers: ['Wrong A', 'Right one', 'Wrong B'], correct: 2, explanation: `Because ${i + 1}.`, videoAt: 2 })) }),
+    )
+    const addFile = async () => {
+      await admin.getByRole('button', { name: 'Add from a file' }).click()
+      await admin.locator('dialog[open] input[type=file]').setInputFiles(quizFile)
+      await admin.getByText('7 questions', { exact: true }).waitFor()
+      await shot(admin, '02-question-file')
+      await admin.getByRole('button', { name: 'Add questions' }).click()
+      await expectToast(admin, 'Questions added')
+    }
+    await addFile()
+    await admin.getByText('Module question 7?').first().waitFor()
+    await admin.goto(`${BASE}/admin/questions`)
+    await addFile()
+    assert.equal(await admin.locator('li').filter({ hasText: 'Module question 1?' }).count(), 1, 'adding the same file twice adds nothing new')
+    ok('7 module questions added; the same file again adds none')
+
     step('Owner uploads a training video to module 1')
     await admin.goto(`${BASE}/admin/training`)
     await admin.getByRole('link', { name: 'Edit' }).first().click()
@@ -456,7 +478,7 @@ async function main() {
     ok('moved, training email delivered')
 
     /* ---------------- Candidate training ---------------- */
-    step('Candidate completes all 8 modules (module 1 needs 90% of the video watched)')
+    step('Candidate completes all 8 modules (module 1 needs 90% of the video watched and its quiz passed)')
     for (let i = 0; i < 8; i++) {
       await cand.goto(`${BASE}/portal/training`)
       await cand.getByRole('link', { name: new RegExp(`(Start|Continue) module ${i + 1}$`) }).click()
@@ -464,14 +486,62 @@ async function main() {
       const markBtn = cand.getByRole('button', { name: 'Mark complete' })
       if (i === 0) {
         await cand.locator('video').waitFor({ timeout: 60_000 })
-        assert.equal(await markBtn.isDisabled(), true, 'Mark complete must be locked before watching')
-        await cand.evaluate(() => {
-          const v = document.querySelector('video')
-          v.muted = true
-          return v.play()
-        })
-        await cand.waitForFunction(() => !document.evaluate("//button[contains(., 'Mark complete')]", document, null, 9, null).singleNodeValue?.disabled, null, { timeout: 60_000 })
+        assert.equal(await markBtn.count(), 0, 'a module with a quiz has no Mark complete button')
+        await cand.getByText("The quiz opens when you've watched 90% of the video.").waitFor()
+        assert.equal(await cand.getByRole('button', { name: 'Start the quiz' }).count(), 0, 'no quiz before the video is watched')
+        const play = () =>
+          cand.evaluate(() => {
+            const v = document.querySelector('video')
+            v.muted = true
+            return v.play()
+          })
+        await play()
+        await cand.getByRole('button', { name: 'Start the quiz' }).waitFor({ timeout: 60_000 })
         await shot(cand, '08-module-video')
+        const module1 = cand.url()
+        const asked = () => cand.locator('#quiz legend').evaluateAll((els) => els.map((e) => e.textContent.replace(/^\d+\.\s*/, '').trim()))
+        const answer = async (pick) => {
+          for (const fs_ of await cand.locator('#quiz fieldset').all()) await fs_.getByText(pick, { exact: true }).click()
+        }
+        // First try: all wrong. It says so, links back to the video, and does not give the answers away.
+        await cand.getByRole('button', { name: 'Start the quiz' }).click()
+        await cand.getByText('0 of 5 answered').waitFor()
+        const first = await asked()
+        assert.equal(new Set(first).size, 5, 'five different questions')
+        assert.ok(!(await cand.content()).includes('Because '), 'explanations are not in the page during a try')
+        assert.equal(await cand.getByRole('button', { name: 'Submit answers' }).isDisabled(), true, 'every question must be answered')
+        await shot(cand, '08b-module-quiz')
+        await answer('Wrong A')
+        await cand.getByRole('button', { name: 'Submit answers' }).click()
+        await cand.getByText('Not yet: 0 of 5 right').waitFor()
+        assert.equal(await cand.locator('#quiz').getByText(/Right answer|Because/).count(), 0, 'a failed try does not show the answers')
+        await shot(cand, '08c-module-quiz-failed')
+        await cand.getByRole('button', { name: 'Watch this part again (0:02)' }).first().click()
+        await cand.waitForFunction(() => document.querySelector('video').currentTime >= 2)
+        await cand.goto(`${BASE}/portal/training`)
+        assert.equal(await cand.getByRole('link', { name: /Module 2/ }).count(), 0, 'module 2 stays locked after a failed quiz')
+        await cand.getByText('Quiz is next').first().waitFor()
+        // Second try: the two questions not seen yet are in it, and it survives leaving the page.
+        await cand.goto(module1)
+        await cand.getByText('Last try: 0 of 5 right.').waitFor()
+        await cand.getByRole('button', { name: 'Try again' }).click()
+        await cand.getByText('0 of 5 answered').waitFor()
+        const second = await asked()
+        assert.equal(second.filter((q) => !first.includes(q)).length, 2, 'a new try brings the questions not asked yet')
+        await cand.reload()
+        await cand.getByRole('button', { name: 'Continue the quiz' }).click()
+        assert.deepEqual(await asked(), second, 'the open try is the same after a refresh')
+        await answer('Right one')
+        await cand.locator('#quiz fieldset').first().getByText('Wrong B', { exact: true }).click() // 4 of 5 is enough
+        await cand.getByRole('button', { name: 'Submit answers' }).click()
+        await cand.getByText('You passed: 4 of 5 right').waitFor()
+        await expectToast(cand, 'Module complete. The next one is unlocked.')
+        await cand.getByText('Next module').first().waitFor()
+        await shot(cand, '08d-module-quiz-passed')
+        await cand.reload()
+        await cand.getByText('You passed this quiz with 4 of 5 right.').waitFor()
+        ok('module 1: failed once, retried with other questions, passed 4 of 5; module 2 opened')
+        continue
       }
       await markBtn.click()
       await expectToast(cand, i < 7 ? 'Module complete. The next one is unlocked.' : 'Training complete! Your tests are unlocked.')
@@ -578,6 +648,13 @@ async function main() {
     await admin.getByRole('link', { name: new RegExp(CAND.name) }).first().click()
     await admin.waitForURL(/\/admin\/candidates\/.+/)
     const profileUrl = admin.url().split('?')[0]
+    await admin.goto(`${profileUrl}?tab=training`)
+    await admin.getByText('Passed · 80% · 2 tries').waitFor()
+    await admin.locator('details summary').filter({ hasText: 'Welcome to Cleanse Co' }).click()
+    await admin.getByText('Their answer: Wrong A').first().waitFor()
+    await shot(admin, '08e-admin-quiz-answers')
+    ok('the owner sees the tries, the score and the wrong answers')
+    await admin.goto(profileUrl)
     await admin.goto(`${profileUrl}?tab=interview`)
     await admin.getByRole('button', { name: 'Add link' }).click()
     await admin.getByLabel('Meeting link').fill('https://meet.example.test/cleanse-interview')

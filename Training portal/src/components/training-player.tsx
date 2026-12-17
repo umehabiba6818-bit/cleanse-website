@@ -1,6 +1,6 @@
 'use client'
 
-import { useCallback, useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useRef, useState, type RefObject } from 'react'
 import { Eye } from 'lucide-react'
 import { ProgressBar } from './ui'
 
@@ -47,6 +47,8 @@ export function TrainingPlayer({
   initialPosition,
   threshold,
   onProgress,
+  doneText = 'You can mark this module complete',
+  seekRef,
 }: {
   moduleId: string
   source: Source
@@ -54,6 +56,10 @@ export function TrainingPlayer({
   initialPosition: number
   threshold: number
   onProgress: (percent: number) => void
+  /** Shown next to the progress bar once enough was watched. */
+  doneText?: string
+  /** Filled with a function that jumps to a second of the video and plays it. */
+  seekRef?: RefObject<((sec: number) => void) | null>
 }) {
   const [percent, setPercent] = useState(initialPercent)
   const [resumed, setResumed] = useState<number | null>(null)
@@ -66,6 +72,23 @@ export function TrainingPlayer({
   const videoRef = useRef<HTMLVideoElement>(null)
   const ytRef = useRef<HTMLDivElement>(null)
   const vimeoRef = useRef<HTMLIFrameElement>(null)
+  const box = useRef<HTMLDivElement>(null)
+  const jump = useRef<((sec: number) => void) | null>(null)
+
+  useEffect(() => {
+    if (!seekRef) return
+    seekRef.current = (sec) => {
+      box.current?.scrollIntoView({ behavior: 'smooth', block: 'center' })
+      const v = videoRef.current
+      if (v) {
+        v.currentTime = sec
+        void v.play().catch(() => {})
+      } else jump.current?.(sec)
+    }
+    return () => {
+      seekRef.current = null
+    }
+  }, [seekRef])
 
   const flush = useCallback(
     async (beacon = false) => {
@@ -147,6 +170,7 @@ export function TrainingPlayer({
         events: {
           onReady: () => {
             duration.current = player!.getDuration()
+            jump.current = (sec) => player?.seekTo(sec, true)
             if (initialPosition > 5 && initialPosition < duration.current - 5) {
               player!.seekTo(initialPosition, true)
               setResumed(initialPosition)
@@ -188,6 +212,7 @@ export function TrainingPlayer({
     loadScript('https://player.vimeo.com/api/player.js')
       .then(() => {
         player = new window.Vimeo!.Player(vimeoRef.current!)
+        jump.current = (sec) => void player?.setCurrentTime(sec)
         player.getDuration().then((d) => {
           duration.current = d
           if (initialPosition > 5 && initialPosition < d - 5) {
@@ -218,7 +243,7 @@ export function TrainingPlayer({
   const need = Math.max(0, threshold - percent)
 
   return (
-    <div>
+    <div ref={box}>
       <div className="overflow-hidden rounded-2xl bg-navy-950 shadow-[var(--shadow-lift)]">
         {source.type === 'upload' && (
           <video
@@ -275,7 +300,7 @@ export function TrainingPlayer({
           <Eye className="size-4 text-brand-600" /> Watched {Math.round(percent)}%
         </div>
         <ProgressBar value={percent} className="max-w-xs flex-1" tone={percent >= threshold ? 'green' : 'brand'} label="Watch progress" />
-        <span className="text-muted">{need > 0 ? `${threshold}% needed to complete` : 'You can mark this module complete'}</span>
+        <span className="text-muted">{need > 0 ? `${threshold}% needed to complete` : doneText}</span>
         {resumed !== null && <span className="text-muted">· Resumed where you left off</span>}
       </div>
     </div>

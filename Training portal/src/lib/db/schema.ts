@@ -194,6 +194,17 @@ export const moduleProgress = pgTable(
 
 export type QuestionOption = { id: string; text: string }
 
+export type ModuleQuizItem = {
+  questionId: string
+  text: string
+  options: QuestionOption[]
+  correctOptionId: string
+  explanation: string | null
+  videoAtSec: number | null
+  /** Also in the final quiz: a wrong answer never shows the right one, so the final quiz doesn't leak. */
+  inFinalQuiz: boolean
+}
+
 export const questions = pgTable('questions', {
   id: id(),
   moduleId: text('module_id').references(() => modules.id, { onDelete: 'set null' }),
@@ -202,12 +213,40 @@ export const questions = pgTable('questions', {
   options: jsonb('options').$type<QuestionOption[]>().notNull(),
   correctOptionId: text('correct_option_id').notNull(),
   explanation: text('explanation'),
+  // Where the module's video answers this question (seconds). A wrong answer in the module quiz links back to it.
+  videoAtSec: integer('video_at_sec'),
   useInQuiz: boolean('use_in_quiz').notNull().default(true),
   useInKnowledgeCheck: boolean('use_in_knowledge_check').notNull().default(false),
   isActive: boolean('is_active').notNull().default(true),
   createdAt: createdAt(),
   updatedAt: ts('updated_at').notNull().defaultNow(),
 })
+
+/** The short quiz at the end of each module. Passing it opens the next module; tries are not limited. */
+export const moduleQuizAttempts = pgTable(
+  'module_quiz_attempts',
+  {
+    id: id(),
+    candidateId: text('candidate_id')
+      .notNull()
+      .references(() => candidates.id, { onDelete: 'cascade' }),
+    moduleId: text('module_id')
+      .notNull()
+      .references(() => modules.id, { onDelete: 'cascade' }),
+    // Snapshot of the questions as served, so later edits don't change history.
+    items: jsonb('items').$type<ModuleQuizItem[]>().notNull(),
+    answers: jsonb('answers').$type<Record<string, string>>().notNull().default({}),
+    status: text('status').$type<'in_progress' | 'submitted'>().notNull().default('in_progress'),
+    correctCount: integer('correct_count'),
+    total: integer('total').notNull(),
+    passMark: integer('pass_mark').notNull(),
+    score: integer('score'),
+    passed: boolean('passed'),
+    startedAt: ts('started_at').notNull().defaultNow(),
+    submittedAt: ts('submitted_at'),
+  },
+  (t) => [index('module_quiz_attempts_candidate_idx').on(t.candidateId, t.moduleId)],
+)
 
 export const quizAttempts = pgTable(
   'quiz_attempts',

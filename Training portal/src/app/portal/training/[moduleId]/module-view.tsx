@@ -1,18 +1,17 @@
 'use client'
 
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { useRouter } from 'next/navigation'
 import Link from 'next/link'
-import { ArrowRight, CheckCircle2, Download, FileText, ListChecks, Lightbulb, Clapperboard, XCircle } from 'lucide-react'
+import { ArrowRight, CheckCircle2, ClipboardCheck, Download, FileText, ListChecks, Clapperboard } from 'lucide-react'
 import { TrainingPlayer } from '@/components/training-player'
 import { StoreButtons } from '@/app/cleaner/store-buttons'
 import { Button, Card, CardHeader, cx } from '@/components/ui'
 import { Spinner } from '@/components/client-ui'
 import { toast } from '@/components/toaster'
 import type { VideoSource } from '@/lib/video-url'
-import { completeModule, submitKnowledgeCheck } from '../../actions'
-
-type Q = { id: string; text: string; options: { id: string; text: string }[] }
+import { completeModule } from '../../actions'
+import { ModuleQuiz, type QuizInfo } from './module-quiz'
 
 export function ModuleView(props: {
   moduleId: string
@@ -26,17 +25,18 @@ export function ModuleView(props: {
   initialPosition: number
   completed: boolean
   canEdit: boolean
-  requireCheck: boolean
-  checkDone: boolean
-  checkScore: number | null
-  checkQuestions: Q[]
+  /** Null when the module has no quiz (or was finished before it had one). */
+  quiz: QuizInfo | null
+  quizRequired: boolean
+  quizPassed: boolean
   attachments: { id: string; title: string; url: string; playUrl?: string; size: string; kind: string }[]
   nextModule: { id: string; title: string } | null
 }) {
   const router = useRouter()
   const [percent, setPercent] = useState(props.initialPercent)
   const [completed, setCompleted] = useState(props.completed)
-  const [checkDone, setCheckDone] = useState(props.checkDone)
+  const [quizPassed, setQuizPassed] = useState(props.quizPassed)
+  const seek = useRef<((sec: number) => void) | null>(null)
   const [busy, setBusy] = useState(false)
   const [ticks, setTicks] = useState<Record<number, boolean>>({})
   const onProgress = useCallback((p: number) => setPercent(p), [])
@@ -58,8 +58,14 @@ export function ModuleView(props: {
   const videos = props.attachments.filter((a) => a.playUrl)
   const downloads = props.attachments.filter((a) => !a.playUrl)
   const videoOk = !props.source || percent >= props.threshold
-  const checkOk = !props.requireCheck || checkDone
-  const canComplete = props.canEdit && !completed && videoOk && checkOk
+  const quizFirst = props.quizRequired && !quizPassed
+  const canComplete = props.canEdit && !completed && videoOk && !quizFirst
+
+  function finished(allComplete: boolean) {
+    setCompleted(true)
+    toast(allComplete ? 'Training complete! Your tests are unlocked.' : 'Module complete. The next one is unlocked.')
+    router.refresh()
+  }
 
   async function markComplete() {
     setBusy(true)
@@ -69,9 +75,7 @@ export function ModuleView(props: {
       toast(res.error, 'error')
       return
     }
-    setCompleted(true)
-    toast(res.allComplete ? 'Training complete! Your tests are unlocked.' : 'Module complete. The next one is unlocked.')
-    router.refresh()
+    finished(res.allComplete)
   }
 
   return (
@@ -86,6 +90,8 @@ export function ModuleView(props: {
               initialPosition={props.initialPosition}
               threshold={props.threshold}
               onProgress={onProgress}
+              doneText={completed ? 'Module complete' : quizFirst ? 'Now take the quiz' : 'You can mark this module complete'}
+              seekRef={seek}
             />
             {props.processing && <p className="-mt-3 text-xs text-muted">This video is being optimized for phones. It plays now; quality may improve shortly.</p>}
           </>
@@ -96,7 +102,7 @@ export function ModuleView(props: {
                 <Clapperboard className="size-6" />
               </div>
               <div className="mt-3 font-semibold">Video coming soon</div>
-              <p className="mt-1 max-w-sm text-sm text-muted">Cleanse Co hasn&apos;t added the video for this module yet. Read the notes below, then mark it complete.</p>
+              <p className="mt-1 max-w-sm text-sm text-muted">Cleanse Co hasn&apos;t added the video for this module yet. Read the notes below, then {quizFirst ? 'take the quiz' : 'mark it complete'}.</p>
             </div>
           </div>
         )}
@@ -140,14 +146,21 @@ export function ModuleView(props: {
           </Card>
         )}
 
-        {props.checkQuestions.length > 0 && (
-          <KnowledgeCheck
+        {props.quiz && (
+          <ModuleQuiz
             moduleId={props.moduleId}
-            questions={props.checkQuestions}
-            required={props.requireCheck}
-            done={checkDone}
-            lastScore={props.checkScore}
-            onDone={() => setCheckDone(true)}
+            info={props.quiz}
+            required={props.quizRequired}
+            videoOk={videoOk}
+            threshold={props.threshold}
+            canEdit={props.canEdit}
+            passed={quizPassed}
+            onPassed={(allComplete) => {
+              setQuizPassed(true)
+              finished(allComplete)
+            }}
+            onSeek={props.source ? (sec) => seek.current?.(sec) : null}
+            nextModule={props.nextModule}
           />
         )}
       </div>
@@ -186,12 +199,29 @@ export function ModuleView(props: {
                     Watch at least {props.threshold}% of the video ({Math.round(percent)}% so far)
                   </Req>
                 )}
-                {props.requireCheck && <Req ok={checkDone}>Complete the knowledge check</Req>}
                 {!props.source && <Req ok>Read the module notes</Req>}
+                {props.quizRequired && props.quiz && (
+                  <Req ok={quizPassed}>
+                    Pass the quiz ({props.quiz.needed} of {props.quiz.count} right)
+                  </Req>
+                )}
               </ul>
-              <Button className="mt-4 w-full" size="lg" onClick={markComplete} disabled={!canComplete || busy}>
-                {busy ? <Spinner /> : <CheckCircle2 className="size-4" />} Mark complete
-              </Button>
+              {quizFirst ? (
+                <a
+                  href="#quiz"
+                  aria-disabled={!videoOk}
+                  className={cx(
+                    'mt-4 flex h-12 w-full items-center justify-center gap-2 rounded-xl text-[15px] font-semibold transition-colors',
+                    videoOk ? 'bg-brand-600 text-white hover:bg-brand-700' : 'pointer-events-none bg-slate-100 text-slate-400',
+                  )}
+                >
+                  <ClipboardCheck className="size-4" /> Go to the quiz
+                </a>
+              ) : (
+                <Button className="mt-4 w-full" size="lg" onClick={markComplete} disabled={!canComplete || busy}>
+                  {busy ? <Spinner /> : <CheckCircle2 className="size-4" />} Mark complete
+                </Button>
+              )}
               {!props.canEdit && <p className="mt-2 text-xs text-muted">Training is closed, so progress can&apos;t change now.</p>}
             </>
           )}
@@ -250,97 +280,5 @@ function Req({ ok, children }: { ok: boolean; children: React.ReactNode }) {
       <CheckCircle2 className={cx('mt-0.5 size-4 shrink-0', ok ? 'text-emerald-500' : 'text-slate-300')} />
       <span className={ok ? 'text-ink' : 'text-muted'}>{children}</span>
     </li>
-  )
-}
-
-function KnowledgeCheck({
-  moduleId,
-  questions,
-  required,
-  done,
-  lastScore,
-  onDone,
-}: {
-  moduleId: string
-  questions: Q[]
-  required: boolean
-  done: boolean
-  lastScore: number | null
-  onDone: () => void
-}) {
-  const [answers, setAnswers] = useState<Record<string, string>>({})
-  const [result, setResult] = useState<{ score: number; results: { questionId: string; correct: boolean; correctOptionId: string; explanation: string | null }[] } | null>(null)
-  const [busy, setBusy] = useState(false)
-  const allAnswered = questions.every((q) => answers[q.id])
-
-  async function submit() {
-    setBusy(true)
-    const res = await submitKnowledgeCheck(moduleId, answers)
-    setBusy(false)
-    if (!res.ok) return toast(res.error, 'error')
-    setResult({ score: res.score, results: res.results })
-    onDone()
-  }
-
-  return (
-    <Card>
-      <CardHeader
-        title={<span className="flex items-center gap-2"><Lightbulb className="size-4 text-amber-500" /> Knowledge check</span>}
-        description={`${questions.length} quick question${questions.length > 1 ? 's' : ''}${required ? ' · required to complete this module' : ' · optional'}${done && lastScore !== null && !result ? ` · last score ${lastScore}%` : ''}`}
-      />
-      <div className="space-y-5 p-5 sm:p-6">
-        {questions.map((q, qi) => {
-          const r = result?.results.find((x) => x.questionId === q.id)
-          return (
-            <fieldset key={q.id}>
-              <legend className="mb-2 font-semibold">
-                {qi + 1}. {q.text}
-              </legend>
-              <div className="space-y-2">
-                {q.options.map((o) => {
-                  const picked = answers[q.id] === o.id
-                  const isCorrect = r && r.correctOptionId === o.id
-                  const isWrongPick = r && picked && !r.correct
-                  return (
-                    <label
-                      key={o.id}
-                      className={cx(
-                        'flex cursor-pointer items-center gap-3 rounded-xl border px-3.5 py-2.5 text-[15px] transition-colors',
-                        isCorrect ? 'border-emerald-300 bg-emerald-50' : isWrongPick ? 'border-red-300 bg-red-50' : picked ? 'border-brand-400 bg-brand-50' : 'border-line hover:border-slate-300',
-                      )}
-                    >
-                      <input type="radio" name={q.id} className="size-4" checked={picked} disabled={!!result} onChange={() => setAnswers((a) => ({ ...a, [q.id]: o.id }))} />
-                      <span className="flex-1">{o.text}</span>
-                      {isCorrect && <CheckCircle2 className="size-4 text-emerald-600" />}
-                      {isWrongPick && <XCircle className="size-4 text-red-500" />}
-                    </label>
-                  )
-                })}
-              </div>
-              {r?.explanation && <p className="mt-2 text-sm text-muted">{r.explanation}</p>}
-            </fieldset>
-          )
-        })}
-        {result ? (
-          <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl bg-canvas px-4 py-3">
-            <div className="font-semibold">You scored {result.score}%</div>
-            <Button
-              variant="secondary"
-              size="sm"
-              onClick={() => {
-                setResult(null)
-                setAnswers({})
-              }}
-            >
-              Try again
-            </Button>
-          </div>
-        ) : (
-          <Button onClick={submit} disabled={!allAnswered || busy}>
-            {busy && <Spinner />} Check my answers
-          </Button>
-        )}
-      </div>
-    </Card>
   )
 }

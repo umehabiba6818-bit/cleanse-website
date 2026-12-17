@@ -147,8 +147,8 @@ export function ModuleEditor({
               <Toggle
                 checked={form.requireKnowledgeCheck}
                 onChange={(v) => set('requireKnowledgeCheck', v)}
-                label="Require the knowledge check"
-                hint={knowledgeCheckCount ? `Candidates answer up to 3 of the ${knowledgeCheckCount} check questions before completing this module.` : 'Add knowledge-check questions for this module first.'}
+                label="Require the module quiz"
+                hint={knowledgeCheckCount ? 'Candidates must pass this module’s quiz before the next module opens.' : 'Add quiz questions for this module first.'}
                 disabled={!knowledgeCheckCount && !form.requireKnowledgeCheck}
               />
             </div>
@@ -189,7 +189,7 @@ export function ModuleEditor({
             )}
             {m.videoSource === 'none' && (
               <p className="flex items-start gap-2 rounded-xl bg-amber-50 p-3 text-sm text-amber-900">
-                <AlertTriangle className="mt-0.5 size-4 shrink-0" /> No video yet. Candidates read the summary and mark the module complete.
+                <AlertTriangle className="mt-0.5 size-4 shrink-0" /> No video yet. Candidates read the summary{form.requireKnowledgeCheck && knowledgeCheckCount ? ' and take the quiz' : ' and mark the module complete'}.
               </p>
             )}
 
@@ -282,9 +282,9 @@ export function ModuleEditor({
         </Card>
 
         <Card>
-          <CardHeader title="Knowledge check" />
+          <CardHeader title="Module quiz" />
           <div className="p-5 text-sm">
-            <p className="text-muted">{knowledgeCheckCount ? `${knowledgeCheckCount} questions are set for this module’s check. Candidates get up to 3.` : 'No check questions for this module yet.'}</p>
+            <p className="text-muted">{knowledgeCheckCount ? `This module has ${knowledgeCheckCount} quiz questions. Each try asks some of them, and a new try asks different ones.` : 'No quiz questions for this module yet.'}</p>
             <Link href={`/admin/questions?module=${m.id}`} className="mt-2 inline-flex items-center gap-1 font-semibold text-brand-700 hover:underline">
               Manage questions <ArrowRight className="size-3.5" />
             </Link>

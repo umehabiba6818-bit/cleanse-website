@@ -23,10 +23,10 @@ export default async function QuestionsPage(props: { searchParams: Promise<{ mod
     <div>
       <PageHeader
         title="Quiz questions"
-        description={`The final quiz draws ${s.quiz_question_count} random questions from the bank, in random order, with a ${s.quiz_time_limit_minutes}-minute limit and a ${s.quiz_pass_mark}% pass mark. Questions can also power each module’s knowledge check.`}
+        description={`The final quiz draws ${s.quiz_question_count} random questions from the bank, in random order, with a ${s.quiz_time_limit_minutes}-minute limit and a ${s.quiz_pass_mark}% pass mark. Each module’s own quiz asks ${s.module_quiz_question_count} of that module’s questions, with a ${s.module_quiz_pass_mark}% pass mark.`}
       />
       {s.quiz_enabled && quizBank === 0 && (
-        <Alert tone="warning" title="The question bank is empty" className="mb-5">
+        <Alert tone="warning" title="The final quiz has no questions" className="mb-5">
           Until you add questions, candidates skip the quiz and only the roleplays are required.
         </Alert>
       )}
@@ -43,6 +43,7 @@ export default async function QuestionsPage(props: { searchParams: Promise<{ mod
           options: q.options,
           correctOptionId: q.correctOptionId,
           explanation: q.explanation ?? '',
+          videoAtSec: q.videoAtSec,
           moduleId: q.moduleId,
           useInQuiz: q.useInQuiz,
           useInKnowledgeCheck: q.useInKnowledgeCheck,

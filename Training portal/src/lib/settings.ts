@@ -67,7 +67,11 @@ export const SETTINGS_DEFAULTS = {
   training_reminder_hours: 48,
   watch_threshold_percent: 90,
 
-  // Quiz
+  // The quiz at the end of each module
+  module_quiz_question_count: 5,
+  module_quiz_pass_mark: 80,
+
+  // Final quiz
   quiz_enabled: true,
   quiz_question_count: 20,
   quiz_time_limit_minutes: 20,

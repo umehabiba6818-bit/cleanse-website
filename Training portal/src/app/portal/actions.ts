@@ -3,9 +3,10 @@
 import { revalidatePath } from 'next/cache'
 import { and, eq } from 'drizzle-orm'
 import { getDb } from '@/lib/db'
-import { candidates, media, moduleProgress, questions, recordings, roleplayResponses, scenarios } from '@/lib/db/schema'
+import { media, recordings, roleplayResponses, scenarios } from '@/lib/db/schema'
 import { currentCandidate } from '@/lib/auth/session'
 import { trainingState } from '@/lib/training'
+import { finishModule, moduleBlocker, serve, startModuleAttempt, submitModuleAttempt, type ModuleQuizResult, type ServedQuestion } from '@/lib/module-quiz'
 import { getSetting } from '@/lib/settings'
 import { checkTestsComplete } from '@/lib/pipeline'
 import { QuizError, saveAnswer, startAttempt, submitAttempt } from '@/lib/quiz'
@@ -22,75 +23,59 @@ async function candidateOrError() {
 
 /* ------------------------------ Training ------------------------------ */
 
+/** The candidate and the module, when the module is open to them right now. */
+async function openModule(moduleId: string) {
+  const c = await candidateOrError()
+  if (!c) return { error: 'Please sign in again.' }
+  if (c.stage !== 'training') return { error: 'Training is not open for you right now.' }
+  const state = await trainingState(c.id)
+  const ms = state.modules.find((m) => m.module.id === moduleId)
+  if (!ms) return { error: 'This module is locked.' }
+  return { c, ms, threshold: Number(await getSetting('watch_threshold_percent')) }
+}
+
 export async function completeModule(moduleId: string): Promise<Result<{ allComplete: boolean; nextModuleId: string | null }>> {
-  const c = await candidateOrError()
-  if (!c) return { ok: false, error: 'Please sign in again.' }
-  if (c.stage !== 'training') return { ok: false, error: 'Training is not open for you right now.' }
-  const state = await trainingState(c.id)
-  const ms = state.modules.find((m) => m.module.id === moduleId)
-  if (!ms || !ms.unlocked) return { ok: false, error: 'This module is locked.' }
-  const threshold = Number(await getSetting('watch_threshold_percent'))
-  if (ms.hasVideo && (ms.progress?.watchPercent ?? 0) < threshold) {
-    return { ok: false, error: `Watch at least ${threshold}% of the video to mark this module complete.` }
-  }
-  if (ms.module.requireKnowledgeCheck && ms.knowledgeCheckCount > 0 && !ms.progress?.knowledgeCheckAt) {
-    return { ok: false, error: 'Complete the knowledge check first.' }
-  }
-  const db = await getDb()
-  const now = new Date()
-  await db
-    .insert(moduleProgress)
-    .values({ candidateId: c.id, moduleId, completedAt: now, updatedAt: now })
-    .onConflictDoUpdate({ target: [moduleProgress.candidateId, moduleProgress.moduleId], set: { completedAt: now, updatedAt: now } })
-
-  const after = await trainingState(c.id)
-  if (after.allComplete && !c.trainingCompletedAt) {
-    await db.update(candidates).set({ trainingCompletedAt: now, updatedAt: now }).where(eq(candidates.id, c.id))
-    // If no assessments are set up, this moves the candidate on straight away.
-    await checkTestsComplete(c.id)
-  }
-  const next = after.modules.find((m) => m.index === ms.index + 1)
+  const r = await openModule(moduleId)
+  if ('error' in r) return { ok: false, error: r.error! }
+  const blocked = moduleBlocker(r.ms, r.threshold)
+  if (blocked) return { ok: false, error: blocked }
+  const done = await finishModule(r.c, r.ms)
   revalidatePath('/portal', 'layout')
-  return { ok: true, allComplete: after.allComplete, nextModuleId: next?.module.id ?? null }
+  return { ok: true, ...done }
 }
 
-export async function submitKnowledgeCheck(
+/* ----------------------------- Module quiz ----------------------------- */
+
+export async function startModuleQuiz(moduleId: string): Promise<Result<{ attemptId: string; questions: ServedQuestion[] }>> {
+  const r = await openModule(moduleId)
+  if ('error' in r) return { ok: false, error: r.error! }
+  const blocked = moduleBlocker(r.ms, r.threshold, { ignoreQuiz: true })
+  if (blocked) return { ok: false, error: blocked }
+  const attempt = await startModuleAttempt(r.c.id, moduleId)
+  if (!attempt) return { ok: false, error: 'This module has no quiz yet.' }
+  return { ok: true, attemptId: attempt.id, questions: serve(attempt.items) }
+}
+
+export async function submitModuleQuiz(
   moduleId: string,
+  attemptId: string,
   answers: Record<string, string>,
-): Promise<Result<{ score: number; results: { questionId: string; correct: boolean; correctOptionId: string; explanation: string | null }[] }>> {
-  const c = await candidateOrError()
-  if (!c) return { ok: false, error: 'Please sign in again.' }
-  const state = await trainingState(c.id)
-  const ms = state.modules.find((m) => m.module.id === moduleId)
-  if (!ms || !ms.unlocked) return { ok: false, error: 'This module is locked.' }
-  const db = await getDb()
-  const qs = await db
-    .select()
-    .from(questions)
-    .where(and(eq(questions.moduleId, moduleId), eq(questions.useInKnowledgeCheck, true), eq(questions.isActive, true)))
-  const ids = new Set(Object.keys(answers))
-  const asked = qs.filter((q) => ids.has(q.id))
-  if (!asked.length) return { ok: false, error: 'Answer the questions first.' }
-  // Questions that also appear in the final quiz only say right/wrong, so the quiz answers don't leak.
-  const results = asked.map((q) => {
-    const correct = answers[q.id] === q.correctOptionId
-    const reveal = !q.useInQuiz || correct
-    return { questionId: q.id, correct, correctOptionId: reveal ? q.correctOptionId : '', explanation: reveal ? q.explanation : null }
-  })
-  const score = Math.round((results.filter((r) => r.correct).length / results.length) * 100)
-  const now = new Date()
-  await db
-    .insert(moduleProgress)
-    .values({ candidateId: c.id, moduleId, knowledgeCheckScore: score, knowledgeCheckAt: now, updatedAt: now })
-    .onConflictDoUpdate({
-      target: [moduleProgress.candidateId, moduleProgress.moduleId],
-      set: { knowledgeCheckScore: score, knowledgeCheckAt: now, updatedAt: now },
-    })
-  revalidatePath(`/portal/training/${moduleId}`)
-  return { ok: true, score, results }
+): Promise<Result<{ result: ModuleQuizResult; completed: boolean; allComplete: boolean }>> {
+  const r = await openModule(moduleId)
+  if ('error' in r) return { ok: false, error: r.error! }
+  const blocked = moduleBlocker(r.ms, r.threshold, { ignoreQuiz: true })
+  if (blocked) return { ok: false, error: blocked }
+  const marked = await submitModuleAttempt(r.c.id, attemptId, answers)
+  if (!marked) return { ok: false, error: 'This try is already finished. Refresh the page to start a new one.' }
+  if ('error' in marked) return { ok: false, error: marked.error! }
+  // Passing finishes the module, so the next one opens straight away.
+  const finish = marked.result.passed && marked.moduleId === moduleId && !r.ms.completed
+  const done = finish ? await finishModule(r.c, r.ms) : null
+  revalidatePath('/portal', 'layout')
+  return { ok: true, result: marked.result, completed: r.ms.completed || !!done, allComplete: !!done?.allComplete }
 }
 
-/* -------------------------------- Quiz -------------------------------- */
+/* ----------------------------- Final quiz ------------------------------ */
 
 type Cand = NonNullable<Awaited<ReturnType<typeof currentCandidate>>>
 
