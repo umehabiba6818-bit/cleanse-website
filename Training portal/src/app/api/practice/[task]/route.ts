@@ -5,7 +5,8 @@ import { withBase } from '@/lib/base-path'
 import { STAGES_WITH_TRAINING_ACCESS } from '@/lib/constants'
 import { finishModule, moduleBlocker } from '@/lib/module-quiz'
 import { anchorOk, checkPractice, recordPractice, torontoToday } from '@/lib/practice'
-import { isPracticeTask, type PracticeTaskKey } from '@/lib/practice/tasks'
+import { publicScenario } from '@/lib/practice/scenarios'
+import { isPracticeTask, PRACTICE_TASKS, type PracticeTaskKey } from '@/lib/practice/tasks'
 import { getSetting } from '@/lib/settings'
 import { trainingState } from '@/lib/training'
 
@@ -44,6 +45,8 @@ export async function GET(req: Request, { params }: Params) {
     passed: !!r.ms.progress?.practicePassedAt,
     module: { number: r.ms.index + 1, title: r.ms.module.title },
     back: r.back,
+    title: PRACTICE_TASKS[r.task].title,
+    task: r.task === 'draft-booking' ? null : publicScenario(r.task, r.me),
   })
 }
 

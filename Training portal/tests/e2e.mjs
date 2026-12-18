@@ -400,6 +400,15 @@ async function main() {
     await expectToast(admin, 'Module saved')
     ok('module 2 has the draft booking practice task')
 
+    step('Owner adds a step-by-step practice task to module 3')
+    await admin.goto(`${BASE}/admin/training`)
+    await admin.getByRole('link', { name: 'Edit' }).nth(2).click()
+    await admin.waitForURL(/\/admin\/training\/.+/)
+    await admin.locator('#m-practice').selectOption('service-match')
+    await admin.getByRole('button', { name: 'Save content' }).click()
+    await expectToast(admin, 'Module saved')
+    ok('module 3 has the "Match clients to the right service" task')
+
     step('Owner adds interview times')
     await admin.goto(`${BASE}/admin/interviews`)
     await admin.getByRole('button', { name: 'Add times' }).first().click()
@@ -611,6 +620,41 @@ async function main() {
         await cand.goto(`${BASE}/portal/training`)
         await cand.getByRole('link', { name: /(Start|Continue) module 3$/ }).waitFor()
         ok('module 2: practice task failed 3 of 14, fixed, passed 14 of 14; module 3 opened')
+        continue
+      }
+      if (i === 2) {
+        assert.equal(await markBtn.count(), 0, 'a module with a practice task has no Mark complete button')
+        await cand.getByText('Practice task: Match clients to the right service').waitFor()
+        await cand.getByRole('link', { name: 'Start the practice task' }).click()
+        await cand.waitForURL(/\/practice\/task\.html\?t=service-match/)
+        await cand.locator('#page.on').waitFor()
+        assert.ok(!(await cand.content()).includes('"answer"'), 'the step page holds no answers')
+        const right = ['Move-in or move-out clean', 'Regular clean', 'Post-construction clean', 'Airbnb clean', 'Deep clean', 'Commercial clean', 'Our carpet shampoo is a machine deep clean', 'Yes, we serve the whole GTA', 'You can tell us, and we’ll pass it on']
+        const walk = async (first) => {
+          for (let s = 0; s < right.length; s++) {
+            await cand.locator('#stage .sh span', { hasText: `Step ${s + 1} of 9` }).waitFor()
+            await cand.locator('#stage .opt', { hasText: s === 0 && first ? 'Regular clean' : right[s] }).click()
+            await cand.click('#next')
+          }
+        }
+        await walk(true)
+        await cand.getByText('Not yet. Fix the red ones.').waitFor()
+        assert.equal(await cand.locator('.rh .sc').textContent(), '8/9')
+        await shot(cand, '08h-steps-task-failed')
+        const look = await cand.context().newPage()
+        await look.goto(`${BASE}/portal/training`)
+        assert.equal(await look.getByRole('link', { name: /Module 4/ }).count(), 0, 'module 4 stays locked until the task is passed')
+        await look.close()
+        await cand.click('#fix')
+        await walk(false)
+        await cand.getByText('Task passed. Well done!').waitFor()
+        assert.equal(await cand.locator('.rh .sc').textContent(), '9/9')
+        await shot(cand, '08i-steps-task-passed')
+        await cand.getByRole('link', { name: 'Next module →' }).click()
+        await cand.waitForURL(/\/portal\/training\/.+/)
+        await cand.goto(`${BASE}/portal/training`)
+        await cand.getByRole('link', { name: /(Start|Continue) module 4$/ }).waitFor()
+        ok('module 3: step-by-step task failed 8 of 9, fixed, passed 9 of 9; module 4 opened')
         continue
       }
       await markBtn.click()

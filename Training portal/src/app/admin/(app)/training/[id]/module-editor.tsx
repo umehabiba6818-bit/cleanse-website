@@ -162,11 +162,11 @@ export function ModuleEditor({
                   <option value="">None</option>
                   {Object.entries(PRACTICE_TASKS).map(([k, t]) => (
                     <option key={k} value={k}>
-                      {t.title} (practice Cleanse Co app)
+                      {t.title} (for {t.module})
                     </option>
                   ))}
                 </select>
-                <p className="hint">After the quiz, candidates do this task in a practice copy of the app. Passing it opens the next module.</p>
+                <p className="hint">After the quiz, candidates do this hands-on task with made-up clients. Passing it opens the next module.</p>
               </div>
             </div>
             <div className="flex items-center justify-end gap-3">

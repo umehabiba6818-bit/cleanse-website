@@ -1,0 +1,412 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Practice task · Cleanse Careers</title>
+<meta name="robots" content="noindex">
+<style>
+:root{--ink:#101828;--mut:#667085;--bd:#e4e7ec;--gr:#20cf82;--grd:#12a366;--bl:#2f7cf6;--rd:#d92d20;--ease:cubic-bezier(.23,1,.32,1)}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{background:#f4f5f7;color:var(--ink);font-family:-apple-system,BlinkMacSystemFont,"SF Pro Text",Inter,"Segoe UI",system-ui,sans-serif;-webkit-font-smoothing:antialiased}
+button,input{font:inherit;color:inherit}
+button{background:none;border:0;cursor:pointer}
+svg.i{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;flex:none}
+
+.top{position:sticky;top:0;z-index:50;height:56px;background:rgba(255,255,255,.92);backdrop-filter:saturate(1.6) blur(12px);-webkit-backdrop-filter:saturate(1.6) blur(12px);border-bottom:1px solid var(--bd);display:flex;align-items:center;gap:12px;padding:0 20px}
+.top a{display:inline-flex;align-items:center;gap:6px;font-size:14px;font-weight:600;color:var(--ink);text-decoration:none;border-radius:9px;padding:7px 10px 7px 6px;margin-left:-6px;transition:background-color 150ms ease}
+.top a:hover{background:#f2f4f7}
+.top>span{margin-left:auto;font-size:13px;color:var(--mut)}
+#gate{display:none;max-width:440px;margin:80px auto;background:#fff;border:1px solid var(--bd);border-radius:18px;padding:28px 24px;text-align:center}
+#gate.on{display:block}
+#gate b{display:block;font-size:18px;margin-bottom:6px}#gate p{color:#475467;font-size:15px;line-height:1.5}
+#gate a{display:inline-flex;margin-top:18px;height:44px;align-items:center;padding:0 18px;border-radius:11px;background:var(--ink);color:#fff;font-weight:600;text-decoration:none}
+
+.page{display:none;grid-template-columns:minmax(300px,380px) minmax(0,600px);gap:28px;justify-content:center;align-items:start;padding:28px 24px 48px}
+.page.on{display:grid}
+.card{background:#fff;border:1px solid var(--bd);border-radius:18px}
+.task{padding:22px 22px 18px;position:sticky;top:76px}
+.kick{font-size:12px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--grd)}
+.task h1{font-size:23px;letter-spacing:-.02em;margin:6px 0 8px;line-height:1.2;text-wrap:balance}
+.lead{color:#475467;font-size:14.5px;line-height:1.55}
+.done{display:flex;gap:10px;align-items:center;background:#ecfdf3;border:1px solid #abefc6;color:#05603a;border-radius:12px;padding:10px 13px;font-size:13.5px;margin-top:12px}
+h2.lab{font-size:12px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--mut);margin:18px 0 8px}
+.sl{list-style:none;display:flex;flex-direction:column;gap:2px}
+.sl button{display:flex;align-items:center;gap:10px;width:100%;text-align:left;padding:7px 8px;border-radius:10px;font-size:13.5px;color:#344054;transition:background-color 150ms ease}
+.sl button:hover{background:#f6f7f9}
+.sl .n{width:22px;height:22px;border-radius:50%;display:grid;place-items:center;font-size:11.5px;font-weight:700;background:#f2f4f7;color:#475467;flex:none;transition:background-color 200ms ease,color 200ms ease}
+.sl .cur button{background:#f2f4f7;color:var(--ink);font-weight:600}
+.sl .cur .n{background:var(--ink);color:#fff}
+.sl .ans .n{background:#e7f0fe;color:#1d5fd1}
+.sl .no .n{background:#fee4e2;color:var(--rd)}
+.sl .ok .n{background:#dcfae6;color:#079455}
+.sl button:disabled{cursor:default;opacity:.55}.sl button:disabled:hover{background:none}
+
+/* stage */
+.stage{padding:20px 22px 22px;min-height:420px}
+.stage.in>*{animation:in 240ms var(--ease) both}
+@keyframes in{from{opacity:0;transform:translateY(6px)}}
+.sh{display:flex;align-items:baseline;gap:10px;margin-bottom:14px}
+.sh span{font-size:12.5px;font-weight:700;color:var(--mut);letter-spacing:.02em;white-space:nowrap}
+.sh b{font-size:17px;letter-spacing:-.01em}
+.pr{font-size:16px;font-weight:600;line-height:1.45;margin:16px 0 12px}
+.scene+.scene{margin-top:12px}
+
+/* sms */
+.sms{border:1px solid var(--bd);border-radius:16px;overflow:hidden;background:#fff}
+.sms-h{display:flex;align-items:center;gap:10px;padding:10px 14px;border-bottom:1px solid #f0f1f3;background:#fafbfc}
+.av{width:34px;height:34px;border-radius:50%;background:#dfe3e8;display:grid;place-items:center;font-weight:700;font-size:12px;color:#475467;flex:none}
+.sms-h b{display:block;font-size:14px}.sms-h small{font-size:12px;color:var(--mut)}
+.sms-b{padding:12px 12px 14px;display:flex;flex-direction:column;gap:4px;background:#fff}
+.b{max-width:86%;padding:9px 13px;border-radius:18px;font-size:14.5px;line-height:1.45;width:fit-content}
+.b.in{background:#e9e9eb;border-bottom-left-radius:6px}
+.b.out{background:var(--bl);color:#fff;margin-left:auto;border-bottom-right-radius:6px}
+.b.draft{background:#dbe8fd;color:#1849a9;border:1.5px dashed #84adf7;animation:in 240ms var(--ease) both}
+.b.sys{max-width:none;align-self:center;background:none;color:#98a2b3;font-size:12px;padding:4px}
+.dl{align-self:flex-end;font-size:11px;color:#98a2b3;margin-top:-1px}
+
+/* call */
+.call{border-radius:18px;background:linear-gradient(170deg,#1d2939,#101828);color:#fff;padding:20px 18px 18px;text-align:center}
+.call small{font-size:12px;color:#98a2b3}
+.call .cav{width:64px;height:64px;border-radius:50%;margin:12px auto 8px;background:#344054;display:grid;place-items:center;font-weight:700;font-size:20px;position:relative}
+.call .ring .cav::after{content:"";position:absolute;inset:-6px;border-radius:50%;border:2px solid var(--gr);animation:ring 1.6s ease-out infinite}
+@keyframes ring{from{opacity:.8;transform:scale(.9)}to{opacity:0;transform:scale(1.25)}}
+.call b{font-size:17px;display:block}
+.says{margin:14px auto 0;max-width:420px;background:rgba(255,255,255,.08);border-radius:14px;padding:11px 14px;font-size:15px;line-height:1.45;text-align:left}
+.says em{display:block;font-style:normal;font-size:11.5px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:#98a2b3;margin-bottom:3px}
+.says.me{background:rgba(47,124,246,.22);border:1.5px dashed rgba(132,173,247,.6);animation:in 240ms var(--ease) both}
+
+/* note */
+.note{background:#fffaeb;border:1px solid #fde7b0;border-radius:14px;padding:12px 15px;color:#5b4a1d}
+.note b{display:block;font-size:12px;letter-spacing:.06em;text-transform:uppercase;color:#93690a;margin-bottom:6px}
+.note ul{list-style:none;display:flex;flex-direction:column;gap:3px;font-size:14.5px;line-height:1.45}
+.task .note{margin-top:14px}
+.mob{display:none}
+
+/* discord */
+.dc{display:grid;grid-template-columns:236px 1fr;border-radius:14px;overflow:hidden;background:#313338;color:#dbdee1;min-height:250px;font-size:14px}
+.dc aside{background:#2b2d31;padding:12px 8px}
+.dc .srv{font-weight:700;color:#f2f3f5;padding:2px 8px 12px;border-bottom:1px solid #1f2023;margin-bottom:10px;font-size:14.5px}
+.dc .cat{font-size:11px;font-weight:700;letter-spacing:.04em;color:#949ba4;padding:0 8px 6px;text-transform:uppercase}
+.dc .ch{display:flex;align-items:center;gap:6px;width:100%;text-align:left;color:#949ba4;padding:6px 8px;border-radius:6px;font-size:14px;transition:background-color 120ms ease,color 120ms ease;overflow-wrap:anywhere}
+.dc .ch:hover{background:#35373c;color:#dbdee1}
+.dc .ch.on{background:#404249;color:#fff}
+.dc .ch i{font-style:normal;font-size:18px;line-height:1;color:#80848e}
+.dc main{display:flex;flex-direction:column;min-width:0}
+.dc .dh{padding:12px 16px;border-bottom:1px solid #26272b;font-weight:700;color:#f2f3f5;display:flex;gap:6px;align-items:center}
+.dc .dh i{font-style:normal;color:#80848e;font-size:20px;line-height:1}
+.dc .db{flex:1;padding:16px;color:#949ba4;font-size:13.5px;display:flex;align-items:flex-end}
+.dc .db b{display:block;color:#f2f3f5;font-size:18px;margin-bottom:4px;overflow-wrap:anywhere}
+.dc .di{margin:0 14px 14px;background:#383a40;border-radius:9px;display:flex}
+.dc .di input{flex:1;background:none;border:0;outline:0;padding:11px 13px;color:#f2f3f5;min-width:0}
+.dc .di input::placeholder{color:#80848e}
+.dc .di:focus-within{box-shadow:0 0 0 2px #5865f2}
+
+/* answers */
+.opts{display:flex;flex-direction:column;gap:8px}
+.opt{display:flex;gap:12px;align-items:flex-start;width:100%;text-align:left;border:1.5px solid var(--bd);border-radius:13px;padding:12px 14px;font-size:14.5px;line-height:1.45;background:#fff;transition:border-color 150ms ease,background-color 150ms ease,transform 160ms var(--ease)}
+.opt:hover{border-color:#c4cad3}
+.opt:active{transform:scale(.99)}
+.opt .k{width:20px;height:20px;border-radius:50%;border:2px solid #c4cad3;flex:none;margin-top:1px;display:grid;place-items:center;transition:border-color 150ms ease,background-color 150ms ease}
+.opt.sq .k{border-radius:6px}
+.opt[aria-checked=true]{border-color:var(--ink);background:#f8f9fb}
+.opt[aria-checked=true] .k{border-color:var(--ink);background:var(--ink)}
+.opt .k svg{width:12px;height:12px;color:#fff;stroke-width:3.2;opacity:0}
+.opt[aria-checked=true] .k svg{opacity:1}
+.opt:focus-visible,.ord button:focus-visible,.sl button:focus-visible,.dc .ch:focus-visible{outline:2px solid var(--bl);outline-offset:2px}
+.ord{list-style:none;display:flex;flex-direction:column;gap:8px}
+.ord li{display:flex;align-items:center;gap:11px;border:1.5px solid var(--bd);border-radius:13px;padding:9px 8px 9px 12px;background:#fff;font-size:14.5px;line-height:1.4}
+.ord li.mv{animation:mv 500ms ease both}
+@keyframes mv{from{background:#eef4ff;border-color:#84adf7}}
+.ord .n{width:24px;height:24px;border-radius:50%;background:#f2f4f7;display:grid;place-items:center;font-size:12px;font-weight:700;color:#475467;flex:none}
+.ord .t{flex:1}
+.ord .ar{display:flex;gap:4px;flex:none}
+.ord .ar button{width:34px;height:34px;border-radius:9px;border:1px solid var(--bd);display:grid;place-items:center;color:#344054;transition:background-color 150ms ease,transform 160ms var(--ease)}
+.ord .ar button:hover{background:#f6f7f9}.ord .ar button:active{transform:scale(.94)}
+.ord .ar button:disabled{opacity:.3;cursor:default;background:none}
+.flds{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.fld.w{grid-column:1/-1}
+.fld label{display:block;font-size:13px;font-weight:600;color:#344054;margin-bottom:5px}
+.inp{display:flex;align-items:center;border:1.5px solid var(--bd);border-radius:11px;background:#fff;transition:border-color 150ms ease}
+.inp:focus-within{border-color:var(--ink)}
+.inp input{flex:1;min-width:0;border:0;outline:0;background:none;padding:10px 12px;font-size:15px}
+.inp span{color:var(--mut);font-size:14px;padding:0 0 0 12px}.inp span.s{padding:0 12px 0 0}
+.inp span+input{padding-left:4px}
+
+.nav{display:flex;align-items:center;gap:10px;margin-top:20px}
+.nav .hint{font-size:13px;color:var(--mut);margin-right:auto}
+.btn1,.btn2{display:inline-flex;align-items:center;justify-content:center;gap:6px;height:44px;padding:0 18px;border-radius:11px;font-weight:600;font-size:14.5px;text-decoration:none;white-space:nowrap;transition:transform 160ms var(--ease),opacity 150ms ease}
+.btn1{background:var(--ink);color:#fff}
+.btn2{border:1px solid var(--bd);background:#fff;color:var(--ink)}
+.btn1:active,.btn2:active{transform:scale(.97)}
+.btn1:disabled{opacity:.35;cursor:default;transform:none}
+
+/* results */
+.rh{border-radius:14px;padding:14px 16px;display:flex;gap:14px;align-items:center}
+.rh.fail{background:#fef3f2;border:1px solid #fecdca}
+.rh.pass{background:#ecfdf3;border:1px solid #abefc6}
+.rh .sc{font-size:24px;font-weight:800;letter-spacing:-.02em;flex:none}
+.rh.fail .sc{color:var(--rd)}.rh.pass .sc{color:#079455}
+.rh b{display:block;font-size:15.5px}.rh span{font-size:13.5px;color:#475467}
+.cks{list-style:none;margin-top:10px}
+.cks li{display:flex;gap:11px;padding:10px 2px;border-bottom:1px solid #f0f1f3;font-size:14px;line-height:1.45}
+.cks li:last-child{border-bottom:0}
+.cks .m{width:22px;height:22px;border-radius:50%;display:grid;place-items:center;flex:none;margin-top:1px}
+.cks .ok .m{background:#dcfae6;color:#079455}.cks .no .m{background:#fee4e2;color:var(--rd)}
+.cks .m svg{width:13px;height:13px;stroke-width:3}
+.cks b{font-weight:600}.cks .ok b{font-weight:500;color:#344054}
+.cks p{color:#b42318;margin-top:2px}
+.cks button{font-size:13px;font-weight:600;color:#1d5fd1;margin-top:4px}
+.ra{display:flex;flex-wrap:wrap;gap:10px;margin-top:16px}
+.err{background:#fef3f2;border:1px solid #fecdca;border-radius:12px;padding:12px 14px;font-size:14px;color:#b42318;margin-top:14px}
+
+@media (max-width:899px){
+  .page.on{grid-template-columns:1fr;padding:12px;gap:12px}
+  .top{padding:0 12px}
+  .task{position:static;padding:18px 16px 14px}
+  .sl{flex-direction:row;flex-wrap:wrap;gap:6px}
+  .sl button{padding:0;width:auto}.sl button span.t{display:none}
+  .sl .n{width:30px;height:30px;font-size:12.5px}
+  .sl .cur button{background:none}
+  .stage{padding:16px 14px 18px;min-height:0}
+  .dc{grid-template-columns:1fr}
+  .dc aside{padding:10px 8px 8px}
+  .dc .chs{display:flex;flex-wrap:wrap;gap:2px}
+  .dc .ch{width:auto}
+  .dc .db{min-height:70px}
+  .flds{grid-template-columns:1fr}
+  .inp input{font-size:16px}.dc .di input{font-size:16px}
+  .nav .hint{display:none}
+  .mob{display:block;margin-bottom:12px}
+}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style></head>
+<body>
+<header class="top"><a id="back" href="../portal/training"><svg class="i" viewBox="0 0 24 24"><path d="M15 18l-6-6 6-6"/></svg><span id="back-t">Back to training</span></a><span>Cleanse Careers</span></header>
+<div id="gate"><b id="gate-t">Loading…</b><p id="gate-m"></p><a id="gate-a" href="../portal/training" style="display:none">Go back</a></div>
+<div class="page" id="page">
+  <section class="card task">
+    <div class="kick" id="kick">Practice task</div>
+    <h1 id="title">Practice task</h1>
+    <p class="lead" id="lead"></p>
+    <div id="already"></div>
+    <div id="intro"></div>
+    <h2 class="lab">Steps</h2>
+    <ol class="sl" id="sl"></ol>
+  </section>
+  <section class="card stage" id="stage" aria-live="polite"></section>
+</div>
+<script>
+const $ = (s) => document.querySelector(s);
+const esc = (v) => String(v ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
+const P = new URLSearchParams(location.search);
+const T = P.get('t') || '', MID = P.get('m') || '';
+const ROOT = location.pathname.replace(/\/practice\/[^/]*$/, '');
+const API = ROOT + '/api/practice/' + encodeURIComponent(T);
+const I = {
+  check: '<path d="M5 12.5l4.5 4.5L19 7.5"/>', x: '<path d="M6 6l12 12M18 6L6 18"/>', up: '<path d="M6 15l6-6 6 6"/>', down: '<path d="M6 9l6 6 6-6"/>',
+  next: '<path d="M5 12h14M13 6l6 6-6 6"/>', back: '<path d="M19 12H5M11 6l-6 6 6 6"/>',
+};
+const ic = (n, s = 18) => `<svg class="i" viewBox="0 0 24 24" style="width:${s}px;height:${s}px">${I[n]}</svg>`;
+const initials = (n) => n.split(/\s+/).map((w) => w[0]).join('').slice(0, 2).toUpperCase();
+
+let CFG, STEPS = [], S = {}, cur = 0, marks = {}, result = null, sending = false;
+
+function fresh() {
+  S = {};
+  for (const s of STEPS) {
+    if (s.kind === 'order') S[s.id] = s.items.map((x) => x.id);
+    if (s.kind === 'multi') S[s.id] = [];
+    if (s.kind === 'fields') S[s.id] = Object.fromEntries(s.fields.map((f) => [f.k, '']));
+    if (s.kind === 'channel') S[s.id] = { ch: '', msg: '' };
+  }
+  marks = {}; result = null; cur = 0;
+}
+function answered(s) {
+  const a = S[s.id];
+  if (s.kind === 'choice') return !!a;
+  if (s.kind === 'multi') return a.length > 0;
+  if (s.kind === 'order') return true;
+  if (s.kind === 'fields') return s.fields.every((f) => String(a[f.k]).trim() !== '');
+  if (s.kind === 'channel') return !!a.ch && (!s.message || a.msg.trim() !== '');
+  return false;
+}
+
+/* ---------- scenes ---------- */
+function sceneHtml(sc, s) {
+  if (!sc) return '';
+  const pick = s && s.kind === 'choice' && s.reply && S[s.id] ? s.options.find((o) => o.id === S[s.id]) : null;
+  if (sc.type === 'note') return `<div class="scene note"><b>${esc(sc.title)}</b><ul>${sc.lines.map((l) => `<li>${esc(l)}</li>`).join('')}</ul></div>`;
+  if (sc.type === 'sms') return `<div class="scene sms"><div class="sms-h"><span class="av">${esc(initials(sc.name))}</span><div><b>${esc(sc.name)}</b><small>${esc(sc.sub)}</small></div></div><div class="sms-b">${sc.msgs.map((m) => `<div class="b ${m.from}">${esc(m.t)}</div>`).join('')}${pick ? `<div class="b out draft">${esc(pick.t)}</div><span class="dl">Your reply</span>` : ''}</div></div>`;
+  if (sc.type === 'call') return `<div class="scene call ${sc.says ? '' : 'ring'}"><small>${esc(sc.sub)}</small><div class="cav">${esc(initials(sc.name))}</div><b>${esc(sc.name)}</b>${sc.says ? `<div class="says"><em>${esc(sc.name.split(' ')[0])}</em>${esc(sc.says)}</div>` : '<div class="says" style="text-align:center"><em style="margin:0">Ringing…</em></div>'}${pick ? `<div class="says me"><em>You</em>${esc(pick.t)}</div>` : ''}</div>`;
+  return '';
+}
+function discordHtml(s) {
+  const a = S[s.id], on = s.channels.find((c) => c.id === a.ch);
+  return `<div class="scene dc"><aside><div class="srv">Cleanse team</div><div class="cat">Text channels</div><div class="chs" role="radiogroup" aria-label="Discord channels">${s.channels.map((c) => `<button type="button" class="ch ${c.id === a.ch ? 'on' : ''}" role="radio" aria-checked="${c.id === a.ch}" data-ch="${c.id}"><i>#</i>${esc(c.t)}</button>`).join('')}</div></aside>
+  <main><div class="dh"><i>#</i>${on ? esc(on.t) : '<span style="color:#949ba4;font-weight:500">Pick a channel</span>'}</div>
+  <div class="db"><div>${on ? `<b>Welcome to #${esc(on.t)}!</b>This is the start of the #${esc(on.t)} channel.` : 'Tap a channel on the left to open it.'}</div></div>
+  ${s.message ? `<div class="di"><input id="dmsg" aria-label="${esc(s.message.label)}" placeholder="${on ? 'Message #' + esc(on.t) : 'Open a channel first'}" value="${esc(a.msg)}" ${on ? '' : 'disabled'} maxlength="500"></div>` : ''}</main></div>`;
+}
+
+/* ---------- one step ---------- */
+function answerHtml(s) {
+  const a = S[s.id];
+  if (s.kind === 'choice' || s.kind === 'multi') {
+    const multi = s.kind === 'multi';
+    return `<div class="opts" role="${multi ? 'group' : 'radiogroup'}" aria-label="${esc(s.prompt)}">${s.options.map((o) => {
+      const on = multi ? a.includes(o.id) : a === o.id;
+      return `<button type="button" class="opt ${multi ? 'sq' : ''}" role="${multi ? 'checkbox' : 'radio'}" aria-checked="${on}" data-o="${o.id}"><span class="k">${ic('check')}</span><span>${esc(o.t)}</span></button>`;
+    }).join('')}</div>`;
+  }
+  if (s.kind === 'order') {
+    const byId = Object.fromEntries(s.items.map((x) => [x.id, x.t]));
+    return `<ol class="ord">${a.map((id, i) => `<li data-id="${id}"><span class="n">${i + 1}</span><span class="t">${esc(byId[id])}</span><span class="ar"><button type="button" data-mv="-1" data-i="${i}" aria-label="Move up" ${i === 0 ? 'disabled' : ''}>${ic('up', 16)}</button><button type="button" data-mv="1" data-i="${i}" aria-label="Move down" ${i === a.length - 1 ? 'disabled' : ''}>${ic('down', 16)}</button></span></li>`).join('')}</ol>`;
+  }
+  if (s.kind === 'fields') {
+    return `<div class="flds">${s.fields.map((f) => `<div class="fld ${s.fields.length === 1 || f.k === 'size' || f.k === 'price' ? 'w' : ''}"><label for="f-${f.k}">${esc(f.label)}</label><div class="inp">${f.pre ? `<span>${esc(f.pre)}</span>` : ''}<input id="f-${f.k}" data-f="${f.k}" value="${esc(a[f.k])}" placeholder="${esc(f.ph)}" ${f.num ? 'inputmode="decimal"' : ''} maxlength="200" autocomplete="off">${f.suf ? `<span class="s">${esc(f.suf)}</span>` : ''}</div></div>`).join('')}</div>`;
+  }
+  return '';
+}
+function renderStep(focus) {
+  const s = STEPS[cur], last = cur === STEPS.length - 1, ok = answered(s);
+  const st = $('#stage');
+  st.classList.remove('in'); void st.offsetWidth; st.classList.add('in');
+  const intro = CFG.task.intro && !s.scene && s.kind !== 'channel' ? sceneHtml(CFG.task.intro).replace('class="scene note"', 'class="mob note"') : '';
+  st.innerHTML = `<div class="sh"><span>Step ${cur + 1} of ${STEPS.length}</span><b>${esc(s.title)}</b></div>
+    ${intro}${sceneHtml(s.scene, s)}${s.kind === 'channel' ? discordHtml(s) : ''}
+    <p class="pr">${esc(s.prompt)}</p>
+    ${answerHtml(s)}
+    <div class="nav"><span class="hint">${s.kind === 'order' ? 'Use the arrows to move a step up or down.' : s.kind === 'multi' ? 'Pick all that apply.' : ''}</span>
+    ${cur > 0 ? `<button type="button" class="btn2" id="prev">${ic('back', 16)}Back</button>` : ''}
+    <button type="button" class="btn1" id="next" ${ok ? '' : 'disabled'}>${last ? 'Check my answers' : 'Next'}${last ? '' : ic('next', 16)}</button></div>
+    <div id="err"></div>`;
+  renderList();
+  if (focus) focusStage();
+}
+function refreshStep() {
+  // Re-render in place, keeping the caret in a text box.
+  const el = document.activeElement, id = el && el.id, pos = el && el.selectionStart;
+  const s = STEPS[cur];
+  $('#stage').classList.remove('in');
+  const scenes = $('#stage').querySelectorAll('.scene');
+  const html = sceneHtml(s.scene, s) + (s.kind === 'channel' ? discordHtml(s) : '');
+  const tmp = document.createElement('div'); tmp.innerHTML = html;
+  scenes.forEach((n) => n.remove());
+  $('#stage .sh').after(...tmp.children);
+  const ans = $('#stage .opts, #stage .ord, #stage .flds');
+  if (ans) { const t2 = document.createElement('div'); t2.innerHTML = answerHtml(s); ans.replaceWith(t2.firstElementChild); }
+  $('#next').disabled = !answered(s);
+  if (id) { const n = document.getElementById(id); if (n) { n.focus(); if (pos != null && n.setSelectionRange) n.setSelectionRange(pos, pos); } }
+  renderList();
+}
+function focusStage() {
+  const st = $('#stage');
+  if (st.getBoundingClientRect().top < 60 || innerWidth < 900) st.scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth', block: 'start' });
+}
+function renderList() {
+  const firstOpen = STEPS.findIndex((s) => !answered(s));
+  $('#sl').innerHTML = STEPS.map((s, i) => {
+    const cls = [i === cur && !result ? 'cur' : '', marks[s.id] === false ? 'no' : marks[s.id] === true ? 'ok' : answered(s) && s.kind !== 'order' ? 'ans' : ''].join(' ');
+    const reach = firstOpen === -1 || i <= firstOpen;
+    return `<li class="${cls}"><button type="button" data-go="${i}" ${reach ? '' : 'disabled'} aria-label="Step ${i + 1}: ${esc(s.title)}"><span class="n">${marks[s.id] === false ? ic('x', 12) : marks[s.id] === true ? ic('check', 12) : i + 1}</span><span class="t">${esc(s.title)}</span></button></li>`;
+  }).join('');
+}
+
+/* ---------- input ---------- */
+function changed(id) { if (id in marks) delete marks[id]; }
+document.addEventListener('click', (e) => {
+  const b = e.target.closest('button'); if (!b) return;
+  const s = STEPS[cur];
+  if (b.dataset.go != null) { cur = +b.dataset.go; result = null; renderStep(true); return; }
+  if (b.id === 'prev') { cur--; renderStep(true); return; }
+  if (b.id === 'next') { if (!answered(s)) return; if (cur === STEPS.length - 1) send(); else { cur++; renderStep(true); } return; }
+  if (b.dataset.o) {
+    if (s.kind === 'choice') S[s.id] = b.dataset.o;
+    else { const a = S[s.id]; const k = a.indexOf(b.dataset.o); k < 0 ? a.push(b.dataset.o) : a.splice(k, 1); }
+    changed(s.id); refreshStep(); return;
+  }
+  if (b.dataset.mv) {
+    const a = S[s.id], i = +b.dataset.i, j = i + +b.dataset.mv;
+    if (j < 0 || j >= a.length) return;
+    [a[i], a[j]] = [a[j], a[i]]; changed(s.id); refreshStep();
+    const li = $(`#stage .ord li[data-id="${a[j]}"]`); if (li) { li.classList.add('mv'); const nb = li.querySelector(`[data-mv="${b.dataset.mv}"]`); (nb && !nb.disabled ? nb : li.querySelector('button:not(:disabled)'))?.focus(); }
+    return;
+  }
+  if (b.dataset.ch) { S[s.id].ch = b.dataset.ch; changed(s.id); refreshStep(); const m = $('#dmsg'); if (m) m.focus(); else $(`[data-ch="${b.dataset.ch}"]`).focus(); return; }
+  if (b.id === 'fix') { cur = Math.max(0, STEPS.findIndex((x) => marks[x.id] === false)); result = null; renderStep(true); return; }
+  if (b.id === 'again') { fresh(); renderStep(true); return; }
+  if (b.dataset.goto != null) { cur = +b.dataset.goto; result = null; renderStep(true); return; }
+  if (b.id === 'retry') { send(); return; }
+});
+document.addEventListener('input', (e) => {
+  const s = STEPS[cur]; const t = e.target;
+  if (t.dataset.f) { S[s.id][t.dataset.f] = t.value; changed(s.id); $('#next').disabled = !answered(s); renderList(); }
+  if (t.id === 'dmsg') { S[s.id].msg = t.value; changed(s.id); $('#next').disabled = !answered(s); renderList(); }
+});
+document.addEventListener('keydown', (e) => {
+  if (e.key === 'Enter' && e.target.matches('.inp input, #dmsg')) { e.preventDefault(); const n = $('#next'); if (n && !n.disabled) n.click(); }
+});
+
+/* ---------- check ---------- */
+async function send() {
+  if (sending) return;
+  sending = true;
+  const n = $('#next'); if (n) { n.disabled = true; n.textContent = 'Checking…'; }
+  try {
+    const r = await fetch(API, { method: 'POST', headers: { 'content-type': 'application/json' }, credentials: 'same-origin', body: JSON.stringify({ moduleId: MID, anchor: CFG.anchor, state: S }) });
+    const d = await r.json().catch(() => ({}));
+    if (!r.ok || !d.checks) throw new Error(d.error || 'The portal could not check your answers.');
+    showResults(d);
+  } catch (e) {
+    if (n) { n.disabled = false; n.textContent = 'Check my answers'; }
+    const el = $('#err'); if (el) el.innerHTML = `<div class="err">${esc(e.message || 'No connection.')} Your answers are kept. Try again in a moment.</div>`;
+  } finally { sending = false; }
+}
+function showResults(d) {
+  result = d; marks = {};
+  for (const c of d.checks) marks[c.id] = c.ok;
+  const idx = Object.fromEntries(STEPS.map((s, i) => [s.id, i]));
+  const all = d.passed;
+  const nextBtn = d.next ? `<a class="btn1" href="${esc(d.next.href)}">${d.next.title === 'Your tests' ? 'Go to your tests' : 'Next module'} →</a>` : '';
+  const st = $('#stage');
+  st.classList.remove('in'); void st.offsetWidth; st.classList.add('in');
+  st.innerHTML = `<div class="sh"><span>Your result</span></div>
+  <div class="rh ${all ? 'pass' : 'fail'}"><span class="sc">${d.right}/${d.total}</span><div><b>${all ? 'Task passed. Well done!' : 'Not yet. Fix the red ones.'}</b><span>${all ? (d.completed && d.next ? 'Module ' + CFG.module.number + ' is complete. The next one is open.' : 'Every step is right.') : 'Your answers are kept. Fix the steps in red, then check again.'}</span></div></div>
+  <ul class="cks">${d.checks.filter((x) => !x.ok).concat(d.checks.filter((x) => x.ok)).map((x) => `<li class="${x.ok ? 'ok' : 'no'}"><span class="m">${ic(x.ok ? 'check' : 'x')}</span><div><b>Step ${idx[x.id] + 1}: ${esc(x.title)}</b>${x.ok ? '' : `<p>${esc(x.why)}</p><button type="button" data-goto="${idx[x.id]}">Go to step ${idx[x.id] + 1}</button>`}</div></li>`).join('')}</ul>
+  <div class="ra">${all ? nextBtn + `<a class="btn2" href="${esc(CFG.back)}">Back to the module</a><button type="button" class="btn2" id="again">Do it again</button>` : '<button type="button" class="btn1" id="fix">Fix my answers</button><button type="button" class="btn2" id="again">Start over</button>'}</div>`;
+  renderList(); focusStage();
+}
+
+/* ---------- start ---------- */
+function gate(t, m, href, label) {
+  $('#gate-t').textContent = t; $('#gate-m').textContent = m || '';
+  const a = $('#gate-a'); if (href) { a.href = href; a.textContent = label || 'Go back'; a.style.display = ''; } else a.style.display = 'none';
+  $('#gate').classList.add('on'); $('#page').classList.remove('on');
+}
+async function loadCfg() {
+  if (!T || !MID) return gate('This task isn’t open', 'Open the practice task from its module page.', '../portal/training', 'Go to training');
+  gate('Loading…', '');
+  try {
+    const r = await fetch(API + '?m=' + encodeURIComponent(MID), { credentials: 'same-origin' });
+    const d = await r.json().catch(() => ({}));
+    if (!r.ok) return gate(r.status === 401 ? 'Please sign in' : 'This task isn’t open yet', d.error || '', d.back, r.status === 401 ? 'Sign in' : 'Back to the module');
+    if (!d.task) return gate('This task isn’t open', 'Open the practice task from its module page.', d.back, 'Back to the module');
+    boot(d);
+  } catch (e) {
+    gate('No connection', 'Check your internet connection, then reload this page.');
+  }
+}
+function boot(cfg) {
+  CFG = cfg; STEPS = cfg.task.steps;
+  document.title = 'Practice task: ' + cfg.title + ' · Cleanse Careers';
+  $('#kick').textContent = 'Practice task · Module ' + cfg.module.number;
+  $('#title').textContent = cfg.title;
+  $('#lead').textContent = cfg.task.lead;
+  $('#intro').innerHTML = sceneHtml(cfg.task.intro);
+  $('#back').href = cfg.back; $('#back-t').textContent = 'Back to Module ' + cfg.module.number;
+  if (cfg.passed) $('#already').innerHTML = '<div class="done">' + ic('check', 18) + 'You’ve passed this task. You can practice it again any time.</div>';
+  fresh();
+  $('#gate').classList.remove('on'); $('#page').classList.add('on');
+  renderStep(false);
+}
+loadCfg();
+</script>
+</body></html>

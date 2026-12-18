@@ -4,6 +4,7 @@ import { getDb } from '../db'
 import { moduleProgress, practiceAttempts } from '../db/schema'
 import type { PracticeTaskKey } from './tasks'
 import { checkDraftBooking, DraftBookingState, type PracticeCheck } from './draft-booking'
+import { checkScenario } from './scenarios'
 
 export type { PracticeCheck }
 export type PracticeAttempt = typeof practiceAttempts.$inferSelect
@@ -26,7 +27,7 @@ export function checkPractice(task: PracticeTaskKey, state: unknown, ctx: { me: 
     const parsed = DraftBookingState.safeParse(state)
     return parsed.success ? checkDraftBooking(parsed.data, ctx) : null
   }
-  return null
+  return checkScenario(task, state)
 }
 
 /** Saves one go; the first pass is kept on the module's progress row. */
