@@ -127,3 +127,16 @@ export function cronSecret(): string | undefined {
 export function setupToken(): string | undefined {
   return process.env.SETUP_TOKEN || undefined
 }
+
+/**
+ * Built-in first-run key, so the first Owner can be created without setting SETUP_TOKEN on the host.
+ * Only its SHA-256 is here; the key itself was given to the owner privately, inside the setup link
+ * (/careers/admin/setup?key=...). It does nothing once an Owner exists: the setup page closes for good.
+ */
+const BUILT_IN_SETUP_KEY_SHA256 = '5d0a537d6ff0e50496a7c528e3ac6109f045e93634b3ba18973e3927632e3e2f'
+
+export function builtInSetupKeyOk(key: string | undefined): boolean {
+  if (!key || key.length > 200) return false
+  const h = crypto.createHash('sha256').update(key).digest()
+  return crypto.timingSafeEqual(h, Buffer.from(BUILT_IN_SETUP_KEY_SHA256, 'hex'))
+}

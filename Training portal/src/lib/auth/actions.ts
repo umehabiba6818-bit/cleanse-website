@@ -9,7 +9,7 @@ import { consumeAuthToken, createAuthToken, peekAuthToken } from './tokens'
 import { hashPassword, passwordProblem, safeEqual, verifyPassword } from '../security'
 import { rateLimit } from '../ratelimit'
 import { queueEmail } from '../email/send'
-import { appUrl, setupToken } from '../env'
+import { appUrl, builtInSetupKeyOk, setupToken } from '../env'
 import { firstName } from '../format'
 import { audit } from '../audit'
 import { emailSchema } from '../validation'
@@ -149,10 +149,9 @@ export async function logout(fd: FormData) {
   redirect(audience === 'admin' ? '/admin/login' : '/login')
 }
 
-/** First-run: creates the first Owner. Needs SETUP_TOKEN from the server's environment. */
+/** First-run: creates the first Owner. Needs the built-in setup link's key, or SETUP_TOKEN from the server's environment. */
 async function setupOwnerImpl(_prev: FormState, fd: FormData): Promise<FormState> {
   const expected = setupToken()
-  if (!expected) return { error: 'Set SETUP_TOKEN in the server environment first.' }
   const db = await getDb()
   const count = await db.$count(adminUsers)
   if (count > 0) return { error: 'Setup is already complete. Sign in instead.' }
@@ -160,7 +159,8 @@ async function setupOwnerImpl(_prev: FormState, fd: FormData): Promise<FormState
   if (!(await rateLimit(`setup:${ip}`, 10, 900))) return { error: 'Too many attempts. Please wait and try again.' }
   // Ignore spaces and quote marks picked up when copying the token from a file or a message.
   const given = str(fd, 'setupToken').replace(/[\s`'"“”‘’]/g, '')
-  if (!safeEqual(given, expected.trim())) return { fieldErrors: { setupToken: "That setup token doesn't match. Copy the SETUP_TOKEN value from the .env.local file and paste it here." } }
+  if (!builtInSetupKeyOk(given) && !expected) return { error: 'This setup link isn’t valid. Open the exact link you were given.' }
+  if (!builtInSetupKeyOk(given) && !safeEqual(given, (expected ?? '').trim())) return { fieldErrors: { setupToken: "That setup token doesn't match. Copy the SETUP_TOKEN value from the .env.local file and paste it here." } }
   const name = str(fd, 'name')
   const email = str(fd, 'email').toLowerCase()
   const password = (fd.get('password') as string) || ''
