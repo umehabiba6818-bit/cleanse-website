@@ -150,6 +150,8 @@ export const modules = pgTable('modules', {
   videoDurationSec: real('video_duration_sec'),
   isActive: boolean('is_active').notNull().default(true),
   requireKnowledgeCheck: boolean('require_knowledge_check').notNull().default(false),
+  // A hands-on task in a practice copy of the Cleanse Co app (see src/lib/practice), done after the quiz. Null: none.
+  practiceTask: text('practice_task'),
   createdAt: createdAt(),
   updatedAt: ts('updated_at').notNull().defaultNow(),
 })
@@ -182,6 +184,7 @@ export const moduleProgress = pgTable(
     lastReportAt: ts('last_report_at'),
     knowledgeCheckScore: integer('knowledge_check_score'),
     knowledgeCheckAt: ts('knowledge_check_at'),
+    practicePassedAt: ts('practice_passed_at'),
     completedAt: ts('completed_at'),
     updatedAt: ts('updated_at').notNull().defaultNow(),
   },
@@ -246,6 +249,29 @@ export const moduleQuizAttempts = pgTable(
     submittedAt: ts('submitted_at'),
   },
   (t) => [index('module_quiz_attempts_candidate_idx').on(t.candidateId, t.moduleId)],
+)
+
+/** One go at a module's practice task: what the candidate entered and which checks failed. */
+export const practiceAttempts = pgTable(
+  'practice_attempts',
+  {
+    id: id(),
+    candidateId: text('candidate_id')
+      .notNull()
+      .references(() => candidates.id, { onDelete: 'cascade' }),
+    moduleId: text('module_id')
+      .notNull()
+      .references(() => modules.id, { onDelete: 'cascade' }),
+    task: text('task').notNull(),
+    answers: jsonb('answers').$type<Record<string, unknown>>().notNull().default({}),
+    // The checks that failed, by title, with what was wrong.
+    wrong: jsonb('wrong').$type<{ id: string; title: string; why: string }[]>().notNull().default([]),
+    rightCount: integer('right_count').notNull(),
+    total: integer('total').notNull(),
+    passed: boolean('passed').notNull(),
+    createdAt: createdAt(),
+  },
+  (t) => [index('practice_attempts_candidate_idx').on(t.candidateId, t.moduleId)],
 )
 
 export const quizAttempts = pgTable(

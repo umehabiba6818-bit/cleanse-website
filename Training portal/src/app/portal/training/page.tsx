@@ -101,6 +101,8 @@ export default async function TrainingPage() {
                     <Badge tone="green">Completed</Badge>
                   ) : locked ? (
                     <Badge>Locked</Badge>
+                  ) : m.practiceTask && !m.progress?.practicePassedAt && (!m.quizRequired || m.progress?.knowledgeCheckAt) && (!m.hasVideo || watched >= threshold) ? (
+                    <Badge tone="amber">Practice task is next</Badge>
                   ) : m.quizRequired && (!m.hasVideo || watched >= threshold) ? (
                     <Badge tone="amber">Quiz is next</Badge>
                   ) : watched > 0 ? (

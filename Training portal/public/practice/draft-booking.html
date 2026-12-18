@@ -1,0 +1,600 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Practice task: Create a draft booking · Cleanse Careers</title>
+<meta name="robots" content="noindex">
+<style>
+:root{--ink:#101828;--mut:#667085;--bd:#e4e7ec;--f:#f1f3f6;--gr:#20cf82;--grd:#12a366;--bl:#3f83f3;--rd:#e2344a;--sb:52px;
+--c-draft:#17181b;--c-pending:#f0a020;--c-approved:#45bdf0;--c-assigned:#3b82f6}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{background:#f4f5f7;color:var(--ink);font-family:-apple-system,BlinkMacSystemFont,"SF Pro Text",Inter,"Segoe UI",system-ui,sans-serif;-webkit-font-smoothing:antialiased}
+button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
+svg.i{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;flex:none}
+
+/* ---------- page ---------- */
+.top{position:sticky;top:0;z-index:50;height:56px;background:rgba(255,255,255,.92);backdrop-filter:saturate(1.6) blur(12px);-webkit-backdrop-filter:saturate(1.6) blur(12px);border-bottom:1px solid var(--bd);display:flex;align-items:center;gap:12px;padding:0 20px}
+.top a{display:inline-flex;align-items:center;gap:6px;font-size:14px;font-weight:600;color:var(--ink);text-decoration:none;border-radius:9px;padding:7px 10px 7px 6px;margin-left:-6px;transition:background-color 150ms ease}
+.top a:hover{background:#f2f4f7}
+.top span{margin-left:auto;font-size:13px;color:var(--mut)}
+#gate{display:none;max-width:440px;margin:80px auto;background:#fff;border:1px solid var(--bd);border-radius:18px;padding:28px 24px;text-align:center}
+#gate.on{display:block}
+#gate b{display:block;font-size:18px;margin-bottom:6px}#gate p{color:#475467;font-size:15px;line-height:1.5}
+#gate a{display:inline-flex;margin-top:18px;height:44px;align-items:center;padding:0 18px;border-radius:11px;background:var(--ink);color:#fff;font-weight:600;text-decoration:none}
+.done{display:flex;gap:10px;align-items:center;background:#ecfdf3;border:1px solid #abefc6;color:#05603a;border-radius:12px;padding:11px 14px;font-size:14px;margin:14px 0 0}
+.page{opacity:0;transition:opacity 200ms ease}.page.on{opacity:1;display:grid}
+a.btn1,a.btn2{display:inline-flex;align-items:center;text-decoration:none}
+a.btn1{color:#fff}a.btn2{color:var(--ink)}
+.ra{flex-wrap:wrap}
+.page{display:none;grid-template-columns:minmax(340px,500px) auto;gap:44px;justify-content:center;align-items:start;padding:28px 24px 40px}
+.task{background:#fff;border:1px solid var(--bd);border-radius:18px;padding:24px 24px 22px}
+.kick{font-size:12px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--grd)}
+.task h1{font-size:25px;letter-spacing:-.02em;margin:6px 0 8px;line-height:1.2}
+.task .lead{color:#475467;font-size:15px;line-height:1.55}
+.task h2{font-size:13px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--mut);margin:22px 0 10px}
+.thread{background:#f6f7f9;border-radius:14px;padding:14px 12px}
+.thread .who{display:flex;align-items:center;gap:10px;font-size:13px;color:var(--mut);margin-bottom:10px}
+.thread .who b{color:var(--ink);font-size:14px;display:block}
+.thread .av{width:34px;height:34px;border-radius:50%;background:#dfe3e8;display:grid;place-items:center;font-weight:700;font-size:12px;color:#475467}
+.b{max-width:86%;padding:9px 13px;border-radius:18px;font-size:14.5px;line-height:1.45;margin:4px 0;width:fit-content}
+.b.in{background:#e9e9eb;border-bottom-left-radius:6px}
+.b.out{background:#2f7cf6;color:#fff;margin-left:auto;border-bottom-right-radius:6px}
+.ts{text-align:center;font-size:11px;color:#98a2b3;margin:10px 0 6px}
+.note{display:flex;gap:11px;background:#fffaeb;border:1px solid #fde7b0;border-radius:12px;padding:12px 14px;font-size:14px;line-height:1.5;color:#5b4a1d;margin-top:12px}
+.note svg{color:#d08a00;margin-top:2px}
+.steps{margin:0;padding-left:20px;color:#344054;font-size:14.5px;line-height:1.6}
+
+/* results */
+#res{display:none;margin-top:22px;scroll-margin-top:72px}
+#res.on{display:block}
+.rh{border-radius:14px;padding:14px 16px;display:flex;gap:12px;align-items:center}
+.rh.fail{background:#fef3f2;border:1px solid #fecdca}
+.rh.pass{background:#ecfdf3;border:1px solid #abefc6}
+.rh .sc{font-size:22px;font-weight:800;letter-spacing:-.02em;flex:none}
+.rh.fail .sc{color:#d92d20}.rh.pass .sc{color:#079455}
+.rh b{display:block;font-size:15px}.rh span{font-size:13.5px;color:#475467}
+.cks{list-style:none;margin-top:10px}
+.cks li{display:flex;gap:11px;padding:10px 2px;border-bottom:1px solid #f0f1f3;font-size:14px;line-height:1.45}
+.cks li:last-child{border-bottom:0}
+.cks .m{width:22px;height:22px;border-radius:50%;display:grid;place-items:center;flex:none;margin-top:1px}
+.cks .ok .m{background:#dcfae6;color:#079455}.cks .no .m{background:#fee4e2;color:#d92d20}
+.cks .m svg{width:13px;height:13px;stroke-width:3}
+.cks b{font-weight:600}.cks .ok b{font-weight:500;color:#344054}
+.cks p{color:#b42318;margin-top:2px}
+.cks .w{display:inline-flex;align-items:center;gap:5px;margin-top:5px;font-size:12.5px;font-weight:600;color:#475467;background:#f2f4f7;border-radius:99px;padding:3px 10px 3px 7px}
+.cks .w svg{width:13px;height:13px}
+.ra{display:flex;gap:10px;margin-top:14px}
+.btn1{height:44px;padding:0 18px;border-radius:11px;background:var(--ink);color:#fff;font-weight:600;font-size:14.5px;transition:transform 160ms cubic-bezier(.23,1,.32,1)}
+.btn2{height:44px;padding:0 18px;border-radius:11px;border:1px solid var(--bd);background:#fff;font-weight:600;font-size:14.5px;transition:transform 160ms cubic-bezier(.23,1,.32,1)}
+.btn1:active,.btn2:active{transform:scale(.97)}
+
+/* ---------- iPhone ---------- */
+#phoneWrap{position:sticky;top:76px}
+#phone{position:absolute;left:0;top:0;width:417px;height:876px;transform-origin:0 0;border-radius:68px;background:linear-gradient(135deg,#5d6265,#23272a 20%,#3a3f42 50%,#1b1e20 80%,#565b5e);box-shadow:0 50px 90px -40px rgba(16,24,40,.55),0 0 0 .6px #8a9093}
+#phone::before{content:'';position:absolute;inset:3px;border-radius:65px;background:#050607}
+#phone .pb{position:absolute;background:#3b4043;border-radius:2px;width:3px}
+#screen{position:absolute;inset:12px;border-radius:56px;overflow:hidden;overflow:clip;background:#fff;color:var(--ink);font-size:14px;isolation:isolate}
+#island{position:absolute;left:50%;top:11px;width:122px;height:35px;margin-left:-61px;border-radius:20px;background:#000;z-index:70}
+#status{position:absolute;left:0;right:0;top:0;height:50px;z-index:65;font-weight:600;font-size:16px;color:#101828;padding:16px 30px 0 44px;display:flex;justify-content:space-between;pointer-events:none}
+#status .ic{display:flex;gap:6px;align-items:center}
+#homebar{position:absolute;left:50%;bottom:8px;width:138px;height:5px;margin-left:-69px;border-radius:5px;background:#101828;z-index:66;pointer-events:none}
+.scr{position:absolute;inset:0;background:#fff;display:none;overflow:hidden;overflow:clip}.scr.on{display:block}
+
+/* ---------- app ---------- */
+.hdr{position:absolute;left:0;right:0;top:0;height:calc(var(--sb) + 52px);background:#f1f3f6;border-bottom:1px solid var(--bd);padding:var(--sb) 16px 0;display:flex;align-items:center;justify-content:center;font-weight:600;font-size:16px;z-index:3}
+.hdr .x{position:absolute;left:10px;bottom:6px;width:40px;height:40px;display:grid;place-items:center}
+.body{position:absolute;left:0;right:0;top:calc(var(--sb) + 52px);bottom:0;overflow-y:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain}
+.inner{padding:12px 14px 130px}
+.lbl{font-size:11px;font-weight:700;letter-spacing:.08em;color:#667085;text-transform:uppercase;margin:20px 0 10px}
+.sub{font-size:12.5px;color:#667085;margin:12px 0 6px;font-weight:500}
+.f{position:relative;background:var(--f);border:1px solid #eaecf0;border-radius:11px;min-height:46px;display:flex;align-items:center;gap:9px;padding:0 14px;font-size:14.5px;transition:border-color 150ms ease}
+.f:focus-within{border-color:#2f7cf6;background:#fff}
+.f input,.f textarea,.f select{border:0;background:transparent;font:inherit;color:inherit;width:100%;outline:none;min-width:0}
+.f input::placeholder,.f textarea::placeholder{color:#98a2b3}
+.f select{appearance:none;-webkit-appearance:none;height:44px;cursor:pointer}
+.f select.empty{color:#98a2b3}
+.f .dd{position:absolute;right:12px;color:#667085;pointer-events:none}
+.f .ico{color:#8b93a1}
+.f.ta{padding:10px 14px;align-items:stretch}
+.f.ta textarea{resize:none;min-height:64px;line-height:20px}
+.f.ta.big textarea{min-height:120px}
+.row{display:flex;gap:10px;align-items:center}.g2{display:grid;grid-template-columns:1fr 1fr;gap:10px}.ml{margin-left:auto}
+.hr{height:1px;background:#e4e7ec;margin:18px 0}
+.mut{color:#667085;font-size:12.5px}
+.newb{flex:none;font-weight:700;font-size:13.5px;padding:0 14px;cursor:pointer}
+.sg{background:var(--f);border:1px solid #eaecf0;border-radius:11px;margin-top:7px;overflow:hidden}
+.sg button{display:block;width:100%;text-align:left;padding:11px 14px;font-weight:600;border-bottom:1px solid #eaecf0}
+.sg button:last-child{border-bottom:0}
+.sg small{display:block;color:#667085;font-weight:400;font-size:12.5px;margin-top:2px}
+.sg .none{padding:11px 14px;color:#98a2b3;font-size:13px}
+.lnk{color:#667085;font-size:12.5px;margin-top:12px;display:inline-block;cursor:pointer}
+.card{background:var(--f);border:1px solid #eaecf0;border-radius:14px;padding:12px 14px}
+.cav{width:42px;height:42px;border-radius:50%;background:#e4e7ec;display:grid;place-items:center;color:#475467}
+.dm{background:#e6e8ec;border-radius:11px;padding:13px 14px;display:flex;align-items:center;gap:10px;border:1.5px solid transparent;cursor:pointer;text-align:left;width:100%}
+.dm small{display:block;font-size:11px;color:#8b93a1;margin-top:2px;font-weight:400}.dm b{font-size:13.5px}
+.dm.on{border-color:var(--gr);background:#e9f9f1}
+.tg{width:46px;height:27px;border-radius:99px;background:#d5d9e0;position:relative;flex:none;transition:background 200ms ease;cursor:pointer}
+.tg::after{content:'';position:absolute;left:2px;top:2px;width:23px;height:23px;border-radius:50%;background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.3);transition:transform 220ms cubic-bezier(.32,.72,0,1)}
+.tg.on{background:var(--gr)}.tg.on::after{transform:translateX(19px)}
+.mon{background:var(--f);border:1px solid #eaecf0;border-radius:12px;padding:12px}
+.mon .mh{display:flex;justify-content:space-between;align-items:center;font-weight:700;font-size:14.5px;margin-bottom:8px}
+.mon .mh button{width:32px;height:32px;display:grid;place-items:center;border-radius:8px}
+.g7{display:grid;grid-template-columns:repeat(7,1fr);text-align:center;font-size:13.5px}
+.g7.wd{font-size:10.5px;color:#98a2b3;font-weight:700;margin-bottom:4px}
+.g7 button,.g7 span{height:34px;display:grid;place-items:center;border-radius:14px}
+.g7 button.past{color:#b4bac4;cursor:default}
+.g7 button.dsel{background:#101828;color:#fff;font-weight:700}
+.g7 button.tdy:not(.dsel){color:var(--grd);font-weight:700}
+.seg3{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.seg3 button{height:40px;border-radius:10px;background:var(--f);display:flex;align-items:center;justify-content:center;gap:5px;font-size:12.5px;color:#667085;border:1.4px solid transparent}
+.seg3 button.on{background:#e6e9ee;border-color:#101828;color:#101828;font-weight:700}
+.chips{display:flex;gap:8px;margin-top:9px}
+.chips button{background:#e4e7ec;border-radius:99px;padding:7px 13px;font-size:11.5px;font-weight:700}
+.info{background:#e6e8ec;border-radius:11px;padding:12px 14px;margin-top:12px;font-size:12.5px;color:#667085;display:flex;gap:8px;align-items:center}
+.opt{display:flex;align-items:center;gap:10px;font-size:14px;width:100%;cursor:pointer}
+.stp{display:flex;align-items:center;background:var(--f);border:1px solid #eaecf0;border-radius:11px;height:44px;padding:0 6px}
+.stp button{width:32px;height:32px;border-radius:50%;background:#fafbfc;display:grid;place-items:center;font-size:19px;line-height:1}
+.stp span{flex:1;text-align:center;font-weight:700;font-size:13px}
+.addon{display:flex;align-items:center;gap:11px;padding:6.5px 0;font-size:13px;width:100%;text-align:left}
+.cb{width:18px;height:18px;border-radius:4px;border:1.6px solid #98a2b3;flex:none;display:grid;place-items:center;color:#fff}
+.addon.on .cb{background:var(--gr);border-color:var(--gr)}
+.cb svg{width:12px;height:12px;stroke-width:3;opacity:0}.addon.on .cb svg{opacity:1}
+.sum{background:#e3e6ea;border-radius:13px;padding:14px;margin-top:14px;font-size:13px;color:#667085}
+.sum .r{display:flex;align-items:center;margin:5px 0;gap:12px}.sum .r b{margin-left:auto;color:#101828;font-weight:500}
+.sum .tot{color:#101828;font-weight:700;font-size:14px;margin-top:12px}.sum .tot b{color:#16b36f;font-weight:800;font-size:17px}
+.seg{display:flex;background:#eceff3;border-radius:11px;padding:3px}
+.seg button{flex:1;text-align:center;padding:9px 0;border-radius:9px;font-size:13px;color:#667085;font-weight:500}
+.seg button.on{background:#fff;color:#101828;font-weight:700;box-shadow:0 1px 3px rgba(0,0,0,.12)}
+.hint{font-size:11px;color:#98a2b3;margin:8px 0;line-height:1.35}
+.qbf{position:absolute;left:0;right:0;bottom:0;background:#f4f6f8;border-top:1px solid var(--bd);display:flex;gap:12px;padding:12px 14px 34px;z-index:5}
+.qbf button{height:48px;display:flex;align-items:center;justify-content:center;border-radius:12px;font-weight:700;font-size:14.5px;transition:transform 160ms cubic-bezier(.23,1,.32,1)}
+.qbf button:active{transform:scale(.97)}
+.qbf .cn{width:31%;border:1px solid #e4e7ec}.qbf .go{flex:1;background:var(--gr);color:#fff}
+
+/* calendar */
+.ctop{position:absolute;top:calc(var(--sb) + 4px);left:0;right:0;height:40px;display:flex;align-items:center;padding:0 8px;gap:4px;font-size:12.5px;font-weight:700}
+.ctop button{display:grid;place-items:center;height:30px;min-width:26px;border-radius:8px}
+.ctop .td{color:#12a366;font-size:11.5px;background:#f1f3f6;padding:0 8px}
+.ctop .ib{width:30px;background:#f1f3f6;color:#475467}
+.cseg{position:absolute;top:calc(var(--sb) + 48px);left:0;right:0;height:44px;background:#f1f3f6;display:grid;grid-template-columns:repeat(4,1fr);gap:7px;padding:6px 8px}
+.cseg span{background:#fff;border-radius:8px;display:grid;place-items:center;font-size:12.5px;font-weight:600;color:#667085;border:1.4px solid #eaecf0}
+.cseg span.on{background:#cdeedd;border-color:#20b977;color:#12a366}
+.csr{position:absolute;top:calc(var(--sb) + 92px);left:0;right:0;height:42px;background:#f1f3f6;display:flex;gap:8px;padding:4px 8px;align-items:center;color:#98a2b3;font-size:12px}
+.csr b{flex:1;height:33px;background:#fff;border-radius:8px;display:flex;align-items:center;gap:6px;padding:0 10px;font-weight:400}
+.csr i{font-style:normal;height:33px;background:#fff;border-radius:8px;display:flex;align-items:center;gap:5px;padding:0 10px;color:#475467;font-weight:600}
+.cst{position:absolute;top:calc(var(--sb) + 134px);left:0;right:0;height:56px;background:#f1f3f6;display:flex;gap:8px;padding:4px 8px;border-bottom:1px solid #eaecf0}
+.cst span{width:54px;height:46px;border-radius:9px;background:#fff;border-bottom:2.5px solid;text-align:center;font-size:15px;font-weight:700;padding-top:6px}
+.cst small{display:block;font-size:8.5px;color:#98a2b3;font-weight:500;margin-top:2px}
+.cgrid{position:absolute;top:calc(var(--sb) + 190px);left:0;right:0;bottom:0;background:#fbfefd;overflow-y:auto}
+.cgrid .in{position:relative;height:844px}
+.cgrid .h{position:absolute;left:54px;right:0;border-top:1px solid #e7ebef}
+.cgrid .tl{position:absolute;left:8px;font-size:9.5px;color:#98a2b3;margin-top:5px}
+.cgrid .vl{position:absolute;left:54px;top:0;bottom:0;border-left:1px solid #e7ebef}
+.blk{position:absolute;border-radius:5px;padding:6px 7px;font-size:10px;line-height:15px;color:#667085;overflow:hidden;--c:var(--c-assigned);background:color-mix(in srgb,var(--c) 14%,#fff);border-left:3.5px solid var(--c)}
+.blk .tm{color:var(--c);font-weight:700;font-size:11px;display:flex;gap:3px;align-items:center}
+.blk .nm{color:#344054;font-weight:600;font-size:11px}
+.blk .gs{background:#5b4fd0;color:#fff;font-size:7.5px;border-radius:3px;padding:1px 4px;margin-left:4px;font-weight:700}
+.blk .na{color:#e08a00;font-weight:700}.blk .as{display:none;color:#344054}
+.blk .dt{display:none;position:absolute;right:5px;top:5px;background:#55575b;color:#fff;font-size:8.5px;font-weight:700;border-radius:3px;padding:0 5px}
+.blk[data-st=draft]{--c:#8d9197;background:#3a3b3e;color:#a9adb3}.blk[data-st=draft] .nm{color:#d8dadd}.blk[data-st=draft] .dt{display:block}
+.blk[data-st=pending]{--c:var(--c-pending);outline:2px solid #f0a020;outline-offset:-2px;border-left-width:4px}
+.blk[data-st=assigned] .na{display:none}.blk[data-st=assigned] .as{display:block}
+.blk.new{animation:pop 420ms cubic-bezier(.23,1,.32,1) both}
+@keyframes pop{from{opacity:0;transform:scale(.96)}}
+.fab{position:absolute;right:18px;bottom:108px;width:56px;height:56px;border-radius:50%;background:var(--gr);display:grid;place-items:center;color:#072417;box-shadow:0 6px 16px rgba(0,0,0,.2);z-index:4;transition:transform 160ms cubic-bezier(.23,1,.32,1)}
+.fab:active{transform:scale(.94)}.fab svg{width:26px;height:26px}
+.tabbar{position:absolute;left:22px;right:22px;bottom:26px;height:62px;border-radius:99px;background:#161718;display:flex;justify-content:space-around;align-items:center;color:#8d9197;font-size:9px;z-index:4;padding:0 8px;box-shadow:0 8px 20px rgba(0,0,0,.28)}
+.tabbar span{display:flex;flex-direction:column;align-items:center;gap:3px;width:50px;padding:6px 0;border-radius:20px;position:relative}
+.tabbar span.on{color:#fff;background:#303235}
+.tabbar em{position:absolute;right:5px;top:0;background:var(--rd);color:#fff;font-style:normal;font-size:8px;font-weight:700;border-radius:9px;padding:1px 4px}
+
+/* sheet, alert, toast */
+.dim{position:absolute;inset:0;background:rgba(0,0,0,.4);z-index:20;opacity:0;pointer-events:none;transition:opacity 250ms ease}
+.dim.on{opacity:1;pointer-events:auto}
+.sheet{position:absolute;left:0;right:0;bottom:0;background:#f4f6f8;border-radius:22px 22px 0 0;z-index:21;padding:20px 16px 40px;transform:translateY(100%);visibility:hidden;transition:transform 380ms cubic-bezier(.32,.72,0,1),visibility 0s 380ms}
+.sheet.on{transform:none;visibility:visible;transition:transform 380ms cubic-bezier(.32,.72,0,1)}
+.sheet h3{font-size:16.5px;font-weight:700;margin-bottom:12px}
+.svi{display:flex;align-items:center;gap:13px;padding:9px 4px;color:#12a366;width:100%;text-align:left}
+.svi div{color:#101828;font-weight:700;font-size:14px}
+.svr{display:flex;align-items:center;gap:12px;padding:9px 4px;color:#c3a569;font-size:13.5px}
+.svr em{margin-left:auto;font-style:normal;font-size:9px;font-weight:700;color:#e0a030;background:#fdf3df;border-radius:5px;padding:3px 7px}
+#alert{position:absolute;inset:0;z-index:80;display:none;place-items:center;background:rgba(0,0,0,.3)}
+#alert.on{display:grid}
+#alert>div{width:270px;background:rgba(242,242,247,.97);border-radius:14px;text-align:center;overflow:hidden;animation:al 200ms cubic-bezier(.23,1,.32,1) both}
+@keyframes al{from{opacity:0;transform:scale(1.08)}}
+#alert .t{font-weight:600;font-size:16px;padding:18px 16px 4px}#alert .m{font-size:13px;padding:0 16px 16px;line-height:1.4}
+#alert button{display:block;width:100%;border-top:1px solid #d1d1d6;height:44px;color:#0a7aff;font-size:16px;font-weight:600}
+#toast{visibility:hidden;position:absolute;left:14px;right:14px;top:calc(var(--sb) + 4px);z-index:60;background:#101828;color:#fff;border-radius:14px;padding:12px 14px;font-size:13.5px;font-weight:600;display:flex;gap:9px;align-items:center;transform:translateY(-140%);opacity:0;transition:transform 400ms cubic-bezier(.23,1,.32,1),opacity 300ms ease,visibility 0s 400ms}
+#toast.on{transform:none;opacity:1;visibility:visible;transition:transform 400ms cubic-bezier(.23,1,.32,1),opacity 300ms ease}
+#toast svg{color:var(--gr)}
+
+@media (max-width:899px){
+  .page.on{grid-template-columns:1fr;padding:12px;gap:16px}
+  .top{padding:0 12px}
+  .task{padding:18px 16px}
+  #phoneWrap{position:static;width:auto!important;height:auto!important}
+  #phone{position:relative;transform:none!important;width:100%;max-width:440px;height:min(820px,calc(100svh - 24px));margin:0 auto;background:none;box-shadow:none;border-radius:0}
+  #phone::before,#phone .pb,#island,#status,#homebar{display:none}
+  #screen{inset:0;border-radius:22px;border:1px solid var(--bd);--sb:6px}
+  .qbf{padding-bottom:12px}.tabbar{bottom:12px}.fab{bottom:92px}
+  .f input,.f textarea,.f select{font-size:16px}
+}
+</style></head>
+<body>
+<header class="top"><a id="back" href="../portal/training"><svg class="i" viewBox="0 0 24 24" style="width:18px;height:18px"><path d="M15 18l-6-6 6-6"/></svg><span style="margin:0;color:inherit;font-size:inherit" id="back-t">Back to training</span></a><span>Cleanse Careers</span></header>
+<div id="gate"><b id="gate-t">Loading…</b><p id="gate-m"></p><a id="gate-a" href="../portal/training" style="display:none">Go back</a></div>
+<div class="page" id="page">
+  <section class="task" id="task">
+    <div class="kick" id="kick">Practice task</div>
+    <h1>Create a draft booking</h1>
+    <p class="lead">A new client, Jessica, texted the business line. Read her messages, then create her booking in the app, the way the <span id="lead-m">module</span> video showed you. When you're done, tap <b>Create</b> at the bottom of the form. The portal checks your work.</p>
+    <div id="already"></div>
+    <h2>Her messages</h2>
+    <div class="thread" id="thread"></div>
+    <div class="note"><svg class="i" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 8v.2"/></svg><div>Nothing is confirmed yet, and Jessica hasn't paid a deposit. You estimated <b>4 to 4.5 hours</b> for this job.</div></div>
+    <div id="res"></div>
+  </section>
+  <div id="phoneWrap"><div id="phone">
+    <i class="pb" style="left:-2px;top:170px;height:32px"></i><i class="pb" style="left:-2px;top:228px;height:62px"></i><i class="pb" style="left:-2px;top:304px;height:62px"></i><i class="pb" style="right:-2px;top:250px;height:96px"></i>
+    <div id="screen">
+      <div id="island"></div>
+      <div id="status"><span>9:41</span><span class="ic"><svg width="18" height="12" viewBox="0 0 18 12"><rect x="0" y="8" width="3" height="4" rx="1" fill="currentColor"/><rect x="5" y="5.5" width="3" height="6.5" rx="1" fill="currentColor"/><rect x="10" y="3" width="3" height="9" rx="1" fill="currentColor"/><rect x="15" y="0" width="3" height="12" rx="1" fill="currentColor"/></svg><svg width="16" height="12" viewBox="0 0 16 12"><path d="M8 11.5l2.2-2.6a3.2 3.2 0 0 0-4.4 0zM3.6 6.6a6.4 6.4 0 0 1 8.8 0l1.5-1.7a8.7 8.7 0 0 0-11.8 0zM.5 3a11 11 0 0 1 15 0L16 2.4" fill="currentColor"/></svg><svg width="26" height="12" viewBox="0 0 26 12"><rect x=".5" y=".5" width="22" height="11" rx="3.5" fill="none" stroke="currentColor" opacity=".4"/><rect x="2" y="2" width="17" height="8" rx="2" fill="currentColor"/><rect x="24" y="4" width="1.6" height="4" rx=".8" fill="currentColor" opacity=".5"/></svg></span></div>
+      <div class="scr on" id="s-cal"></div>
+      <div class="scr" id="s-qb"></div>
+      <div class="dim" id="dim"></div>
+      <div class="sheet" id="sheet"></div>
+      <div id="toast"></div>
+      <div id="alert"><div><div class="t" id="al-t"></div><div class="m" id="al-m"></div><button type="button" id="al-ok">OK</button></div></div>
+      <div id="homebar"></div>
+    </div>
+  </div></div>
+</div>
+<script>
+/* ---------- data ---------- */
+const I = {
+  plus:'<path d="M12 5v14M5 12h14"/>', left:'<path d="M15 18l-6-6 6-6"/>', right:'<path d="M9 18l6-6-6-6"/>', down:'<path d="M6 9l6 6 6-6"/>',
+  search:'<circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/>', bell:'<path d="M6 8a6 6 0 0 1 12 0c0 7 3 8 3 8H3s3-1 3-8"/><path d="M10 21h4"/>',
+  home:'<path d="M3 11l9-8 9 8v10H3z"/>', cal:'<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/>',
+  users:'<circle cx="9" cy="8" r="4"/><path d="M2 21a7 7 0 0 1 14 0M17 4a4 4 0 0 1 0 8M22 21a7 7 0 0 0-4-6"/>', spark:'<path d="M12 3v4M12 17v4M3 12h4M17 12h4M6 6l2.5 2.5M15.5 15.5L18 18M6 18l2.5-2.5M15.5 8.5L18 6"/>',
+  grid:'<rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/>',
+  pin:'<path d="M12 21s-7-6.5-7-12a7 7 0 0 1 14 0c0 5.5-7 12-7 12z"/><circle cx="12" cy="9" r="2.5"/>', check:'<path d="M5 12l5 5L20 7"/>',
+  clock:'<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>', eye:'<path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/>',
+  x:'<path d="M6 6l12 12M18 6L6 18"/>', refresh:'<path d="M20 12a8 8 0 1 1-2.3-5.7M20 4v5h-5"/>', user:'<circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/>',
+  info:'<circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 8v.2"/>', cam:'<path d="M4 8h4l2-3h4l2 3h4v11H4z"/><circle cx="12" cy="13" r="3.4"/>',
+  bubble:'<path d="M20 11a8 8 0 1 0-3.5 6.6L20 19l-.8-3.4A8 8 0 0 0 20 11z"/>', play:'<circle cx="12" cy="12" r="9"/><path d="M10 8l6 4-6 4z"/>',
+};
+const ic = (n, s = 18, st = '') => `<svg class="i" viewBox="0 0 24 24" style="width:${s}px;height:${s}px;${st}">${I[n]}</svg>`;
+const esc = (s) => String(s ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+const $ = (s, r = document) => r.querySelector(s);
+
+const TASK = 'draft-booking';
+const ROOT = location.pathname.replace(/\/practice\/[^/]*$/, '');
+const API = ROOT + '/api/practice/' + TASK;
+const MID = new URLSearchParams(location.search).get('m') || '';
+let CFG = null, ME = 'You', MY_ADMIN = 'You (you)', ADMINS = [];
+const SERVICES = ['Regular Cleaning', 'Deep Cleaning', 'Move-In/Out Cleaning', 'Post-Renovation Cleaning', 'Airbnb Cleaning', 'Office Cleaning'];
+const ADDONS = ['Inside Microwave (Est. $20)', 'Inside Fridge (Est. $30)', 'Inside Oven (Est. $30)', 'Inside Cabinets (Est. $10 per cabinet)', 'Regular Balcony Cleaning (Est. $50)', 'Laundry (Est. $30)', 'Heavy Pet Hair (Est. $30)'];
+const CLIENTS = [['Sarah Miller', '(647) 555-0118'], ['Noah Williams', '(416) 555-0163'], ['Olivia Brown', '(905) 555-0124'], ['Liam Chen', '(437) 555-0191'], ['Emily Davis', '(416) 555-0142']];
+const TIMES = []; for (let m = 7 * 60; m <= 20 * 60; m += 30) { const h = Math.floor(m / 60), mm = m % 60; TIMES.push(`${(h + 11) % 12 + 1}:${String(mm).padStart(2, '0')} ${h < 12 ? 'AM' : 'PM'}`); }
+const tmin = (t) => { const m = /^(\d+):(\d+) (AM|PM)$/.exec(t || ''); if (!m) return null; return ((+m[1] % 12) + (m[3] === 'PM' ? 12 : 0)) * 60 + +m[2]; };
+
+const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
+const WD = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
+let today, TUE, WED;
+const addDays = (d, n) => { const x = new Date(d); x.setDate(x.getDate() + n); return x; };
+const dkey = (d) => `${d.getFullYear()}-${d.getMonth() + 1}-${d.getDate()}`;
+const ord = (n) => n + ([, 'st', 'nd', 'rd'][n % 100 > 10 && n % 100 < 14 ? 0 : n % 10] || 'th');
+
+/* her messages */
+function renderThread() {
+const MSGS = [
+  ['ts', 'Yesterday 6:12 PM'],
+  ['in', 'Hi! I found you on Google. I need a deep cleaning for my condo. Do you have anything next week?'],
+  ['out', 'Hi! Thanks for reaching out, happy to help. May I have your name, your address and the size of your place?'],
+  ['in', "I'm Jessica Taylor. It's 88 Sample Street, unit 1204, Toronto, M5V 1A1. 2 bedrooms, 1 bathroom, a kitchen and a living room."],
+  ['in', `Tuesday the ${ord(TUE.getDate())} or Wednesday the ${ord(WED.getDate())} both work for me. The cleaner can start any time between 9 and 11 in the morning.`],
+  ['out', "Thank you! For a deep clean of your place, I'd estimate about 4 to 4.5 hours."],
+  ['in', "Great. The buzzer code is 3315, and there's visitor parking, spot 12. I have a cat, so please keep the balcony door closed 🙂"],
+];
+$('#thread').innerHTML = `<div class="who"><span class="av">JT</span><div><b>(416) 555-0187</b>Text messages</div></div>` + MSGS.map(([k, t]) => k === 'ts' ? `<div class="ts">${t}</div>` : `<div class="b ${k}">${esc(t)}</div>`).join('');
+}
+
+/* ---------- state ---------- */
+let S;
+function fresh() {
+  return {
+    cm: 'search', q: '', cname: '', cphone: '', cmail: '', sel: null,
+    draft: false, dates: [], mon: new Date(today.getFullYear(), today.getMonth(), 1),
+    tp: 'spec', start: '9:00 AM', from: '', to: '',
+    photos: false, addr: '', apt: '', city: '', prov: '', post: '',
+    svc: '', adm: '', an: '', acc: '', park: '', ci: '',
+    rooms: { bed: 0, bath: 0, half: 0, kit: 0, lr: 0, cl: 1 }, addons: [], tax: true,
+    ov: 'auto', rate: '', hh: '', mm: '', flat: '',
+  };
+}
+let calDay;
+let created = null; // the booking on the calendar
+
+/* ---------- calendar screen ---------- */
+const RH = 59, H0 = 7;
+let BASE = [];
+function makeBase() {
+  BASE = [
+  [dkey(today), 'assigned', 9, 15, 0, 1, 'Sarah', 'Move-In/Out Cleaning', 'Priya Shah', 'Example Road'],
+  [dkey(TUE), 'assigned', 8, 11, 0, .5, 'Noah', 'Regular Cleaning', 'Grace Mensah', 'Sample Avenue'],
+  [dkey(TUE), 'pending', 12, 15, 0, .5, 'Olivia', 'Airbnb Cleaning', '', 'Demo Street'],
+  [dkey(WED), 'pending', 10, 13, 0, .5, 'Liam', 'Deep Cleaning', '', 'Example Road'],
+  ];
+}
+function blk(st, a, b, c, w, nm, svc, cl, ad, extra = '') {
+  const h = Math.floor(a), m = Math.round((a - h) * 60);
+  return `<div class="blk ${extra}" data-st="${st}" style="left:calc(54px + (100% - 54px) * ${c} + 2px);width:calc((100% - 54px) * ${w} - 4px);top:${(a - H0) * RH + 1}px;height:${(b - a) * RH - 2}px"><div class="tm">${ic('clock', 10)}${String(h).padStart(2, '0')}:${String(m).padStart(2, '0')}</div><div class="nm">${esc(nm)}<span class="gs">Guest</span></div><div style="font-style:italic">${esc(svc)}</div><div class="na">⚠ Not assigned</div><div class="as">${esc(cl)}</div><div>${esc(ad)}</div><span class="dt">DRAFT</span></div>`;
+}
+function renderCal(scrollTo) {
+  const k = dkey(calDay);
+  let blocks = BASE.filter((b) => b[0] === k).map((b) => blk(...b.slice(1)));
+  if (created && created.key === k) blocks.push(blk(created.st, created.a, created.b, created.c, created.w, created.nm, created.svc, '', created.ad, 'new'));
+  let g = '';
+  for (let h = H0; h <= 20; h++) g += `<div class="h" style="top:${(h - H0) * RH}px"></div><div class="tl" style="top:${(h - H0) * RH}px">${(h + 11) % 12 + 1}:00 ${h < 12 ? 'AM' : 'PM'}</div>`;
+  $('#s-cal').innerHTML = `<div class="ctop"><button type="button" data-a="dprev" aria-label="Previous day">${ic('left', 18)}</button><span style="white-space:nowrap">${WD[calDay.getDay()]}, ${MONTHS[calDay.getMonth()]} ${calDay.getDate()}, ${calDay.getFullYear()}</span><button type="button" data-a="dnext" aria-label="Next day">${ic('right', 18)}</button><button type="button" class="td ml" data-a="dtoday">Today</button><span class="ib" style="display:grid;place-items:center;height:30px;border-radius:8px">${ic('cal', 15)}</span><span class="ib" style="display:grid;place-items:center;height:30px;border-radius:8px">${ic('refresh', 15)}</span></div>
+  <div class="cseg"><span class="on">Day</span><span>3 Day</span><span>Week</span><span>Month</span></div>
+  <div class="csr"><b>${ic('search', 15)}Search by name, phone, email…</b><i>${ic('eye', 13)}Cancelled</i></div>
+  <div class="cst"><span style="border-color:#3b82f6;color:#3b82f6">1<small>Active</small></span><span style="border-color:#f0a020;color:#e59310">${created && created.st === 'pending' ? 4 : 3}<small>Pending</small></span><span style="border-color:#f0a020;color:#e59310">5<small>Unassign</small></span><span style="border-color:#a21caf;color:#a21caf">1<small>Cleaners</small></span></div>
+  <div class="cgrid" id="cgrid"><div class="in">${g}<div class="vl"></div>${blocks.join('')}</div></div>
+  <button type="button" class="fab" data-a="fab" aria-label="New booking">${ic('plus', 26)}</button>
+  <div class="tabbar">${[['home', 'Home'], ['cal', 'Calendar'], ['bell', 'Inbox'], ['bubble', 'Support'], ['users', 'Clients'], ['grid', 'More']].map(([i, n]) => `<span class="${n === 'Calendar' ? 'on' : ''}">${ic(i, 20)}${n}${n === 'Inbox' ? '<em>3</em>' : ''}</span>`).join('')}</div>`;
+  const cg = $('#cgrid'); cg.scrollTop = scrollTo != null ? Math.max(0, (scrollTo - H0) * RH - 40) : RH;
+}
+
+/* ---------- service sheet ---------- */
+function openSheet() {
+  $('#sheet').innerHTML = `<h3>New Booking — Choose Service</h3><button type="button" class="svi" data-a="svc-int">${ic('home', 23)}<div>Interior Cleaning<div class="mut" style="font-weight:400;margin-top:2px">Regular, deep clean, move-in/out</div></div><span class="ml" style="color:#98a2b3">${ic('right', 17)}</span></button><div class="lbl">Specialty services</div>${['Grout Cleaning', 'Exterior Windows', 'Gutters', 'Upholstery', 'Mattress Cleaning', 'Garbage Bins', 'Pressure Wash'].map((n) => `<div class="svr">${ic('grid', 17)}${n}<em>COMING SOON</em></div>`).join('')}`;
+  $('#dim').classList.add('on'); $('#sheet').classList.add('on');
+}
+function closeSheet() { $('#dim').classList.remove('on'); $('#sheet').classList.remove('on'); }
+
+/* ---------- quick booking form ---------- */
+const inp = (k, ph, o = {}) => `<div class="f">${o.icon ? `<span class="ico">${ic(o.icon, 17)}</span>` : ''}<input data-k="${k}" value="${esc(S[k])}" placeholder="${esc(ph)}" ${o.type ? `type="${o.type}"` : ''} ${o.im ? `inputmode="${o.im}"` : ''} autocomplete="off"></div>`;
+const txa = (k, ph, big) => `<div class="f ta ${big ? 'big' : ''}"><textarea data-k="${k}" placeholder="${esc(ph)}">${esc(S[k])}</textarea></div>`;
+const sel = (k, ph, opts) => `<div class="f"><select data-k="${k}" class="${S[k] ? '' : 'empty'}"><option value="">${esc(ph)}</option>${opts.map((o) => `<option ${S[k] === o ? 'selected' : ''}>${esc(o)}</option>`).join('')}</select><span class="dd">${ic('down', 16)}</span></div>`;
+const stp = (k, l, unit) => `<div><div class="sub">${l}</div><div class="stp"><button type="button" data-a="dec" data-r="${k}" aria-label="Less">−</button><span id="rv-${k}">${S.rooms[k]} ${unit(S.rooms[k])}</span><button type="button" data-a="inc" data-r="${k}" aria-label="More">+</button></div></div>`;
+const UNITS = { bed: () => 'Bed', bath: () => 'Bath', half: () => 'Half Baths', kit: () => 'Kitchen', lr: () => 'LR', cl: (n) => n === 1 ? 'Cleaner' : 'Cleaners' };
+
+function buildForm() {
+  $('#s-qb').innerHTML = `<div class="hdr"><button type="button" class="x" data-a="close" aria-label="Close">${ic('x', 21)}</button>Quick Booking - Admin</div>
+  <div class="body" id="qb-body"><div class="inner">
+    <div class="lbl" style="margin-top:6px">Customer</div><div id="cust"></div>
+    <div class="hr"></div><div class="lbl">Schedule</div>
+    <button type="button" class="dm" id="dm" data-a="draft"><div><b>Draft Booking Mode</b><small>Offer flexible dates — cleaner picks their availability</small></div><span class="tg ml"></span></button>
+    <div class="sub">Date</div><div class="mon" id="mon"></div>
+    <div class="sub">Time Preference</div><div class="seg3" id="tps"><button type="button" data-a="tp" data-v="spec">${ic('clock', 13)}Specific Time</button><button type="button" data-a="tp" data-v="range">${ic('refresh', 13)}Time Range</button><button type="button" data-a="tp" data-v="all">${ic('spark', 13)}All Day</button></div>
+    <div id="tpb"></div>
+    <div class="hr"></div><div class="lbl">Options</div>
+    <button type="button" class="opt" data-a="photos">${ic('cam', 19)}Require Before/After Photos<span class="tg ml" id="ph-tg"></span></button>
+    <div class="hr"></div><div class="lbl">Location</div>
+    ${inp('addr', 'Start typing address…', { icon: 'pin' })}<div style="height:9px"></div>${inp('apt', 'Apt / Unit / Suite (optional)')}
+    <div style="display:grid;grid-template-columns:2fr 1fr;gap:10px"><div><div class="sub">City</div>${inp('city', 'Toronto')}</div><div><div class="sub">Province</div>${inp('prov', 'ON')}</div></div>
+    <div class="sub">Postal Code</div>${inp('post', 'M5V 2K7')}
+    <div class="hr"></div><div class="lbl">Job details</div>
+    <div class="sub" style="margin-top:0">Service Type</div>${sel('svc', 'Select service type', SERVICES)}
+    <div class="sub">Assigned Admin *</div>${sel('adm', 'Select assigned admin', ADMINS)}
+    <div class="sub">Admin Notes</div>${txa('an', 'Internal notes for this booking…')}
+    <div class="sub">Access Information (Optional)</div>${txa('acc', 'e.g. Door code, key location, buzzer number…')}
+    <div class="sub">Parking Instructions (Optional)</div>${txa('park', 'e.g. Street parking, visitor spot #, garage code…')}
+    <div class="sub">Cleaner Instructions (Optional)</div>${txa('ci', 'e.g. Special cleaning requests, areas to focus on, things to avoid…', 1)}
+    <div class="hr"></div><div class="lbl">Pricing</div>
+    <div class="g2">${stp('bed', 'Bedrooms', UNITS.bed)}${stp('bath', 'Bathrooms', UNITS.bath)}${stp('half', 'Half Baths', UNITS.half)}${stp('kit', 'Kitchens', UNITS.kit)}</div>
+    ${stp('lr', 'Living Rooms', UNITS.lr)}<div class="sub">Other Rooms</div><div class="stp" style="justify-content:center;color:#667085"><span style="flex:none;font-weight:600">+ Add another room</span></div>${stp('cl', 'Number of Cleaners', UNITS.cl)}
+    <div class="sub">Add-on Services</div><div id="adds">${ADDONS.map((n, i) => `<button type="button" class="addon ${S.addons.includes(i) ? 'on' : ''}" data-a="addon" data-i="${i}"><span class="cb">${ic('check', 12)}</span>${n}</button>`).join('')}</div>
+    <div class="sum" id="sum"></div>
+    <div class="hr"></div><div class="sub" style="margin-top:0">Override Pricing</div>
+    <div class="seg" id="ovs"><button type="button" data-a="ov" data-v="auto">Auto</button><button type="button" data-a="ov" data-v="hourly">Hourly</button><button type="button" data-a="ov" data-v="flat">Flat</button></div>
+    <div id="ovb"></div>
+  </div></div>
+  <div class="qbf"><button type="button" class="cn" data-a="close">Cancel</button><button type="button" class="go" id="go" data-a="create">Create Booking</button></div>`;
+  renderCust(); renderDraft(); renderMon(); renderTP(); renderPhotos(); renderOv(); renderSum();
+}
+function renderCust() {
+  let h;
+  if (S.cm === 'sel') {
+    const [n, p] = CLIENTS[S.sel];
+    h = `<div class="card row"><span class="cav">${ic('user', 21)}</span><div style="font-weight:700">${n}<div class="mut" style="font-weight:400">${p}</div></div><button type="button" class="ml mut" data-a="cchange">Change</button></div>`;
+  } else if (S.cm === 'new') {
+    h = `${inp('cname', 'Customer Name *')}<div style="height:9px"></div>${inp('cphone', 'Phone Number *', { type: 'tel', im: 'tel' })}<div style="height:9px"></div>${inp('cmail', 'Email (Optional)', { type: 'email' })}<button type="button" class="lnk" data-a="ccancel">Cancel</button>`;
+  } else {
+    const q = S.q.trim().toLowerCase();
+    const hits = q.length >= 2 ? CLIENTS.map((c, i) => [c, i]).filter(([c]) => c[0].toLowerCase().includes(q) || c[1].replace(/\D/g, '').includes(q.replace(/\D/g, '') || '#')) : null;
+    h = `<div class="row"><div style="flex:1">${inp('q', 'Search client…', { icon: 'search' })}</div><button type="button" class="f newb" data-a="cnew">${ic('plus', 16)}New</button></div><div id="hits">${hitsHtml(hits)}</div>`;
+  }
+  $('#cust').innerHTML = h;
+}
+function hitsHtml(hits) {
+  if (!hits) return '';
+  return `<div class="sg">${hits.length ? hits.map(([c, i]) => `<button type="button" data-a="cpick" data-i="${i}">${c[0]}<small>${c[1]}</small></button>`).join('') : '<div class="none">No clients found</div>'}</div>`;
+}
+function renderDraft() {
+  $('#dm').classList.toggle('on', S.draft); $('#dm .tg').classList.toggle('on', S.draft);
+  $('#go').textContent = S.draft ? 'Create Draft Booking' : 'Create Booking';
+}
+function renderMon() {
+  const m = S.mon, first = new Date(m.getFullYear(), m.getMonth(), 1), n = new Date(m.getFullYear(), m.getMonth() + 1, 0).getDate();
+  let cells = '<span></span>'.repeat(first.getDay());
+  for (let d = 1; d <= n; d++) {
+    const dt = new Date(m.getFullYear(), m.getMonth(), d), k = dkey(dt), past = dt < today;
+    cells += `<button type="button" class="${past ? 'past' : ''} ${S.dates.includes(k) ? 'dsel' : ''} ${k === dkey(today) ? 'tdy' : ''}" ${past ? 'disabled' : `data-a="day" data-k="${k}"`}>${d}</button>`;
+  }
+  const canBack = m > new Date(today.getFullYear(), today.getMonth(), 1);
+  $('#mon').innerHTML = `<div class="mh"><button type="button" data-a="mprev" ${canBack ? '' : 'style="opacity:.3" disabled'} aria-label="Previous month">${ic('left', 18)}</button><span>${MONTHS[m.getMonth()]} ${m.getFullYear()}</span><button type="button" data-a="mnext" aria-label="Next month">${ic('right', 18)}</button></div><div class="g7 wd"><span>S</span><span>M</span><span>T</span><span>W</span><span>T</span><span>F</span><span>S</span></div><div class="g7">${cells}</div>`;
+}
+const tsel = (k, ph) => `<div class="f"><select data-k="${k}" class="${S[k] ? '' : 'empty'}"><option value="">${ph}</option>${TIMES.map((t) => `<option ${S[k] === t ? 'selected' : ''}>${t}</option>`).join('')}</select><span class="dd">${ic('down', 16)}</span></div>`;
+function renderTP() {
+  document.querySelectorAll('#tps button').forEach((b) => b.classList.toggle('on', b.dataset.v === S.tp));
+  let h = '';
+  if (S.tp === 'spec') h = `<div class="sub">Start Time</div>${tsel('start', 'Select')}`;
+  else if (S.tp === 'range') h = `<div class="g2"><div><div class="sub">From</div>${tsel('from', 'Select')}</div><div><div class="sub">To</div>${tsel('to', 'Select')}</div></div><div class="chips">${[2, 3, 4, 6].map((x) => `<button type="button" data-a="chip" data-v="${x}">${x} hrs</button>`).join('')}</div>`;
+  else h = `<div class="info">${ic('info', 15)}Cleaner can arrive any time during the day</div>`;
+  $('#tpb').innerHTML = h;
+}
+function renderPhotos() { $('#ph-tg').classList.toggle('on', S.photos); }
+function estHours() {
+  const r = S.rooms, f = { 'Deep Cleaning': 1.4, 'Move-In/Out Cleaning': 1.6, 'Post-Renovation Cleaning': 1.8 }[S.svc] || 1;
+  let h = (0.4 + 0.75 * r.bed + 0.9 * r.bath + 0.4 * r.half + 0.8 * r.kit + 0.45 * r.lr) * f;
+  h += S.addons.length * 0.4;
+  return h / Math.max(1, r.cl);
+}
+const money = (x) => '$' + x.toFixed(2);
+function subtotal() {
+  if (S.ov === 'hourly') return (parseFloat(S.rate) || 0) * ((parseInt(S.hh) || 0) + (parseInt(S.mm) || 0) / 60);
+  if (S.ov === 'flat') return parseFloat(S.flat) || 0;
+  return estHours() * 41.5;
+}
+function renderSum() {
+  const e = estHours(), sub = subtotal(), tx = S.tax ? sub * 0.13 : 0;
+  const any = Object.entries(S.rooms).some(([k, v]) => k !== 'cl' && v > 0);
+  $('#sum').innerHTML = `${any ? `<div class="r"><span>Est. Service Time Range</span><b>${(e * .92).toFixed(1)} – ${(e * 1.12).toFixed(1)} hrs ($${Math.round(e * .92 * 41.5)} – $${Math.round(e * 1.12 * 41.5)})</b></div>` : ''}<div class="r">Subtotal<b>${money(sub)}</b></div><div class="r">Tax (13%)<button type="button" class="tg ${S.tax ? 'on' : ''}" data-a="tax" aria-label="Tax"></button><b>${money(tx)}</b></div><div class="r tot">Total<b>${money(sub + tx)}</b></div>`;
+  const hint = $('#sugg'); if (hint) hint.textContent = sugText();
+}
+function sugText() { const e = estHours(), h = Math.floor(e), m = Math.round((e - h) * 60); return `Suggested: ${h} hours ${m} minutes based on rooms & add-ons`; }
+function renderOv() {
+  document.querySelectorAll('#ovs button').forEach((b) => b.classList.toggle('on', b.dataset.v === S.ov));
+  let h = '';
+  if (S.ov === 'hourly') h = `<div style="display:grid;grid-template-columns:1.3fr 1fr 1fr;gap:9px"><div><div class="sub">Hourly Rate ($)</div>${inp('rate', '0.00', { im: 'decimal' })}</div><div><div class="sub">Hours</div>${inp('hh', '0', { im: 'numeric' })}</div><div><div class="sub">Minutes</div>${inp('mm', '00', { im: 'numeric' })}</div></div><div class="hint" id="sugg">${sugText()}</div>`;
+  else if (S.ov === 'flat') h = `<div class="sub">Flat Price ($)</div>${inp('flat', '0.00', { im: 'decimal' })}`;
+  $('#ovb').innerHTML = h;
+}
+
+/* ---------- events ---------- */
+const screen = $('#screen');
+function show(id) { document.querySelectorAll('.scr').forEach((s) => s.classList.toggle('on', s.id === id)); }
+function alertBox(t, m) { $('#al-t').textContent = t; $('#al-m').textContent = m; $('#alert').classList.add('on'); }
+$('#al-ok').onclick = () => $('#alert').classList.remove('on');
+$('#dim').onclick = closeSheet;
+let toastT;
+function toast(msg) { const t = $('#toast'); t.innerHTML = ic('check', 18) + esc(msg); t.classList.add('on'); clearTimeout(toastT); toastT = setTimeout(() => t.classList.remove('on'), 2600); }
+
+screen.addEventListener('input', (e) => {
+  const k = e.target.dataset.k; if (!k) return;
+  S[k] = e.target.value;
+  if (e.target.tagName === 'SELECT') e.target.classList.toggle('empty', !S[k]);
+  if (k === 'q') { const q = S.q.trim().toLowerCase(); const hits = q.length >= 2 ? CLIENTS.map((c, i) => [c, i]).filter(([c]) => c[0].toLowerCase().includes(q) || (q.replace(/\D/g, '') && c[1].replace(/\D/g, '').includes(q.replace(/\D/g, '')))) : null; $('#hits').innerHTML = hitsHtml(hits); }
+  if (['rate', 'hh', 'mm', 'flat', 'svc'].includes(k)) renderSum();
+});
+screen.addEventListener('change', (e) => { const k = e.target.dataset.k; if (k) { S[k] = e.target.value; if (k === 'svc') renderSum(); } });
+screen.addEventListener('click', (e) => {
+  const b = e.target.closest('[data-a]'); if (!b) return;
+  const a = b.dataset.a;
+  if (a === 'dprev' || a === 'dnext') { calDay = addDays(calDay, a === 'dprev' ? -1 : 1); renderCal(); }
+  else if (a === 'dtoday') { calDay = new Date(today); renderCal(); }
+  else if (a === 'fab') openSheet();
+  else if (a === 'svc-int') { closeSheet(); if (!$('#s-qb').innerHTML) buildForm(); show('s-qb'); $('#qb-body').scrollTop = 0; }
+  else if (a === 'close') { show('s-cal'); }
+  else if (a === 'cnew') { S.cm = 'new'; renderCust(); $('[data-k=cname]').focus(); }
+  else if (a === 'ccancel' || a === 'cchange') { S.cm = 'search'; S.sel = null; renderCust(); }
+  else if (a === 'cpick') { S.cm = 'sel'; S.sel = +b.dataset.i; renderCust(); }
+  else if (a === 'draft') { S.draft = !S.draft; if (!S.draft && S.dates.length > 1) S.dates = S.dates.slice(0, 1); renderDraft(); renderMon(); }
+  else if (a === 'day') { const k = b.dataset.k; if (S.draft) S.dates = S.dates.includes(k) ? S.dates.filter((x) => x !== k) : [...S.dates, k]; else S.dates = S.dates[0] === k ? [] : [k]; renderMon(); }
+  else if (a === 'mprev' || a === 'mnext') { S.mon = new Date(S.mon.getFullYear(), S.mon.getMonth() + (a === 'mprev' ? -1 : 1), 1); renderMon(); }
+  else if (a === 'tp') { S.tp = b.dataset.v; renderTP(); }
+  else if (a === 'chip') { const f = tmin(S.from) ?? 8 * 60; if (!S.from) S.from = '8:00 AM'; const t = f + +b.dataset.v * 60; S.to = TIMES.find((x) => tmin(x) === t) || ''; renderTP(); }
+  else if (a === 'photos') { S.photos = !S.photos; renderPhotos(); }
+  else if (a === 'inc' || a === 'dec') { const r = b.dataset.r; S.rooms[r] = Math.max(r === 'cl' ? 1 : 0, Math.min(9, S.rooms[r] + (a === 'inc' ? 1 : -1))); $('#rv-' + r).textContent = `${S.rooms[r]} ${UNITS[r](S.rooms[r])}`; renderSum(); }
+  else if (a === 'addon') { const i = +b.dataset.i; S.addons = S.addons.includes(i) ? S.addons.filter((x) => x !== i) : [...S.addons, i]; b.classList.toggle('on'); renderSum(); }
+  else if (a === 'tax') { S.tax = !S.tax; renderSum(); }
+  else if (a === 'ov') { S.ov = b.dataset.v; renderOv(); renderSum(); }
+  else if (a === 'create') create();
+});
+
+function create() {
+  if (S.cm === 'search') return alertBox('Customer required', 'Search for a client, or tap New to add one.');
+  if (S.cm === 'new' && (!S.cname.trim() || !S.cphone.trim())) return alertBox('Customer required', 'Enter the customer name and phone number.');
+  if (!S.dates.length) return alertBox('Date required', 'Please select a date.');
+  if (!S.adm) return alertBox('Assigned admin required', 'Please select an assigned admin.');
+  const first = S.dates.map((k) => { const [y, m, d] = k.split('-').map(Number); return new Date(y, m - 1, d); }).sort((x, y) => x - y)[0];
+  const st = S.tp === 'spec' ? tmin(S.start) : S.tp === 'range' ? tmin(S.from) : null;
+  const a = (st ?? 8 * 60) / 60;
+  const dur = S.ov === 'hourly' && ((parseInt(S.hh) || 0) + (parseInt(S.mm) || 0) / 60) > 0 ? (parseInt(S.hh) || 0) + (parseInt(S.mm) || 0) / 60 : Math.max(1, estHours());
+  const name = S.cm === 'sel' ? CLIENTS[S.sel][0] : S.cname.trim();
+  const busy = BASE.some((x) => x[0] === dkey(first) && x[4] === 0);
+  created = { key: dkey(first), st: S.draft ? 'draft' : 'pending', a, b: Math.min(20.9, a + dur), c: busy ? .5 : 0, w: .5, nm: name.split(' ')[0], svc: S.svc || 'Cleaning', ad: S.addr.trim() ? S.addr.trim().replace(/,.*$/, '') + (S.apt.trim() ? ', Unit ' + S.apt.trim().replace(/^unit\s*/i, '') : '') : '' };
+  calDay = first; show('s-cal'); renderCal(a);
+  toast(S.draft ? 'Draft booking created' : 'Booking created');
+  sendCheck();
+}
+
+const TICK = `<svg class="i" viewBox="0 0 24 24">${I.check}</svg>`, CROSS = `<svg class="i" viewBox="0 0 24 24">${I.x}</svg>`;
+let sending = false;
+async function sendCheck() {
+  if (sending) return;
+  sending = true;
+  const el = $('#res');
+  try {
+    const r = await fetch(API, { method: 'POST', headers: { 'content-type': 'application/json' }, credentials: 'same-origin', body: JSON.stringify({ moduleId: MID, anchor: CFG.anchor, state: S }) });
+    const d = await r.json().catch(() => ({}));
+    if (!r.ok || !d.checks) throw new Error(d.error || 'The portal could not check your booking.');
+    showResults(d);
+  } catch (e) {
+    el.innerHTML = `<h2>Your result</h2><div class="rh fail"><div><b>${esc(e.message || 'No connection.')}</b><span>Your booking is still in the form. Try again in a moment.</span></div></div><div class="ra"><button type="button" class="btn1" id="retry">Check again</button></div>`;
+    el.classList.add('on');
+    $('#retry').onclick = () => sendCheck();
+    el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  } finally {
+    sending = false;
+  }
+}
+function showResults(d) {
+  const res = d.checks, all = d.passed;
+  const el = $('#res');
+  const vid = 'Module ' + CFG.module.number + ' video';
+  const nextBtn = d.next ? `<a class="btn1" href="${esc(d.next.href)}">${d.next.title === 'Your tests' ? 'Go to your tests' : 'Next module'} →</a>` : '';
+  el.innerHTML = `<h2>Your result</h2><div class="rh ${all ? 'pass' : 'fail'}"><span class="sc">${d.right}/${d.total}</span><div><b>${all ? 'Task passed. Well done!' : 'Not yet. Fix the red ones.'}</b><span>${all ? (d.completed && d.next ? 'Module ' + CFG.module.number + ' is complete. The next module is open.' : 'Jessica’s draft is on the calendar, in black.') : 'Your booking is still in the form. Fix it and tap Create again.'}</span></div></div>
+  <ul class="cks">${res.filter((x) => !x.ok).concat(res.filter((x) => x.ok)).map((x) => `<li class="${x.ok ? 'ok' : 'no'}"><span class="m">${x.ok ? TICK : CROSS}</span><div><b>${esc(x.title)}</b>${x.ok ? '' : `<p>${esc(x.why)}</p><span class="w">${ic('play', 13)}${vid} · ${esc(x.at)}</span>`}</div></li>`).join('')}</ul>
+  <div class="ra">${all ? nextBtn + `<a class="btn2" href="${esc(CFG.back)}">Back to the module</a><button type="button" class="btn2" id="again">Do it again</button>` : '<button type="button" class="btn1" id="fix">Fix my booking</button><button type="button" class="btn2" id="again">Start over</button>'}</div>`;
+  el.classList.add('on');
+  const f = $('#fix'); if (f) f.onclick = () => { created = null; renderCal(); show('s-qb'); $('#qb-body').scrollTop = 0; if (innerWidth < 900) $('#phoneWrap').scrollIntoView({ behavior: 'smooth' }); };
+  $('#again').onclick = () => { S = fresh(); created = null; calDay = new Date(today); $('#s-qb').innerHTML = ''; renderCal(); show('s-cal'); el.classList.remove('on'); el.innerHTML = ''; if (innerWidth < 900) $('#phoneWrap').scrollIntoView({ behavior: 'smooth' }); };
+  el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+}
+
+/* ---------- start: ask the portal who is signed in ---------- */
+function gate(t, m, href, label) {
+  $('#gate-t').textContent = t; $('#gate-m').textContent = m || '';
+  const a = $('#gate-a'); if (href) { a.href = href; a.textContent = label || 'Go back'; a.style.display = ''; } else a.style.display = 'none';
+  $('#gate').classList.add('on'); $('#page').classList.remove('on');
+}
+async function loadCfg() {
+  gate('Loading…', '');
+  try {
+    const r = await fetch(API + '?m=' + encodeURIComponent(MID), { credentials: 'same-origin' });
+    const d = await r.json().catch(() => ({}));
+    if (!r.ok) return gate(r.status === 401 ? 'Please sign in' : 'This task isn’t open yet', d.error || '', d.back, r.status === 401 ? 'Sign in' : 'Back to the module');
+    boot(d);
+  } catch (e) {
+    gate('No connection', 'Check your internet connection, then reload this page.');
+  }
+}
+function boot(cfg) {
+  CFG = cfg;
+  ME = String(cfg.me || 'You').slice(0, 40); MY_ADMIN = ME + ' (you)'; ADMINS = [MY_ADMIN, 'Jordan Lee', 'Chris Walker'];
+  const [y, m, d] = String(cfg.anchor).split('-').map(Number);
+  today = new Date(y, m - 1, d);
+  TUE = addDays(today, 3); while (TUE.getDay() !== 2) TUE = addDays(TUE, 1);
+  WED = addDays(TUE, 1);
+  makeBase(); renderThread();
+  S = fresh(); calDay = new Date(today);
+  $('#kick').textContent = 'Practice task · Module ' + cfg.module.number;
+  $('#lead-m').textContent = 'Module ' + cfg.module.number;
+  $('#back').href = cfg.back; $('#back-t').textContent = 'Back to Module ' + cfg.module.number;
+  if (cfg.passed) $('#already').innerHTML = '<div class="done">' + ic('check', 18) + 'You’ve passed this task. You can practice it again any time.</div>';
+  $('#gate').classList.remove('on'); $('#page').classList.add('on');
+  renderCal(); fit();
+}
+
+/* ---------- phone scale ---------- */
+function fit() {
+  const w = $('#phoneWrap'), p = $('#phone');
+  if (innerWidth < 900) { p.style.transform = ''; w.style.width = w.style.height = ''; return; }
+  const s = Math.min(1, (innerHeight - 100) / 876);
+  p.style.transform = `scale(${s})`; w.style.width = 417 * s + 'px'; w.style.height = 876 * s + 'px';
+}
+addEventListener('resize', fit);
+loadCfg();
+</script>
+</body></html>

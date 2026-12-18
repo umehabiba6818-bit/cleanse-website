@@ -68,8 +68,9 @@ export async function submitModuleQuiz(
   const marked = await submitModuleAttempt(r.c.id, attemptId, answers)
   if (!marked) return { ok: false, error: 'This try is already finished. Refresh the page to start a new one.' }
   if ('error' in marked) return { ok: false, error: marked.error! }
-  // Passing finishes the module, so the next one opens straight away.
-  const finish = marked.result.passed && marked.moduleId === moduleId && !r.ms.completed
+  // Passing finishes the module, so the next one opens straight away, unless a practice task comes first.
+  const practiceLeft = !!r.ms.practiceTask && !r.ms.progress?.practicePassedAt
+  const finish = marked.result.passed && marked.moduleId === moduleId && !r.ms.completed && !practiceLeft
   const done = finish ? await finishModule(r.c, r.ms) : null
   revalidatePath('/portal', 'layout')
   return { ok: true, result: marked.result, completed: r.ms.completed || !!done, allComplete: !!done?.allComplete }

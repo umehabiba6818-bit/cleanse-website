@@ -6,6 +6,8 @@ import { trainingState } from '@/lib/training'
 import { getDb } from '@/lib/db'
 import { media, moduleAttachments } from '@/lib/db/schema'
 import { moduleQuizInfo } from '@/lib/module-quiz'
+import { practiceAttemptsFor } from '@/lib/practice'
+import { PRACTICE_TASKS, practicePageUrl } from '@/lib/practice/tasks'
 import { getSetting } from '@/lib/settings'
 import { mediaUrl, formatBytes } from '@/lib/media'
 import { parseVideoUrl, type VideoSource } from '@/lib/video-url'
@@ -47,6 +49,16 @@ export default async function ModulePage(props: { params: Promise<{ moduleId: st
   const quizPassed = !!ms.progress?.knowledgeCheckAt
   const quiz = ms.knowledgeCheckCount && (quizPassed || !ms.completed) ? await moduleQuizInfo(c.id, m.id) : null
 
+  const practice = ms.practiceTask
+    ? {
+        href: practicePageUrl(ms.practiceTask, m.id),
+        title: PRACTICE_TASKS[ms.practiceTask].title,
+        description: PRACTICE_TASKS[ms.practiceTask].description,
+        passed: !!ms.progress?.practicePassedAt,
+        tries: (await practiceAttemptsFor(c.id, m.id)).length,
+      }
+    : null
+
   const threshold = Number(await getSetting('watch_threshold_percent'))
   const next = t.modules.find((x) => x.index === ms.index + 1)
 
@@ -68,6 +80,7 @@ export default async function ModulePage(props: { params: Promise<{ moduleId: st
         quiz={quiz}
         quizRequired={ms.quizRequired}
         quizPassed={quizPassed}
+        practice={practice}
         attachments={atts.map(({ a, m: f }) => ({
           id: a.id,
           title: a.title,

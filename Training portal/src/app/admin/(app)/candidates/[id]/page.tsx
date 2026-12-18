@@ -37,6 +37,8 @@ import {
 import { STAGE_LABELS, STAGES, type Stage } from '@/lib/constants'
 import { trainingState } from '@/lib/training'
 import { moduleAttempts } from '@/lib/module-quiz'
+import { practiceAttemptsFor } from '@/lib/practice'
+import { PRACTICE_TASKS } from '@/lib/practice/tasks'
 import { quizRequirement, roleplayRequirement } from '@/lib/pipeline'
 import { mediaUrl, formatBytes } from '@/lib/media'
 import { getSettings } from '@/lib/settings'
@@ -384,6 +386,9 @@ async function TrainingTab({ c, threshold }: { c: Cand; threshold: number }) {
   const t = await trainingState(c.id)
   const tries = (await moduleAttempts(c.id)).filter((a) => a.status === 'submitted')
   const triesOf = (moduleId: string) => tries.filter((a) => a.moduleId === moduleId)
+  const practice = await practiceAttemptsFor(c.id)
+  const practiceOf = (moduleId: string) => practice.filter((a) => a.moduleId === moduleId)
+  const anyTask = t.modules.some((m) => m.practiceTask)
   const overdue = !c.trainingCompletedAt && c.trainingDeadline && c.trainingDeadline.getTime() < Date.now()
   return (
     <Card>
@@ -407,6 +412,7 @@ async function TrainingTab({ c, threshold }: { c: Cand; threshold: number }) {
               <th className="px-3 py-2">Module</th>
               <th className="px-3 py-2">Watched</th>
               <th className="px-3 py-2">Quiz</th>
+              {anyTask && <th className="px-3 py-2">Practice task</th>}
               <th className="px-3 py-2">Completed</th>
             </tr>
           </thead>
@@ -442,6 +448,19 @@ async function TrainingTab({ c, threshold }: { c: Cand; threshold: number }) {
                     <span className="text-slate-300">–</span>
                   )}
                 </td>
+                {anyTask && (
+                  <td className="px-3 py-3 text-xs">
+                    {practiceOf(m.module.id).length ? (
+                      <span className={m.progress?.practicePassedAt ? 'font-semibold text-emerald-700' : 'font-semibold text-amber-700'}>
+                        {m.progress?.practicePassedAt ? 'Passed' : 'Not passed'} · {practiceOf(m.module.id).length} {practiceOf(m.module.id).length === 1 ? 'try' : 'tries'}
+                      </span>
+                    ) : m.practiceTask ? (
+                      <span className="text-muted">Not done</span>
+                    ) : (
+                      <span className="text-slate-300">–</span>
+                    )}
+                  </td>
+                )}
                 <td className="px-3 py-3 text-xs text-muted">{m.progress?.completedAt ? fmtDateTime(m.progress.completedAt) : m.unlocked ? 'In progress' : 'Locked'}</td>
               </tr>
             ))}
@@ -497,6 +516,40 @@ async function TrainingTab({ c, threshold }: { c: Cand; threshold: number }) {
                 </li>
               ))}
           </ul>
+        </div>
+      )}
+      {practice.length > 0 && (
+        <div className="border-t border-line px-5 py-5 sm:px-6">
+          <h3 className="font-semibold">Practice task tries</h3>
+          <ol className="mt-3 space-y-3">
+            {practice.map((a) => {
+              const m = t.modules.find((x) => x.module.id === a.moduleId)
+              return (
+                <li key={a.id} className="rounded-xl bg-canvas px-4 py-3 text-sm">
+                  <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
+                    <Badge tone={a.passed ? 'green' : 'amber'}>{a.passed ? 'Passed' : 'Not passed'}</Badge>
+                    <span className="font-semibold">
+                      {a.rightCount} of {a.total} right
+                    </span>
+                    <span className="text-muted">
+                      {m ? `${m.index + 1}. ` : ''}
+                      {a.task in PRACTICE_TASKS ? PRACTICE_TASKS[a.task as keyof typeof PRACTICE_TASKS].title : a.task}
+                    </span>
+                    <span className="text-xs text-muted">{fmtDateTime(a.createdAt)}</span>
+                  </div>
+                  {a.wrong.length > 0 && (
+                    <ul className="mt-2 space-y-1">
+                      {a.wrong.map((w) => (
+                        <li key={w.id}>
+                          <span className="font-medium">{w.title}:</span> <span className="text-red-700">{w.why}</span>
+                        </li>
+                      ))}
+                    </ul>
+                  )}
+                </li>
+              )
+            })}
+          </ol>
         </div>
       )}
     </Card>

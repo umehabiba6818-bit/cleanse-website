@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { useRouter } from 'next/navigation'
 import Link from 'next/link'
-import { ArrowRight, CheckCircle2, ClipboardCheck, Download, FileText, ListChecks, Clapperboard } from 'lucide-react'
+import { ArrowRight, CheckCircle2, ClipboardCheck, Download, FileText, ListChecks, Clapperboard, Smartphone } from 'lucide-react'
 import { TrainingPlayer } from '@/components/training-player'
 import { StoreButtons } from '@/app/cleaner/store-buttons'
 import { Button, Card, CardHeader, cx } from '@/components/ui'
@@ -29,6 +29,8 @@ export function ModuleView(props: {
   quiz: QuizInfo | null
   quizRequired: boolean
   quizPassed: boolean
+  /** A task in the practice app, after the quiz. Null when the module has none. */
+  practice: { href: string; title: string; description: string; passed: boolean; tries: number } | null
   attachments: { id: string; title: string; url: string; playUrl?: string; size: string; kind: string }[]
   nextModule: { id: string; title: string } | null
 }) {
@@ -59,7 +61,9 @@ export function ModuleView(props: {
   const downloads = props.attachments.filter((a) => !a.playUrl)
   const videoOk = !props.source || percent >= props.threshold
   const quizFirst = props.quizRequired && !quizPassed
-  const canComplete = props.canEdit && !completed && videoOk && !quizFirst
+  const practiceFirst = !!props.practice && !props.practice.passed
+  const practiceOpen = !!props.practice && videoOk && !quizFirst
+  const canComplete = props.canEdit && !completed && videoOk && !quizFirst && !practiceFirst
 
   function finished(allComplete: boolean) {
     setCompleted(true)
@@ -90,7 +94,7 @@ export function ModuleView(props: {
               initialPosition={props.initialPosition}
               threshold={props.threshold}
               onProgress={onProgress}
-              doneText={completed ? 'Module complete' : quizFirst ? 'Now take the quiz' : 'You can mark this module complete'}
+              doneText={completed ? 'Module complete' : quizFirst ? 'Now take the quiz' : practiceFirst ? 'Now do the practice task' : 'You can mark this module complete'}
               seekRef={seek}
             />
             {props.processing && <p className="-mt-3 text-xs text-muted">This video is being optimized for phones. It plays now; quality may improve shortly.</p>}
@@ -102,7 +106,7 @@ export function ModuleView(props: {
                 <Clapperboard className="size-6" />
               </div>
               <div className="mt-3 font-semibold">Video coming soon</div>
-              <p className="mt-1 max-w-sm text-sm text-muted">Cleanse Co hasn&apos;t added the video for this module yet. Read the notes below, then {quizFirst ? 'take the quiz' : 'mark it complete'}.</p>
+              <p className="mt-1 max-w-sm text-sm text-muted">Cleanse Co hasn&apos;t added the video for this module yet. Read the notes below, then {quizFirst ? 'take the quiz' : practiceFirst ? 'do the practice task' : 'mark it complete'}.</p>
             </div>
           </div>
         )}
@@ -155,13 +159,54 @@ export function ModuleView(props: {
             threshold={props.threshold}
             canEdit={props.canEdit}
             passed={quizPassed}
-            onPassed={(allComplete) => {
+            practiceHref={practiceFirst && !completed ? props.practice!.href : null}
+            onPassed={(r) => {
               setQuizPassed(true)
-              finished(allComplete)
+              if (r.completed) finished(r.allComplete)
+              else toast('Quiz passed. Now do the practice task.')
             }}
             onSeek={props.source ? (sec) => seek.current?.(sec) : null}
             nextModule={props.nextModule}
           />
+        )}
+
+        {props.practice && (
+          <div id="practice" className="scroll-mt-32">
+            <Card>
+              <CardHeader
+                title={
+                  <span className="flex items-center gap-2">
+                    <Smartphone className="size-4 text-brand-600" /> Practice task: {props.practice.title}
+                  </span>
+                }
+                description={props.practice.description}
+              />
+              <div className="p-5 sm:p-6">
+                {props.practice.passed ? (
+                  <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl bg-emerald-50 px-4 py-3.5 text-emerald-900">
+                    <div className="font-semibold">You passed the practice task</div>
+                    <a href={props.practice.href} className="text-sm font-semibold text-emerald-800 underline underline-offset-2">
+                      Practice again
+                    </a>
+                  </div>
+                ) : practiceOpen ? (
+                  <div className="flex flex-wrap items-center justify-between gap-3">
+                    <p className="text-sm text-muted">
+                      {props.practice.tries ? `${props.practice.tries} ${props.practice.tries === 1 ? 'try' : 'tries'} so far. Fix what was wrong and try again.` : 'Everything in it is made up. Take your time.'}
+                    </p>
+                    <a
+                      href={props.practice.href}
+                      className="inline-flex h-11 items-center gap-2 rounded-xl bg-brand-600 px-5 text-[15px] font-semibold text-white transition-colors hover:bg-brand-700"
+                    >
+                      {props.practice.tries ? 'Continue the task' : 'Start the practice task'} <ArrowRight className="size-4" />
+                    </a>
+                  </div>
+                ) : (
+                  <p className="rounded-xl bg-canvas px-4 py-3 text-sm text-muted">{videoOk ? 'Pass the quiz first. Then the practice task opens.' : 'Watch the video and pass the quiz first. Then the practice task opens.'}</p>
+                )}
+              </div>
+            </Card>
+          </div>
         )}
       </div>
 
@@ -205,6 +250,7 @@ export function ModuleView(props: {
                     Pass the quiz ({props.quiz.needed} of {props.quiz.count} right)
                   </Req>
                 )}
+                {props.practice && <Req ok={props.practice.passed}>Pass the practice task</Req>}
               </ul>
               {quizFirst ? (
                 <a
@@ -216,6 +262,17 @@ export function ModuleView(props: {
                   )}
                 >
                   <ClipboardCheck className="size-4" /> Go to the quiz
+                </a>
+              ) : practiceFirst ? (
+                <a
+                  href={props.practice!.href}
+                  aria-disabled={!practiceOpen}
+                  className={cx(
+                    'mt-4 flex h-12 w-full items-center justify-center gap-2 rounded-xl text-[15px] font-semibold transition-colors',
+                    practiceOpen ? 'bg-brand-600 text-white hover:bg-brand-700' : 'pointer-events-none bg-slate-100 text-slate-400',
+                  )}
+                >
+                  <Smartphone className="size-4" /> Go to the practice task
                 </a>
               ) : (
                 <Button className="mt-4 w-full" size="lg" onClick={markComplete} disabled={!canComplete || busy}>

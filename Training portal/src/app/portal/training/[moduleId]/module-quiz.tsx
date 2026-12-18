@@ -28,6 +28,7 @@ export function ModuleQuiz({
   canEdit,
   passed,
   onPassed,
+  practiceHref,
   onSeek,
   nextModule,
 }: {
@@ -38,7 +39,10 @@ export function ModuleQuiz({
   threshold: number
   canEdit: boolean
   passed: boolean
-  onPassed: (allComplete: boolean) => void
+  /** completed: the module is finished (no practice task left). */
+  onPassed: (r: { completed: boolean; allComplete: boolean }) => void
+  /** Set while a practice task still comes after this quiz. */
+  practiceHref: string | null
   onSeek: ((sec: number) => void) | null
   nextModule: { id: string; title: string } | null
 }) {
@@ -78,7 +82,7 @@ export function ModuleQuiz({
     setLast({ correct: res.result.correct, total: res.result.total })
     setAttempt(null)
     toTop()
-    if (res.result.passed) onPassed(res.allComplete)
+    if (res.result.passed) onPassed({ completed: res.completed, allComplete: res.allComplete })
   }
 
   const answered = attempt ? attempt.questions.filter((q) => answers[q.id]).length : 0
@@ -93,11 +97,11 @@ export function ModuleQuiz({
               <ClipboardCheck className="size-4 text-brand-600" /> Module quiz
             </span>
           }
-          description={required ? `${rule} Passing opens the next module.` : `${rule} This quiz is optional.`}
+          description={required ? `${rule} Passing opens ${practiceHref ? 'the practice task' : 'the next module'}.` : `${rule} This quiz is optional.`}
         />
         <div className="p-5 sm:p-6">
           {result ? (
-            <Result result={result} busy={busy} onRetry={start} onSeek={onSeek} nextModule={nextModule} />
+            <Result result={result} busy={busy} onRetry={start} onSeek={onSeek} nextModule={practiceHref ? null : nextModule} practiceHref={practiceHref} />
           ) : attempt ? (
             <form
               onSubmit={(e) => {
@@ -172,7 +176,9 @@ function Result({
   onRetry,
   onSeek,
   nextModule,
+  practiceHref,
 }: {
+  practiceHref: string | null
   result: ModuleQuizResult
   busy: boolean
   onRetry: () => void
@@ -188,6 +194,11 @@ function Result({
           </div>
           {!result.passed && <div className="text-sm">You need {result.needed}. Go over the ones you missed, then try again.</div>}
         </div>
+        {result.passed && practiceHref && (
+          <a href={practiceHref} className="inline-flex h-9 items-center gap-1.5 rounded-lg bg-emerald-600 px-3.5 text-sm font-semibold text-white transition-colors hover:bg-emerald-700">
+            Practice task <ArrowRight className="size-4" />
+          </a>
+        )}
         {result.passed && nextModule && (
           <LinkButton size="sm" variant="success" href={`/portal/training/${nextModule.id}`}>
             Next module <ArrowRight className="size-4" />

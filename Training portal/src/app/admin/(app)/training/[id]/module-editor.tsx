@@ -8,6 +8,7 @@ import { Alert, Badge, Button, Card, CardHeader, cx } from '@/components/ui'
 import { Modal, Spinner } from '@/components/client-ui'
 import { MediaPlayer } from '@/components/media-player'
 import { fmtDuration } from '@/lib/format'
+import { PRACTICE_TASKS } from '@/lib/practice/tasks'
 import { addAttachment, deleteModule, removeAttachment, saveModule, setModuleVideo } from '../../_actions/content'
 import { useAction } from '../../_components/use-action'
 import { UploadButton } from '../../_components/upload-button'
@@ -20,6 +21,7 @@ type ModuleData = {
   summary: string
   checklist: string[]
   requireKnowledgeCheck: boolean
+  practiceTask: string | null
   isActive: boolean
   videoSource: 'none' | 'upload' | 'youtube' | 'vimeo'
   videoUrl: string | null
@@ -47,10 +49,11 @@ export function ModuleEditor({
     summary: m.summary,
     checklist: m.checklist.length ? m.checklist : [],
     requireKnowledgeCheck: m.requireKnowledgeCheck,
+    practiceTask: m.practiceTask ?? '',
     isActive: m.isActive,
   })
   const [newItem, setNewItem] = useState('')
-  const dirty = JSON.stringify(form) !== JSON.stringify({ title: m.title, objectives: m.objectives, summary: m.summary, checklist: m.checklist, requireKnowledgeCheck: m.requireKnowledgeCheck, isActive: m.isActive })
+  const dirty = JSON.stringify(form) !== JSON.stringify({ title: m.title, objectives: m.objectives, summary: m.summary, checklist: m.checklist, requireKnowledgeCheck: m.requireKnowledgeCheck, practiceTask: m.practiceTask ?? '', isActive: m.isActive })
 
   const [videoMode, setVideoMode] = useState<'upload' | 'youtube' | 'vimeo'>(m.videoSource === 'youtube' || m.videoSource === 'vimeo' ? m.videoSource : 'upload')
   const [url, setUrl] = useState(m.videoUrl ?? '')
@@ -69,7 +72,7 @@ export function ModuleEditor({
             onSubmit={async (e) => {
               e.preventDefault()
               const checklist = newItem.trim() ? [...form.checklist, newItem.trim()] : form.checklist
-              const r = await exec(() => saveModule(m.id, { ...form, checklist }))
+              const r = await exec(() => saveModule(m.id, { ...form, practiceTask: form.practiceTask || null, checklist }))
               if (r) setNewItem('')
             }}
           >
@@ -151,6 +154,20 @@ export function ModuleEditor({
                 hint={knowledgeCheckCount ? 'Candidates must pass this module’s quiz before the next module opens.' : 'Add quiz questions for this module first.'}
                 disabled={!knowledgeCheckCount && !form.requireKnowledgeCheck}
               />
+              <div>
+                <label htmlFor="m-practice" className="text-sm font-medium">
+                  Practice task
+                </label>
+                <select id="m-practice" className="input mt-1.5" value={form.practiceTask} onChange={(e) => set('practiceTask', e.target.value)}>
+                  <option value="">None</option>
+                  {Object.entries(PRACTICE_TASKS).map(([k, t]) => (
+                    <option key={k} value={k}>
+                      {t.title} (practice Cleanse Co app)
+                    </option>
+                  ))}
+                </select>
+                <p className="hint">After the quiz, candidates do this task in a practice copy of the app. Passing it opens the next module.</p>
+              </div>
             </div>
             <div className="flex items-center justify-end gap-3">
               {dirty && <span className="text-xs text-amber-700">Unsaved changes</span>}

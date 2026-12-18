@@ -8,6 +8,7 @@ import { media, moduleAttachments, moduleProgress, modules, questions, roleplayR
 import { requireAdmin } from '@/lib/auth/guards'
 import { run, str, UserError } from '@/lib/action'
 import { audit } from '@/lib/audit'
+import { isPracticeTask } from '@/lib/practice/tasks'
 import { deleteMedia } from '@/lib/media'
 import { parseVideoUrl } from '@/lib/video-url'
 
@@ -31,6 +32,8 @@ export type ModuleInput = {
   summary: string
   checklist: string[]
   requireKnowledgeCheck: boolean
+  /** A key from PRACTICE_TASKS, or null for none. */
+  practiceTask: string | null
   isActive: boolean
 }
 
@@ -45,6 +48,7 @@ export async function saveModule(id: string | null, input: ModuleInput) {
       summary: str(input.summary, 20000),
       checklist: (input.checklist || []).map((c) => str(c, 300)).filter(Boolean).slice(0, 30),
       requireKnowledgeCheck: !!input.requireKnowledgeCheck,
+      practiceTask: isPracticeTask(input.practiceTask) ? input.practiceTask : null,
       isActive: !!input.isActive,
       updatedAt: new Date(),
     }

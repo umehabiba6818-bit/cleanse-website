@@ -154,10 +154,13 @@ export async function submitModuleAttempt(candidateId: string, attemptId: string
 }
 
 /** Why a module can't be completed yet, or null when everything in it is done. */
-export function moduleBlocker(ms: ModuleState, threshold: number, opts: { ignoreQuiz?: boolean } = {}) {
+export function moduleBlocker(ms: ModuleState, threshold: number, opts: { ignoreQuiz?: boolean; ignorePractice?: boolean } = {}) {
   if (!ms.unlocked) return 'This module is locked.'
   if (ms.hasVideo && (ms.progress?.watchPercent ?? 0) < threshold) return `Watch at least ${threshold}% of the video first.`
-  if (!opts.ignoreQuiz && ms.quizRequired && !ms.progress?.knowledgeCheckAt) return 'Pass the module quiz first.'
+  // The quiz comes before the practice task, so leaving out the quiz leaves out the task too.
+  if (opts.ignoreQuiz) return null
+  if (ms.quizRequired && !ms.progress?.knowledgeCheckAt) return 'Pass the module quiz first.'
+  if (!opts.ignorePractice && ms.practiceTask && !ms.progress?.practicePassedAt) return 'Pass the practice task first.'
   return null
 }
 

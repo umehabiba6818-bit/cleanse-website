@@ -2,6 +2,7 @@ import 'server-only'
 import { and, asc, eq } from 'drizzle-orm'
 import { getDb } from './db'
 import { moduleProgress, modules, questions } from './db/schema'
+import { isPracticeTask, type PracticeTaskKey } from './practice/tasks'
 
 export type ModuleRow = typeof modules.$inferSelect
 export type ProgressRow = typeof moduleProgress.$inferSelect
@@ -17,6 +18,8 @@ export type ModuleState = {
   knowledgeCheckCount: number
   /** The candidate must pass the module quiz before the next module opens. */
   quizRequired: boolean
+  /** A practice task to pass after the quiz, before the next module opens. */
+  practiceTask: PracticeTaskKey | null
 }
 
 export async function activeModules() {
@@ -28,7 +31,7 @@ export function moduleHasVideo(m: ModuleRow) {
   return (m.videoSource === 'upload' && !!m.videoMediaId) || ((m.videoSource === 'youtube' || m.videoSource === 'vimeo') && !!m.videoUrl)
 }
 
-/** Training state for one candidate: modules unlock in order; finishing module N (its video, and its quiz when it has one) unlocks N+1. */
+/** Training state for one candidate: modules unlock in order; finishing module N (its video, its quiz and its practice task when it has them) unlocks N+1. */
 export async function trainingState(candidateId: string) {
   const db = await getDb()
   const mods = await activeModules()
@@ -56,6 +59,7 @@ export async function trainingState(candidateId: string) {
       hasVideo: moduleHasVideo(m),
       knowledgeCheckCount: checkCounts.get(m.id) || 0,
       quizRequired: m.requireKnowledgeCheck && !!checkCounts.get(m.id),
+      practiceTask: isPracticeTask(m.practiceTask) ? m.practiceTask : null,
     }
   })
   const completedCount = states.filter((s) => s.completed).length

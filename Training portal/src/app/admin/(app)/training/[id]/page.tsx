@@ -40,6 +40,7 @@ export default async function ModuleEdit(props: { params: Promise<{ id: string }
           summary: m.summary,
           checklist: m.checklist,
           requireKnowledgeCheck: m.requireKnowledgeCheck,
+          practiceTask: m.practiceTask,
           isActive: m.isActive,
           videoSource: m.videoSource,
           videoUrl: m.videoUrl,

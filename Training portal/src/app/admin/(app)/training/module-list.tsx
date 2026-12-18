@@ -108,7 +108,7 @@ export function ModuleList({ rows: initial, canEdit }: { rows: ModuleRowView[]; 
         <form
           onSubmit={async (e) => {
             e.preventDefault()
-            const r = await exec(() => saveModule(null, { title, objectives: '', summary: '', checklist: [], requireKnowledgeCheck: false, isActive: false }), { success: false, refresh: false })
+            const r = await exec(() => saveModule(null, { title, objectives: '', summary: '', checklist: [], requireKnowledgeCheck: false, practiceTask: null, isActive: false }), { success: false, refresh: false })
             if (r) router.push(`/admin/training/${r.id}`)
           }}
         >
