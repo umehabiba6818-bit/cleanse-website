@@ -13,6 +13,10 @@ deploymentTarget = "vm"
 build = ["sh", "-c", "npm ci && cd 'Training portal' && npm ci && npm run build"]
 run = ["node", "tools/start.mjs"]
 
+# The website and the careers portal create and update their own tables when they start, so Publish must not do it too.
+[deployment.database]
+replitManagedMigrations = false
+
 # The website (tools/start.mjs -> src/server.js) answers on 3122; the careers portal (3123) is only reached through it.
 [[ports]]
 localPort = 3122

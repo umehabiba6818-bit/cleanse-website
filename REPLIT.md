@@ -31,7 +31,8 @@ replit.com → **Create App** → **Import code** → **GitHub** → choose `cle
 In the app: **Tools → Database** → add Replit's **PostgreSQL** database. Replit then sets `DATABASE_URL` for the app
 and for the published site. Don't create tables: the app creates its own on first start.
 
-When publishing, never approve a database change that deletes data.
+`.replit` has `replitManagedMigrations = false`, so Publish leaves the database alone. If it still asks about database
+changes, never approve one that deletes data.
 
 ## Step 3: Secrets
 
